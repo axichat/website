@@ -1,14 +1,14 @@
 import { setUpDownloadGrid } from "./downloads";
+import {
+  fetchServiceStatus,
+  type ServiceIndicatorState,
+  serviceStatusTimeoutMs,
+} from "./service-status";
 
 const repositoryApiUrl = "https://api.github.com/repos/axichat/axichat";
 const githubStarCacheStorageKey = "axichat.github-stars.v1";
 const githubStarCacheTtlMs = 6 * 60 * 60 * 1000;
-const serverStatusUrl = "https://axi.im:8443/status";
 const serverStatusRefreshMs = 30000;
-const serverStatusTimeoutMs = 10000;
-const serverStatusClientToken = "axichatpublictoken";
-
-type ServiceIndicatorState = "online" | "offline" | "unknown";
 
 type GitHubStarCacheRecord = {
   count: number;
@@ -198,10 +198,6 @@ function setUpMobileNavigation() {
   });
 }
 
-function toIndicatorState(value: unknown): ServiceIndicatorState {
-  return value === "online" || value === "offline" ? value : "unknown";
-}
-
 function showServerStatus(service: "email" | "chat", status: ServiceIndicatorState) {
   const dot = document.getElementById(`${service}-status-dot`);
   const label = document.getElementById(`${service}-status-label`);
@@ -221,22 +217,12 @@ function setUpServerStatus() {
     controller?.abort();
     controller = typeof AbortController === "function" ? new AbortController() : null;
     if (controller) {
-      timeoutId = window.setTimeout(() => controller?.abort(), serverStatusTimeoutMs);
+      timeoutId = window.setTimeout(() => controller?.abort(), serviceStatusTimeoutMs);
     }
     try {
-      const response = await fetch(serverStatusUrl, {
-        headers: {
-          Accept: "application/json",
-          "X-Client-Token": serverStatusClientToken,
-        },
-        signal: controller?.signal,
-      });
-      if (response.status !== 200 && response.status !== 503) {
-        throw new Error(`status_lookup_${response.status}`);
-      }
-      const payload = (await response.json()) as { stalwart?: unknown; ejabberd?: unknown };
-      showServerStatus("email", toIndicatorState(payload.stalwart));
-      showServerStatus("chat", toIndicatorState(payload.ejabberd));
+      const status = await fetchServiceStatus({ signal: controller?.signal });
+      showServerStatus("email", status.stalwart);
+      showServerStatus("chat", status.ejabberd);
     } catch {
       showServerStatus("email", "unknown");
       showServerStatus("chat", "unknown");

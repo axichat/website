@@ -71,6 +71,25 @@
                 Registration couldn't start. Reload this page to try again.
               </div>
               <div id="config-error" hidden class="mb-5 border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900"></div>
+              <div
+                id="maintenance-notice"
+                hidden
+                role="alert"
+                class="mb-5 border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"
+              >
+                Server is down for scheduled maintenance.
+                <a href="https://status.axi.chat" target="_blank" rel="noreferrer" class="font-semibold underline underline-offset-4">
+                  View current status
+                </a>
+              </div>
+              <div
+                id="registration-unavailable"
+                hidden
+                role="alert"
+                class="mb-5 border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"
+              >
+                Registration is temporarily unavailable.
+              </div>
 
               <label class="block text-sm font-semibold text-black" for="signup-localpart">Username</label>
               <div

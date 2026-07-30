@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "tsx --test test/maintenance.test.ts test/registration-gate.test.ts test/registration-monitor.test.ts",
+    "test:contract": "tsx --test test/status.contract.test.ts"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.40",
     "tailwindcss": "^3.4.10",
+    "tsx": "^4.23.1",
     "typescript": "^5.5.4",
     "vite": "^5.4.2"
   }

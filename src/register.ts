@@ -1,6 +1,17 @@
 import { renderDownloadGridHtml } from "./download-grid";
 import { setUpDownloadGrid } from "./downloads";
+import { fetchMaintenanceWindows } from "./maintenance";
 import { createQrSvg } from "./qr";
+import {
+  completeRegistrationPreflight,
+  registrationGate,
+  type ServiceAvailability,
+} from "./registration-gate";
+import {
+  RegistrationStatusMonitor,
+  type RegistrationStatusSnapshot,
+} from "./registration-monitor";
+import { fetchServiceStatus } from "./service-status";
 
 type PublicAxiConfig = {
   backendBaseUrl: string;
@@ -665,6 +676,8 @@ const signupView = byId<HTMLDivElement>("signup-view");
 const altView = byId<HTMLDivElement>("alt-view");
 const form = byId<HTMLFormElement>("signup-form");
 const configErrorBox = byId<HTMLDivElement>("config-error");
+const maintenanceNotice = byId<HTMLDivElement>("maintenance-notice");
+const registrationUnavailableNotice = byId<HTMLDivElement>("registration-unavailable");
 const localpartInput = byId<HTMLInputElement>("signup-localpart");
 const localpartGroup = byId<HTMLDivElement>("signup-localpart-group");
 const localpartError = byId<HTMLParagraphElement>("signup-localpart-error");
@@ -722,6 +735,23 @@ let weakSubmittedPassword = "";
 let session: SignupSession | null = null;
 let completedMethods: string[] = [];
 let countdownInterval = 0;
+let serviceAvailability: ServiceAvailability = "checking";
+let maintenanceReady = false;
+let maintenanceActive = false;
+
+function receiveRegistrationStatus(snapshot: RegistrationStatusSnapshot) {
+  serviceAvailability = snapshot.serviceAvailability;
+  maintenanceReady = snapshot.maintenanceReady;
+  maintenanceActive = snapshot.maintenanceActive;
+  syncRegistrationAvailability();
+}
+
+const registrationStatusMonitor = new RegistrationStatusMonitor({
+  readServiceAvailability: async (signal) =>
+    (await fetchServiceStatus({ signal })).registrationAvailable,
+  readMaintenanceWindows: (signal) => fetchMaintenanceWindows({ signal }),
+  onChange: receiveRegistrationStatus,
+});
 
 function canonicalLocalpart() {
   return localpartInput.value.trim();
@@ -810,6 +840,21 @@ function paintSignupError(message: string) {
   signupErrorEl.hidden = !message;
 }
 
+function currentRegistrationGate() {
+  return registrationGate({
+    configError: registrationDisabled,
+    maintenanceReady,
+    maintenanceActive,
+    serviceAvailability,
+  });
+}
+
+function paintRegistrationAvailability() {
+  const notice = currentRegistrationGate().notice;
+  maintenanceNotice.hidden = notice !== "maintenance";
+  registrationUnavailableNotice.hidden = notice !== "unavailable";
+}
+
 function renderDiscoveryStandings(standings: DiscoveryPollStandings | null, unavailable = false) {
   const ratios = new Map<DiscoveryPollSource, number>();
   for (const option of discoveryPollOptions) {
@@ -896,7 +941,7 @@ function paintSubmit() {
 }
 
 function syncDisabled() {
-  const disabled = busy || breachChecking || registrationDisabled;
+  const disabled = busy || breachChecking || currentRegistrationGate().blocked;
   localpartInput.disabled = disabled;
   passwordInput.disabled = disabled;
   confirmInput.disabled = disabled;
@@ -905,6 +950,33 @@ function syncDisabled() {
     button.disabled = disabled || !pollEnabled;
   });
   submitButton.disabled = disabled;
+}
+
+function syncRegistrationAvailability() {
+  paintRegistrationAvailability();
+  syncDisabled();
+}
+
+function syncRegistrationStatusPolling() {
+  if (document.hidden || signupView.hidden || registrationDisabled) {
+    stopRegistrationStatusPolling();
+  } else {
+    registrationStatusMonitor.start();
+  }
+}
+
+function stopRegistrationStatusPolling() {
+  registrationStatusMonitor.stop();
+}
+
+function refreshRegistrationStatus() {
+  if (document.hidden || signupView.hidden || registrationDisabled) {
+    stopRegistrationStatusPolling();
+    return;
+  }
+  if (!registrationStatusMonitor.start()) {
+    registrationStatusMonitor.refresh();
+  }
 }
 
 function resetTurnstile() {
@@ -999,6 +1071,7 @@ function showHeading(title: string, descriptionHtml: string, centered = false, c
 }
 
 function showAltView(html: string, wide: boolean) {
+  stopRegistrationStatusPolling();
   signupView.hidden = true;
   altView.hidden = false;
   altView.innerHTML = html;
@@ -1539,7 +1612,7 @@ function showSession() {
 
 async function handleSignup(event: Event) {
   event.preventDefault();
-  if (signupInFlight || busy || registrationDisabled) {
+  if (signupInFlight || busy || currentRegistrationGate().blocked) {
     return;
   }
   signupInFlight = true;
@@ -1582,14 +1655,22 @@ async function handleSignup(event: Event) {
     paintSignupError("");
     syncDisabled();
     paintSubmit();
-    const pwned = await isPasswordPwned(password);
+    const preflight = await completeRegistrationPreflight(
+      () => isPasswordPwned(password),
+      () => currentRegistrationGate().blocked
+    );
     breachChecking = false;
     syncDisabled();
     paintSubmit();
+    if (preflight.blocked || currentRegistrationGate().blocked) {
+      signupInFlight = false;
+      return;
+    }
     if (passwordInput.value !== password) {
       signupInFlight = false;
       return;
     }
+    const pwned = preflight.value;
     pwnedCheck = { password, pwned };
     if (pwned) {
       riskCheckbox.checked = false;
@@ -1721,7 +1802,7 @@ function setUpSignupForm() {
     configErrorBox.hidden = false;
   }
   discoveryPoll.hidden = !pollEnabled;
-  syncDisabled();
+  syncRegistrationAvailability();
   setUpTurnstile();
   renderDiscoveryStandings(null);
   if (pollEnabled) {
@@ -1792,6 +1873,14 @@ function setUpSignupForm() {
     privacyNote.hidden = open;
   });
 
+  document.addEventListener("visibilitychange", syncRegistrationStatusPolling);
+  window.addEventListener("online", refreshRegistrationStatus);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      refreshRegistrationStatus();
+    }
+  });
+  syncRegistrationStatusPolling();
   document.documentElement.setAttribute("data-registration-ready", "");
 }
 
