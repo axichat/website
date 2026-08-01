@@ -7,6 +7,20 @@
     <meta name="description" content="The requested Axichat page could not be found." />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      (function () {
+        var routes = ["/downloads", "/register", "/donate", "/terms", "/privacy"];
+        var base = "%BASE_URL%";
+        var basePrefix = base === "/" ? "" : base.replace(/\/$/, "");
+        for (var index = 0; index < routes.length; index += 1) {
+          var route = basePrefix + routes[index];
+          if (window.location.pathname === route) {
+            window.location.replace(route + "/" + window.location.search + window.location.hash);
+            return;
+          }
+        }
+      })();
+    </script>
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-icon-180x180.png" />
     <link rel="stylesheet" href="%BASE_URL%components.css?v=3" />
