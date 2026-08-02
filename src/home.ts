@@ -7,7 +7,7 @@ import {
 
 const repositoryApiUrl = "https://api.github.com/repos/axichat/axichat";
 const githubStarCacheStorageKey = "axichat.github-stars.v1";
-const githubStarCacheTtlMs = 6 * 60 * 60 * 1000;
+const githubStarCacheTtlMs = 60 * 60 * 1000;
 const serverStatusRefreshMs = 30000;
 
 type GitHubStarCacheRecord = {
