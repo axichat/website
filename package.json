@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check:site": "node scripts/check-site.mjs",
     "preview": "vite preview",
-    "test": "tsx --test test/maintenance.test.ts test/registration-gate.test.ts test/registration-monitor.test.ts",
+    "test": "node --import tsx --test test/maintenance.test.ts test/registration-gate.test.ts test/registration-monitor.test.ts",
     "test:contract": "tsx --test test/status.contract.test.ts"
   },
   "devDependencies": {

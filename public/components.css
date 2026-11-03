@@ -26,9 +26,9 @@
 .axi-title__logo-frame {
   position: relative;
   display: block;
-  width: 3.84rem;
-  height: 2.25rem;
-  flex: 0 0 3.84rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
   overflow: hidden;
 }
 
@@ -37,11 +37,12 @@
   left: 50%;
   top: 50%;
   display: block;
-  width: 5.75rem;
-  height: 5.75rem;
+  width: 3.25rem;
+  height: 3.25rem;
   max-width: none;
   object-fit: contain;
   transform: translate(-50%, -50%);
+  filter: brightness(0);
 }
 
 .axi-title__text {
@@ -51,7 +52,7 @@
   font-size: 1.5rem;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.015em;
+  letter-spacing: -0.025em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -59,46 +60,80 @@
 :root {
   color-scheme: light;
   --surface: #ffffff;
-  --surface-raise: #f7f7f7;
+  --surface-raise: #f6f6f7;
+  --surface-quiet: #fafafa;
+  --header-background: rgba(255, 255, 255, 0.94);
   --surface-passive: #ffffff;
   --surface-control: #ffffff;
   --surface-muted: rgba(9, 9, 9, 0.03);
   --ink: #090909;
-  --ink-muted: rgba(9, 9, 9, 0.7);
+  --ink-muted: #52525b;
   --grid: rgba(9, 9, 9, 0.08);
   --line: rgba(9, 9, 9, 0.1);
-  --line-control: rgba(9, 9, 9, 0.35);
+  --line-control: #c4c4cc;
   --text: #090909;
-  --text-muted: rgba(9, 9, 9, 0.7);
-  --text-faint: rgba(9, 9, 9, 0.65);
-  --primary-background: #000000;
-  --primary-hover: rgba(0, 0, 0, 0.85);
-  --primary-border: #52525b;
+  --text-muted: var(--ink-muted);
+  --text-faint: #6b6b75;
+  --primary-background: #18181b;
+  --primary-hover: #303036;
+  --primary-border: var(--primary-background);
   --primary-text: #ffffff;
   --secondary-background: #ffffff;
-  --secondary-hover: rgba(0, 0, 0, 0.03);
-  --secondary-border: rgba(9, 9, 9, 0.4);
+  --secondary-hover: #f3f3f5;
+  --secondary-border: #d4d4dc;
   --secondary-text: #090909;
-  --account-background: #000000;
-  --account-hover: rgba(0, 0, 0, 0.85);
+  --account-background: var(--primary-background);
+  --account-hover: var(--primary-hover);
   --account-border: var(--primary-border);
   --account-text: #ffffff;
   --control-focus-border: #090909;
-  --control-focus-ring: rgba(9, 9, 9, 0.15);
-  --control-disabled-background: rgba(9, 9, 9, 0.2);
-  --control-disabled-border: rgba(9, 9, 9, 0.2);
+  --control-focus-ring: rgba(9, 9, 9, 0.12);
+  --control-disabled-background: #eeeeF1;
+  --control-disabled-border: #e1e1e6;
+  --control-disabled-text: #72727c;
+  --warning-surface: #fff9eb;
+  --warning-border: #d4a444;
+  --warning-ink: #755214;
   --control-invalid-border: #f43f5e;
-  --passive-border-width: 2px;
-  --button-border-width: 0;
-  --interactive-border-width: 2px;
-  --passive-radius: 6px;
-  --control-radius: 12px;
-  --control-radius-sm: 10px;
+  --passive-border-width: 1px;
+  --button-border-width: 1px;
+  --interactive-border-width: 1px;
+  --passive-radius: 16px;
+  --control-radius: 10px;
+  --control-radius-sm: 8px;
+  --button-radius: 8px;
   --control-radius-lg: 18px;
   --media-radius: 1.5rem;
   --theme-toggle-background: #dddde1;
   --theme-toggle-hover: #c9c9cf;
   --theme-toggle-focus: rgba(9, 9, 9, 0.28);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+  --shell-width: 80rem;
+  --page-gutter: clamp(1.25rem, 4vw, 3rem);
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Gabarito", ui-sans-serif, system-ui, sans-serif;
+  --font-interface: var(--font-body);
+  --type-control: 0.9375rem;
+  --type-form-title: clamp(2rem, 4vw, 2.5rem);
+  --weight-heading: 600;
+  --weight-label: 600;
+  --weight-action: 600;
+  --type-body: 1rem;
+  --type-small: 0.875rem;
+  --type-label: 0.75rem;
+  --type-title: clamp(2.5rem, 5.4vw, 4.5rem);
+  --type-section: clamp(2rem, 3.8vw, 3.25rem);
+  --section-space: clamp(4rem, 7vw, 7rem);
+  --shadow-soft: 0 8px 32px rgba(9, 9, 9, 0.04);
+  --shadow-media: 0 20px 64px rgba(9, 9, 9, 0.10);
 }
 
 .passive-card {
@@ -125,11 +160,22 @@
 }
 
 .primary-action,
-.secondary-action {
+.secondary-action,
+.button,
+.link {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
   border-style: solid;
   border-width: var(--button-border-width);
-  border-radius: var(--control-radius);
+  border-radius: var(--button-radius);
   font-weight: 600;
+  text-decoration: none;
+  line-height: 1.4;
+  cursor: pointer;
   transition:
     color 150ms ease,
     background-color 150ms ease,
@@ -138,13 +184,26 @@
     box-shadow 150ms ease;
 }
 
-.primary-action {
+:root :is(.primary-action, .secondary-action, .button, .link) {
+  min-height: 3rem;
+  padding: 0.8125rem 1.25rem;
+  font-family: var(--font-interface);
+  font-size: var(--type-control);
+  font-weight: var(--weight-action);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  border-radius: var(--button-radius);
+}
+
+.primary-action,
+.button {
   border-color: var(--primary-border);
   background: var(--primary-background);
   color: var(--primary-text);
 }
 
-.primary-action:hover {
+.primary-action:hover,
+.button:hover {
   background: var(--primary-hover);
 }
 
@@ -152,19 +211,25 @@
   border-radius: var(--control-radius-lg);
 }
 
-.primary-action:disabled {
+.primary-action:disabled,
+.button.is-disabled {
   cursor: not-allowed;
   border-color: var(--control-disabled-border);
   background: var(--control-disabled-background);
+  color: var(--control-disabled-text);
 }
 
-.secondary-action {
+.secondary-action,
+.button.secondary,
+.link {
   border-color: var(--secondary-border);
   background: var(--secondary-background);
   color: var(--secondary-text);
 }
 
-.secondary-action:hover {
+.secondary-action:hover,
+.button.secondary:hover,
+.link:hover {
   background: var(--secondary-hover);
 }
 
@@ -175,6 +240,8 @@
 
 .primary-action:focus-visible,
 .secondary-action:focus-visible,
+.button:focus-visible,
+.link:focus-visible,
 .field-control:focus,
 .field-control:focus-within,
 .interactive-media:focus-within {
@@ -194,6 +261,7 @@
 }
 
 .field-control {
+  min-height: 3rem;
   border: var(--interactive-border-width) solid var(--line-control);
   border-radius: var(--control-radius);
   background: var(--surface-control);
@@ -339,9 +407,6 @@
 @supports (corner-shape: squircle) {
   .theme-toggle,
   .theme-toggle-visual,
-  .primary-action,
-  .secondary-action,
-  .field-control,
   .interactive-media {
     corner-shape: squircle;
   }

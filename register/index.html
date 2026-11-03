@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
     <title>Create an axi.im account - Axichat</title>
     <meta
       name="description"
@@ -16,43 +17,17 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://axi.chat/register/" />
-    <meta property="og:image" content="https://axi.chat/images/brand/axichat_banner.png" />
-    <meta property="og:image:alt" content="Axichat banner" />
+
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Create an axi.im account - Axichat" />
     <meta name="twitter:description" content="Create your free @axi.im account for chat, email, and calendar in one app." />
-    <meta name="twitter:image" content="https://axi.chat/images/brand/axichat_banner.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png?v=3" />
-    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-icon-180x180.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="%BASE_URL%android-icon-192x192.png?v=3" />
-    <link rel="icon" type="image/png" sizes="96x96" href="%BASE_URL%favicon-96x96.png?v=3" />
-    <link rel="icon" type="image/png" sizes="16x16" href="%BASE_URL%favicon-16x16.png?v=3" />
-    <link rel="manifest" href="%BASE_URL%manifest.json" />
-    <meta name="msapplication-TileColor" content="#ffffff" />
-    <meta name="msapplication-TileImage" content="%BASE_URL%ms-icon-144x144.png" />
-    <meta name="theme-color" content="#ffffff" media="all" data-theme-color="light" />
-    <meta name="theme-color" content="#090909" media="not all" data-theme-color="dark" />
-    <link rel="stylesheet" href="%BASE_URL%components.css?v=3" />
-    <link rel="stylesheet" href="/src/index.css" />
-    <link rel="stylesheet" href="%BASE_URL%dark.css?v=3" media="not all" data-dark-styles />
-    <script src="%BASE_URL%theme.js?v=3"></script>
-  </head>
-  <body class="bg-white">
-    <section class="min-h-screen bg-white px-8 pb-10 pt-2 text-black sm:pb-14 sm:pt-3 font-body">
-      <div id="register-shell" class="mx-auto w-full max-w-md">
-        <div class="register-brand-row mb-16 sm:mb-20">
-          <a
-            href="%BASE_URL%"
-            aria-label="Axichat home"
-            class="axi-title w-fit justify-center py-3 text-black transition hover:text-black/75"
-          >
-            <span class="axi-title__logo-frame" aria-hidden="true">
-              <img src="%BASE_URL%images/brand/axichat_logo_black.png" alt="" class="axi-title__logo" />
-            </span>
-            <span class="axi-title__text">Axichat</span>
-          </a>
-        </div>
 
+
+  </head>
+  <body class="register-page">
+    <!-- AXICHAT_HEADER -->
+    <main class="register-main">
+      <div id="register-shell" class="register-shell" data-register-view="signup">
         <div id="register-heading">
           <h1 id="register-title" class="font-display text-3xl font-semibold tracking-tight text-black">Create your account</h1>
           <div id="register-description" class="mt-2 text-sm leading-relaxed text-black/65">Choose your new @axi.im address.</div>
@@ -98,6 +73,8 @@
               >
                 <input
                   id="signup-localpart"
+                  data-field-hint="signup-localpart-hint"
+                  aria-describedby="signup-localpart-hint"
                   autocomplete="username"
                   minlength="4"
                   maxlength="20"
@@ -110,10 +87,11 @@
                   <span class="username-shimmer" id="signup-domain">@axi.im</span>
                 </span>
               </div>
-              <p class="mt-2 text-xs text-black/55">Case insensitive</p>
-              <p id="signup-localpart-error" hidden class="mt-2 text-sm text-rose-700"></p>
+              <p id="signup-localpart-hint" class="mt-2 text-xs text-black/55">Case insensitive</p>
+              <p id="signup-localpart-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
 
               <label class="mt-5 block text-sm font-semibold text-black" for="signup-password">Password</label>
+              <div class="password-control">
               <input
                 id="signup-password"
                 type="password"
@@ -122,24 +100,13 @@
                 maxlength="64"
                 required
                 disabled
-                class="field-control mt-2 w-full px-3 py-2.5 text-sm"
+                class="field-control w-full px-3 py-2.5 text-sm"
               />
-              <p id="signup-password-error" hidden class="mt-2 text-sm text-rose-700"></p>
+                <button type="button" class="password-visibility" data-password-toggle="signup-password" aria-label="Show password" aria-pressed="false" aria-controls="signup-password"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-visibility__slash" d="M4 4l16 16"/></svg></button>
+              </div>
+              <p id="signup-password-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
 
-              <label class="mt-5 block text-sm font-semibold text-black" for="signup-password-confirm">Confirm password</label>
-              <input
-                id="signup-password-confirm"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="64"
-                required
-                disabled
-                class="field-control mt-2 w-full px-3 py-2.5 text-sm"
-              />
-              <p id="signup-password-confirm-error" hidden class="mt-2 text-sm text-rose-700"></p>
-
-              <div class="mt-4">
+              <div class="password-strength" data-empty="true">
                 <div class="flex items-center justify-between text-xs">
                   <span class="font-semibold text-black/55">Password strength</span>
                   <span id="strength-label" class="font-semibold text-rose-600">None</span>
@@ -193,20 +160,35 @@
                 <p id="signup-risk-error" hidden class="mt-2 text-sm text-rose-700"></p>
               </div>
 
+              <label class="mt-5 block text-sm font-semibold text-black" for="signup-password-confirm">Confirm password</label>
+              <div class="password-control">
+              <input
+                id="signup-password-confirm"
+                type="password"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="64"
+                required
+                disabled
+                class="field-control w-full px-3 py-2.5 text-sm"
+              />
+                <button type="button" class="password-visibility" data-password-toggle="signup-password-confirm" aria-label="Show password confirmation" aria-pressed="false" aria-controls="signup-password-confirm"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-visibility__slash" d="M4 4l16 16"/></svg></button>
+              </div>
+              <p id="signup-password-confirm-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
               <section
                 id="discovery-poll"
                 hidden
-                class="passive-card mt-5 p-4"
+                class="discovery-survey"
                 aria-labelledby="discovery-poll-title"
               >
-                <div>
-                  <p class="text-xs font-semibold text-black/60">Optional · Anonymous</p>
+                <div class="discovery-survey__heading">
+                  <span class="discovery-survey__meta text-xs font-semibold text-black/60">Optional · Anonymous</span>
                   <h2 id="discovery-poll-title" class="mt-2 text-sm font-semibold text-black">
                     How did you discover Axichat?
                   </h2>
                 </div>
 
-                <fieldset class="mt-3">
+                <div class="discovery-survey__body"><fieldset class="mt-3">
                   <legend class="sr-only">How you discovered Axichat</legend>
                   <div class="discovery-poll-bars">
                     <button
@@ -335,6 +317,7 @@
                 <p id="discovery-results-error" hidden class="mt-1 text-[0.7rem] leading-relaxed text-black/55">
                   Current standings are temporarily unavailable.
                 </p>
+                </div>
               </section>
 
               <div id="turnstile-wrap" hidden class="mt-5">
@@ -358,18 +341,20 @@
                 and
                 <a class="underline underline-offset-4" href="%BASE_URL%privacy/">Privacy Policy</a>.
               </p>
-              <p class="mt-3 border-l-2 border-amber-600 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+
+            </form>
+            <p class="account-domain-warning" role="note">
                 <strong class="font-semibold">Your account address will end in <span class="font-mono">@axi.im</span> only.</strong>
                 <span class="font-mono">@axi.chat</span> and <span class="font-mono">@axichat.com</span>
                 are not valid Axichat user-address domains.
               </p>
-            </form>
           </div>
 
           <div id="alt-view" hidden></div>
         </div>
       </div>
-    </section>
+    </main>
+    <!-- AXICHAT_FOOTER -->
     <script src="%BASE_URL%config.js"></script>
     <script>
       window.addEventListener("load", function () {

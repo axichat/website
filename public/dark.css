@@ -1,34 +1,42 @@
 html:root {
   color-scheme: dark;
   --surface: #09090b;
-  --surface-raise: #16161a;
+  --surface-raise: #18181b;
+  --surface-quiet: #111113;
+  --header-background: rgba(9, 9, 11, 0.94);
+  --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --shadow-media: 0 20px 64px rgba(0, 0, 0, 0.3);
   --surface-passive: #16161a;
   --surface-control: #16161a;
   --surface-muted: rgba(255, 255, 255, 0.065);
   --ink: #f7f7f8;
-  --ink-muted: rgba(247, 247, 248, 0.76);
+  --ink-muted: #b7b7c1;
   --grid: rgba(255, 255, 255, 0.085);
   --line: rgba(255, 255, 255, 0.16);
   --text: #f7f7f8;
-  --text-muted: rgba(247, 247, 248, 0.76);
-  --text-faint: rgba(247, 247, 248, 0.66);
-  --line-control: rgba(255, 255, 255, 0.28);
+  --text-muted: var(--ink-muted);
+  --text-faint: #9696a3;
+  --line-control: #44444e;
   --primary-background: #f5f5f6;
-  --primary-hover: rgba(245, 245, 246, 0.84);
-  --primary-border: #a1a1aa;
+  --primary-hover: #dedee5;
+  --primary-border: var(--primary-background);
   --primary-text: #09090b;
   --secondary-background: #16161a;
   --secondary-hover: rgba(255, 255, 255, 0.1);
-  --secondary-border: var(--line-control);
+  --secondary-border: #44444e;
   --secondary-text: #f7f7f8;
-  --account-background: #1c1c21;
-  --account-hover: #27272d;
+  --account-background: #f5f5f6;
+  --account-hover: #dcdce0;
   --account-border: rgba(255, 255, 255, 0.2);
-  --account-text: #f7f7f8;
+  --account-text: #09090b;
   --control-focus-border: #f5f5f6;
   --control-focus-ring: rgba(255, 255, 255, 0.2);
-  --control-disabled-background: rgba(255, 255, 255, 0.2);
-  --control-disabled-border: rgba(255, 255, 255, 0.24);
+  --control-disabled-background: #27272e;
+  --control-disabled-border: #35353f;
+  --control-disabled-text: #92929f;
+  --warning-surface: #211b10;
+  --warning-border: #9a742b;
+  --warning-ink: #dfc17f;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   --theme-toggle-background: #3d3d43;
   --theme-toggle-hover: #505057;
@@ -36,7 +44,7 @@ html:root {
 }
 
 html .axi-title__logo {
-  filter: invert(1);
+  filter: brightness(0) invert(1);
 }
 
 html .theme-toggle,
@@ -253,173 +261,6 @@ html #unregister:target {
   animation-name: faq-unregister-highlight-dark;
 }
 
-.downloads-page {
-  background:
-    radial-gradient(1000px 520px at 10% -10%, rgba(255, 255, 255, 0.085), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
-    var(--surface);
-}
-
-.downloads-page .site-header {
-  background: rgba(9, 9, 11, 0.9);
-}
-
-.downloads-page .release-meta,
-.downloads-page .platform-card,
-.downloads-page .download-card,
-.downloads-page .compact-item,
-.downloads-page .button.secondary,
-.downloads-page .simple-row,
-.downloads-page .status-card {
-  background: #16161a;
-}
-
-.downloads-page .register-link,
-.downloads-page .button:not(.secondary):not(.is-disabled) {
-  border-color: #f5f5f6;
-  background: #f5f5f6;
-  color: #09090b;
-}
-
-.downloads-page .register-link:hover,
-.downloads-page .button:not(.secondary):not(.is-disabled):hover {
-  background: rgba(245, 245, 246, 0.84);
-}
-
-.downloads-page .register-link:focus-visible {
-  outline-color: rgba(255, 255, 255, 0.4);
-}
-
-.downloads-page .platform-card.disabled {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055), transparent 8rem),
-    #16161a;
-}
-
-.downloads-page .download-card.recommended {
-  border-color: rgba(255, 255, 255, 0.22);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 7rem),
-    #16161a;
-}
-
-.downloads-page .platform-figure,
-.downloads-page .platform-option,
-.downloads-page .file-row {
-  background: rgba(255, 255, 255, 0.065);
-}
-
-.downloads-page .platform-figure {
-  color: var(--text);
-}
-
-.downloads-page .platform-figure img[src$="apple.svg"],
-.downloads-page .platform-option-icon[src$="apple.svg"] {
-  filter: invert(1);
-}
-
-.downloads-page .platform-option:hover,
-.downloads-page .button.secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-}
-
-.downloads-page .google-play-badge:hover,
-.downloads-page .fdroid-badge:hover,
-.downloads-page .app-store-badge:hover {
-  filter: brightness(1.12);
-}
-
-.downloads-page .tag {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(247, 247, 248, 0.84);
-}
-
-.downloads-page .download-card.recommended .tag {
-  background: #f5f5f6;
-  color: #09090b;
-}
-
-.downloads-page .file-row strong {
-  color: rgba(247, 247, 248, 0.9);
-}
-
-.downloads-page .file-row code {
-  color: rgba(247, 247, 248, 0.76);
-}
-
-.downloads-page .button.is-disabled {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.legal-page {
-  background: #09090b;
-  color: #f7f7f8;
-}
-
-.legal-page .intro {
-  color: rgba(247, 247, 248, 0.78);
-}
-
-.legal-page .button {
-  border-color: #f5f5f6;
-  background: #f5f5f6;
-  color: #09090b;
-}
-
-.legal-page .button:hover {
-  background: rgba(245, 245, 246, 0.84);
-}
-
-.legal-page .link,
-.legal-page .paper {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: #16161a;
-  color: #f7f7f8;
-}
-
-.legal-page .link:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.legal-page .paper {
-  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.32);
-}
-
-.legal-page .meta {
-  border-color: rgba(255, 255, 255, 0.14);
-  color: rgba(247, 247, 248, 0.68);
-}
-
-.legal-page .content {
-  color: rgba(247, 247, 248, 0.9);
-}
-
-.legal-page .content h2,
-.legal-page .content h3 {
-  color: #f7f7f8;
-}
-
-.donate-page {
-  background: #09090b;
-  color: #f7f7f8;
-}
-
-.donate-page p,
-.donate-page .home-link {
-  color: rgba(247, 247, 248, 0.82);
-}
-
-.donate-page .home-link {
-  border-bottom-color: rgba(247, 247, 248, 0.42);
-}
-
-.donate-page .home-link:hover {
-  color: #ffffff;
-  border-bottom-color: rgba(247, 247, 248, 0.8);
-}
-
-.donate-page .actions a:hover img {
-  filter: brightness(1.1);
-}
+html .download-link img[src$="apple.svg"],
+html .platform-figure img[src$="apple.svg"],
+html .platform-option-icon[src$="apple.svg"] { filter: invert(1); }

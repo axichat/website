@@ -1,0 +1,199 @@
+{
+  "source": "Axichat current working tree; assets/icons/README.md",
+  "sha256": {
+    "assets/icons/app_icon_source.svg": "155e6a50e07682482ac8bcbe6c5d0f441d323ffae93841c40e8461a7bcff9c1e",
+    "assets/icons/app_icon_source.png": "7f3804f8dbbd987167c6b4e5ea688ffdc257e792f432554efe588bd518e9901f",
+    "assets/icons/app_icon_foreground.svg": "14a6e70ef01fb080b61dd9706e11e064807d39b3888fabb28c6fd84e0f39966e",
+    "assets/icons/app_icon_foreground.png": "e51150ea33df314d417e0e2715e71736a08fd30131ccc0a2806aaea3d03abf33",
+    "assets/icons/app_icon_inverted.svg": "385b657ed23364014dc6056980cacbdfe1e1bf56a262f22cfa2b178c941ea942",
+    "assets/icons/app_icon_inverted.png": "8565a165ed15376b5c673625f0e1eceb250d7fb35c388e7e1b1b0edd18829304",
+    "assets/icons/favicon-16.png": "011c57dba2846a7f2a7500dc4b49bc1881cd1e86580d5032ab43ec03e7dcd9be",
+    "assets/icons/favicon-32.png": "4f241c46741b9a9e70dc598a110ee206c9d358fc19d4aeba10f616a53e09ef54",
+    "assets/images/axichat_banner.png": "6d5ee5634cabf30b2f9f75a244b06b56d592e7896859248dade8c345c7192c85",
+    "web/icons/Icon-192.png": "e9386b40859c6ecf4336737e3880fd356cd61522f2cd9c9c8bcc9c1bd0afa666",
+    "web/icons/Icon-512.png": "7408bad7460042bb2c4f465c002442cf9acfd66debdaeefb6890e9b813fa5bbe",
+    "web/icons/Icon-maskable-192.png": "86dcd14727bba62c7cb8da4ba1504adf7255afb08ca89cc7bb36baed8293fc78",
+    "web/icons/Icon-maskable-512.png": "6020ad0120f362c004ce0e6cd92c05206945dff352910a91715658798a75a84c"
+  },
+  "exports": {
+    "android-icon-192x192.png": {
+      "sha256": "e9386b40859c6ecf4336737e3880fd356cd61522f2cd9c9c8bcc9c1bd0afa666",
+      "width": 192,
+      "height": 192
+    },
+    "apple-icon-114x114.png": {
+      "sha256": "4ade6f0cb62517c696d66893633fbcb1113be8754bc906afee9b5026cf9df76a",
+      "width": 114,
+      "height": 114
+    },
+    "apple-icon-120x120.png": {
+      "sha256": "67acaba9bcb46086cb64f65a81785cd1c6dab87d261e726d4b8ece16e4ecc088",
+      "width": 120,
+      "height": 120
+    },
+    "apple-icon-144x144.png": {
+      "sha256": "9096590b93ea593eb093832bab56368626d202637b5aa266af5ec9aa87a0fe5a",
+      "width": 144,
+      "height": 144
+    },
+    "apple-icon-152x152.png": {
+      "sha256": "4ef7406f66b6c3afdf347e7917fafab10430d5599795e6b18c71dcdac6ccff14",
+      "width": 152,
+      "height": 152
+    },
+    "apple-icon-180x180.png": {
+      "sha256": "39ef55085bea53ba4eddcb69fa089b38bf64f22e369af3e66bab842b106ddcdf",
+      "width": 180,
+      "height": 180
+    },
+    "apple-icon-57x57.png": {
+      "sha256": "78cf6716a243036cbf1715bd9f60f9a6f7cbe90b6fbb3c4580805222ea35b458",
+      "width": 57,
+      "height": 57
+    },
+    "apple-icon-60x60.png": {
+      "sha256": "ad470857891727c320011f14529867d32370c35a6caa6265e9b00934a6ae6386",
+      "width": 60,
+      "height": 60
+    },
+    "apple-icon-72x72.png": {
+      "sha256": "a7cac3a79a114b9d82bb31d9299bb01285a30ef41969e382f9734966c9fa2664",
+      "width": 72,
+      "height": 72
+    },
+    "apple-icon-76x76.png": {
+      "sha256": "b5a16b6cc6581f9387e0f7c544e06846433f9a41b7caba9a36b9212c7d071fad",
+      "width": 76,
+      "height": 76
+    },
+    "favicon-16x16.png": {
+      "sha256": "011c57dba2846a7f2a7500dc4b49bc1881cd1e86580d5032ab43ec03e7dcd9be",
+      "width": 16,
+      "height": 16
+    },
+    "favicon-32x32.png": {
+      "sha256": "4f241c46741b9a9e70dc598a110ee206c9d358fc19d4aeba10f616a53e09ef54",
+      "width": 32,
+      "height": 32
+    },
+    "favicon-96x96.png": {
+      "sha256": "f99cc38a40577e1f4715b54dcde287c7558f27cf17eca91d4b331c16576f1496",
+      "width": 96,
+      "height": 96
+    },
+    "favicon-dark-16.png": {
+      "sha256": "011c57dba2846a7f2a7500dc4b49bc1881cd1e86580d5032ab43ec03e7dcd9be",
+      "width": 16,
+      "height": 16
+    },
+    "favicon-dark-32.png": {
+      "sha256": "4f241c46741b9a9e70dc598a110ee206c9d358fc19d4aeba10f616a53e09ef54",
+      "width": 32,
+      "height": 32
+    },
+    "favicon-light-16.png": {
+      "sha256": "011c57dba2846a7f2a7500dc4b49bc1881cd1e86580d5032ab43ec03e7dcd9be",
+      "width": 16,
+      "height": 16
+    },
+    "favicon-light-32.png": {
+      "sha256": "4f241c46741b9a9e70dc598a110ee206c9d358fc19d4aeba10f616a53e09ef54",
+      "width": 32,
+      "height": 32
+    },
+    "favicon-tab-16.png": {
+      "sha256": "011c57dba2846a7f2a7500dc4b49bc1881cd1e86580d5032ab43ec03e7dcd9be",
+      "width": 16,
+      "height": 16
+    },
+    "favicon-tab-32.png": {
+      "sha256": "4f241c46741b9a9e70dc598a110ee206c9d358fc19d4aeba10f616a53e09ef54",
+      "width": 32,
+      "height": 32
+    },
+    "favicon-tab.ico": {
+      "sha256": "68273c01c789c3c0fc4872f666969b3de308c60d74e5dbe28151d5dc4fcc237b"
+    },
+    "favicon.ico": {
+      "sha256": "68273c01c789c3c0fc4872f666969b3de308c60d74e5dbe28151d5dc4fcc237b"
+    },
+    "icons/Icon-192.png": {
+      "sha256": "e9386b40859c6ecf4336737e3880fd356cd61522f2cd9c9c8bcc9c1bd0afa666",
+      "width": 192,
+      "height": 192
+    },
+    "icons/Icon-512.png": {
+      "sha256": "7408bad7460042bb2c4f465c002442cf9acfd66debdaeefb6890e9b813fa5bbe",
+      "width": 512,
+      "height": 512
+    },
+    "icons/Icon-maskable-192.png": {
+      "sha256": "86dcd14727bba62c7cb8da4ba1504adf7255afb08ca89cc7bb36baed8293fc78",
+      "width": 192,
+      "height": 192
+    },
+    "icons/Icon-maskable-512.png": {
+      "sha256": "6020ad0120f362c004ce0e6cd92c05206945dff352910a91715658798a75a84c",
+      "width": 512,
+      "height": 512
+    },
+    "images/brand/app_icon_foreground.png": {
+      "sha256": "e51150ea33df314d417e0e2715e71736a08fd30131ccc0a2806aaea3d03abf33",
+      "width": 1024,
+      "height": 1024
+    },
+    "images/brand/app_icon_foreground.svg": {
+      "sha256": "14a6e70ef01fb080b61dd9706e11e064807d39b3888fabb28c6fd84e0f39966e"
+    },
+    "images/brand/app_icon_inverted.png": {
+      "sha256": "8565a165ed15376b5c673625f0e1eceb250d7fb35c388e7e1b1b0edd18829304",
+      "width": 1024,
+      "height": 1024
+    },
+    "images/brand/app_icon_inverted.svg": {
+      "sha256": "385b657ed23364014dc6056980cacbdfe1e1bf56a262f22cfa2b178c941ea942"
+    },
+    "images/brand/app_icon_source.png": {
+      "sha256": "7f3804f8dbbd987167c6b4e5ea688ffdc257e792f432554efe588bd518e9901f",
+      "width": 1024,
+      "height": 1024
+    },
+    "images/brand/app_icon_source.svg": {
+      "sha256": "155e6a50e07682482ac8bcbe6c5d0f441d323ffae93841c40e8461a7bcff9c1e"
+    },
+    "images/brand/axichat_banner.png": {
+      "sha256": "6d5ee5634cabf30b2f9f75a244b06b56d592e7896859248dade8c345c7192c85",
+      "width": 1200,
+      "height": 400
+    },
+    "images/brand/axichat_banner.webp": {
+      "sha256": "9aae10383fb66628fe4a9d8c79b5969249587295e2d984a6a661e5c40a970103"
+    },
+    "images/brand/axichat_icon.png": {
+      "sha256": "7f3804f8dbbd987167c6b4e5ea688ffdc257e792f432554efe588bd518e9901f",
+      "width": 1024,
+      "height": 1024
+    },
+    "images/brand/axichat_icon.webp": {
+      "sha256": "a2d3a4c4c6da479d80ff44d1f93b2ce4f5641e87433973b26fc47b6ee99771a4"
+    },
+    "images/brand/axichat_logo_black.png": {
+      "sha256": "1ad75bdb35d3e61b8565de4ab2e25d209b19e00981c5a1164f6094e86e3452ed",
+      "width": 1024,
+      "height": 1024
+    },
+    "images/brand/axichat_logo_white.png": {
+      "sha256": "632df7c29f561da4664b1e3c82532596d2db52fa97ff236c9e0e0378b6752bc7",
+      "width": 1024,
+      "height": 1024
+    },
+    "manifest.json": {
+      "sha256": "cdddfdb7975b0bcc79e17062bc1040cf051b7f28a8b3eb917b0e7d60ecce22e0"
+    },
+    "ms-icon-144x144.png": {
+      "sha256": "426717f2dfe283125b5a640bd5829510263b0866d481d89053937a6bd89999a3",
+      "width": 144,
+      "height": 144
+    }
+  }
+}

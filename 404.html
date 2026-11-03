@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
     <title>Page not found - Axichat</title>
     <meta name="description" content="The requested Axichat page could not be found." />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#ffffff" />
     <script>
       (function () {
         var routes = ["/downloads", "/register", "/donate", "/terms", "/privacy"];
@@ -21,77 +21,18 @@
         }
       })();
     </script>
-    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png?v=3" />
-    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-icon-180x180.png" />
-    <link rel="stylesheet" href="%BASE_URL%components.css?v=3" />
-    <style>
-      * {
-        box-sizing: border-box;
-      }
 
-      body {
-        margin: 0;
-        background: #ffffff;
-        color: #111111;
-        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      }
-
-      .page {
-        width: 100%;
-        max-width: 42rem;
-        margin: 0 auto;
-        padding: 2rem;
-      }
-
-      .page-header {
-        margin-bottom: 5rem;
-      }
-
-      main {
-        line-height: 1.5;
-      }
-
-      h1 {
-        margin: 0;
-        font-size: 2rem;
-        line-height: 1.2;
-      }
-
-      p {
-        margin: 0.75rem 0 0;
-      }
-
-      main a {
-        color: inherit;
-      }
-
-      @media (max-width: 36rem) {
-        .page {
-          padding: 1.5rem;
-        }
-
-        .page-header {
-          margin-bottom: 4rem;
-        }
-      }
-    </style>
   </head>
-  <body>
+  <body class="not-found-page">
+    <!-- AXICHAT_HEADER -->
     <div class="page">
-      <header class="page-header">
-        <a class="axi-title" href="%BASE_URL%" aria-label="Axichat home">
-          <span class="axi-title__logo-frame" aria-hidden="true">
-            <img src="%BASE_URL%images/brand/axichat_logo_black.png" alt="" class="axi-title__logo" />
-          </span>
-          <span class="axi-title__text">Axichat</span>
-        </a>
-      </header>
 
       <main>
         <h1>404</h1>
         <p>Page not found.</p>
-        <p><a href="%BASE_URL%">Return to Axichat</a></p>
+        <p><a class="primary-action" href="%BASE_URL%">Return to Axichat</a></p>
       </main>
     </div>
+    <!-- AXICHAT_FOOTER -->
   </body>
 </html>

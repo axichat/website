@@ -132,70 +132,45 @@ function showRelease(version: string, publishedAt: string) {
 function setUpHeroVideo() {
   const video = document.getElementById("hero-video") as HTMLVideoElement | null;
   const playButton = document.getElementById("hero-video-play");
-  if (!video || !playButton) {
-    return;
-  }
-  const tryPlay = () => {
-    if (!video.paused) {
-      video.controls = false;
-      playButton.hidden = true;
+  if (!video || !playButton) return;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let manualPlaybackRequested = false;
+  const tryPlay = async (manual = false) => {
+    if (manual) manualPlaybackRequested = true;
+    video.controls = true;
+    if (!manualPlaybackRequested && motion.matches) {
+      video.autoplay = false;
+      playButton.hidden = !video.paused;
       return;
     }
-    let playResult: Promise<void> | undefined;
     try {
-      playResult = video.play();
+      await video.play();
+      playButton.hidden = true;
     } catch {
-      video.controls = true;
       playButton.hidden = false;
-      return;
     }
-    if (!playResult || typeof playResult.then !== "function") {
-      return;
-    }
-    playResult.then(
-      () => {
-        video.controls = false;
-        playButton.hidden = true;
-      },
-      (error: unknown) => {
-        const errorName = typeof error === "object" && error && "name" in error ? String((error as { name?: unknown }).name) : "";
-        if (errorName === "NotAllowedError") {
-          video.controls = true;
-          playButton.hidden = false;
-        }
-      }
-    );
   };
-  video.addEventListener("canplay", tryPlay);
+  video.autoplay = !motion.matches;
+  if (motion.matches) video.pause();
+  video.addEventListener("canplay", () => void tryPlay());
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-      tryPlay();
-    }
+    if (!document.hidden) void tryPlay();
   });
-  playButton.addEventListener("click", tryPlay);
-  tryPlay();
-}
-
-function setUpMobileNavigation() {
-  const navigation = document.getElementById("mobile-navigation") as HTMLDetailsElement | null;
-  if (!navigation) {
-    return;
-  }
-  document.addEventListener("click", (event) => {
-    if (navigation.open && event.target instanceof Node && !navigation.contains(event.target)) {
-      navigation.open = false;
-    }
+  motion.addEventListener("change", () => {
+    video.autoplay = !motion.matches;
+    if (motion.matches && !manualPlaybackRequested) video.pause();
+    void tryPlay();
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      navigation.open = false;
-    }
+  playButton.addEventListener("click", () => void tryPlay(true));
+  video.addEventListener("play", () => {
+    if (motion.matches) manualPlaybackRequested = true;
+    playButton.hidden = true;
   });
-  navigation.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      navigation.open = false;
-    });
+  video.addEventListener("pause", () => {
+    manualPlaybackRequested = false;
+    playButton.hidden = false;
   });
+  void tryPlay();
 }
 
 function showServerStatus(service: "email" | "chat", status: ServiceIndicatorState) {
@@ -238,19 +213,10 @@ function setUpServerStatus() {
   window.setInterval(() => void load(), serverStatusRefreshMs);
 }
 
-function setFooterYear() {
-  const yearEl = document.getElementById("footer-year");
-  if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
-  }
-}
-
 setUpDownloadGrid(document, {
   onRelease: (release) => showRelease(release.version, release.publishedAt),
   onReleaseUnavailable: () => showRelease("unavailable", ""),
 });
 void loadGitHubStarCount();
-setUpMobileNavigation();
 setUpHeroVideo();
 setUpServerStatus();
-setFooterYear();

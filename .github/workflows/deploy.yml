@@ -38,6 +38,9 @@ jobs:
         env:
           VITE_BASE_PATH: "/"
 
+      - name: Validate built site
+        run: npm run check:site
+
       - name: Prevent Jekyll processing
         run: touch dist/.nojekyll
 

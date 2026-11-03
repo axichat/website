@@ -1,0 +1,20 @@
+{
+  "IBMPlexSans-roman.woff2": {
+    "family": "IBM Plex Sans",
+    "source": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYbSB4Zh.woff2",
+    "upstream": "https://github.com/IBM/plex",
+    "license": "IBMPlexSans-LICENSE.txt",
+    "weights": "400\u2013600",
+    "subset": "Latin",
+    "sha256": "056e4e2459f57a0033c8c9c844ff19d6e42ac8602027803d4345823bcc939818"
+  },
+  "SourceSans3-roman.woff2": {
+    "family": "Source Sans 3",
+    "source": "https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZejf5Hc.woff2",
+    "upstream": "https://github.com/adobe-fonts/source-sans",
+    "license": "SourceSans3-LICENSE.txt",
+    "weights": "400\u2013600",
+    "subset": "Latin",
+    "sha256": "587435ca9d90732b8c1ce4958222c6ad3ade2b875500188e1d318efbcb61f4c5"
+  }
+}

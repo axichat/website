@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<!-- PREVIEW_FAVICONS -->
+<title>Axichat typography comparison</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #ececef; color: #18181b; font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 12px 20px; border-bottom: 1px solid #d4d4dc; background: white; }
+  .review-row, .options, .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .review-row { justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  button, select, a { font: inherit; }
+  button, select { min-height: 40px; padding: 8px 12px; border: 1px solid #d4d4dc; border-radius: 6px; background: white; color: inherit; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #18181b; background: #18181b; color: white; }
+  :is(button, select, a):focus-visible { outline: 2px solid #18181b; outline-offset: 3px; }
+  a { color: inherit; text-underline-offset: 3px; }
+  .review-note { margin-top: 8px; color: #62626c; font-size: 12px; }
+  main { display: flex; justify-content: center; min-height: 0; padding-inline: 12px; }
+  iframe { display: block; width: 100%; max-width: 1440px; height: 100%; border: 0; background: white; }
+  @media (max-width: 700px) { header { padding: 10px 12px; }.review-row { align-items: flex-start; }main { padding: 0; } }
+</style>
+<body>
+  <header>
+    <div class="review-row">
+      <h1>Axichat typography</h1>
+      <div id="type-options" class="options" role="group" aria-label="Landing-page typeface"></div>
+      <div class="tools">
+        <select id="viewport" aria-label="Preview width"><option value="1440">Desktop</option><option value="390">Mobile · 390px</option></select>
+        <select id="section" aria-label="Preview section"><option value="top">Hero</option><option value="features">Features</option><option value="faq">FAQ</option><option value="about">Roadmap</option><option value="contact">Contact</option></select>
+        <a id="standalone" href="/" target="_blank" rel="noopener">Open full page</a>
+      </div>
+    </div>
+    <div class="review-note"><output id="preview-status" aria-live="polite"></output> Same wording, layout and type scale. The Axichat wordmark and protected download badges retain their type.</div>
+  </header>
+  <main><iframe id="preview" title="Axichat landing-page typography preview"></iframe></main>
+  <script id="typeface-data" type="application/json"><!-- TYPEFACE_DATA --></script>
+  <script>
+    const { base, typefaces, defaultTypeface } = JSON.parse(document.getElementById('typeface-data').textContent);
+    const frame = document.getElementById('preview');
+    const controls = document.getElementById('type-options');
+    const status = document.getElementById('preview-status');
+    const standalone = document.getElementById('standalone');
+    let selected = new URLSearchParams(location.search).get('type') || defaultTypeface;
+    if (!Object.hasOwn(typefaces, selected)) selected = defaultTypeface;
+    let request = 0;
+    for (const [id, face] of Object.entries(typefaces)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.typeface = id;
+      button.textContent = face.name;
+      button.title = face.description;
+      button.setAttribute('aria-pressed', String(id === selected));
+      button.addEventListener('click', () => applyTypeface(id));
+      controls.append(button);
+    }
+    function updateControls() {
+      for (const button of controls.children) button.setAttribute('aria-pressed', String(button.dataset.typeface === selected));
+      status.textContent = typefaces[selected].name + ': ' + typefaces[selected].description + '.';
+      const hash = frame.contentWindow?.location.hash || '';
+      standalone.href = base + '?type=' + selected + hash;
+      const url = new URL(location.href);
+      url.searchParams.set('type', selected);
+      history.replaceState(null, '', url);
+    }
+    async function applyTypeface(id) {
+      selected = id;
+      updateControls();
+      const current = ++request;
+      const doc = frame.contentDocument;
+      if (!doc?.body.classList.contains('home-page')) return;
+      const win = frame.contentWindow;
+      const point = doc.elementFromPoint(Math.min(win.innerWidth / 2, 300), Math.min(win.innerHeight / 3, 200));
+      const anchor = point?.closest('article, section');
+      const offset = anchor?.getBoundingClientRect().top;
+      doc.documentElement.dataset.landingTypeface = id;
+      win.history.replaceState(null, '', base + '?type=' + id + win.location.hash);
+      await Promise.all([doc.fonts.load('400 16px "' + typefaces[id].name + '"'), doc.fonts.load('600 64px "' + typefaces[id].name + '"')]);
+      if (current !== request) return;
+      if (anchor) win.scrollBy({ top: anchor.getBoundingClientRect().top - offset, behavior: 'instant' });
+    }
+    frame.addEventListener('load', () => applyTypeface(selected));
+    document.getElementById('viewport').addEventListener('change', event => { frame.style.maxWidth = event.target.value + 'px'; });
+    document.getElementById('section').addEventListener('change', event => {
+      frame.contentDocument?.getElementById(event.target.value)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      frame.contentWindow.history.replaceState(null, '', base + '?type=' + selected + '#' + event.target.value);
+      updateControls();
+    });
+    frame.src = base + '?type=' + selected;
+    updateControls();
+  </script>
+</body>
+</html>

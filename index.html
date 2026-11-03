@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
+    <link rel="stylesheet" href="%BASE_URL%landing-type.css?v=asset" />
     <title>Axichat - Replace your email, messenger, and calendar</title>
     <meta
       name="description"
@@ -16,220 +18,42 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://axi.chat/" />
-    <meta property="og:image" content="https://axi.chat/images/brand/axichat_banner.png" />
-    <meta property="og:image:alt" content="Axichat banner" />
+
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Axichat - Replace your email, messenger, and calendar" />
     <meta
       name="twitter:description"
       content="Chat-style email with integrated calendar. Free, open source, and cross-platform."
     />
-    <meta name="twitter:image" content="https://axi.chat/images/brand/axichat_banner.png" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "@id": "https://axi.chat/#organization",
-        "name": "Axichat LLC",
-        "alternateName": "Axichat",
-        "url": "https://axi.chat/",
-        "logo": "https://axi.chat/images/brand/axichat_icon.webp",
-        "email": "support@axi.chat",
-        "sameAs": [
-          "https://github.com/axichat",
-          "https://gitlab.com/axichat",
-          "https://mastodon.social/@axichat"
-        ]
-      }
-    </script>
-    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png?v=3" />
-    <link rel="apple-touch-icon" sizes="57x57" href="%BASE_URL%apple-icon-57x57.png" />
-    <link rel="apple-touch-icon" sizes="60x60" href="%BASE_URL%apple-icon-60x60.png" />
-    <link rel="apple-touch-icon" sizes="72x72" href="%BASE_URL%apple-icon-72x72.png" />
-    <link rel="apple-touch-icon" sizes="76x76" href="%BASE_URL%apple-icon-76x76.png" />
-    <link rel="apple-touch-icon" sizes="114x114" href="%BASE_URL%apple-icon-114x114.png" />
-    <link rel="apple-touch-icon" sizes="120x120" href="%BASE_URL%apple-icon-120x120.png" />
-    <link rel="apple-touch-icon" sizes="144x144" href="%BASE_URL%apple-icon-144x144.png" />
-    <link rel="apple-touch-icon" sizes="152x152" href="%BASE_URL%apple-icon-152x152.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-icon-180x180.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="%BASE_URL%android-icon-192x192.png?v=3" />
-    <link rel="icon" type="image/png" sizes="96x96" href="%BASE_URL%favicon-96x96.png?v=3" />
-    <link rel="icon" type="image/png" sizes="16x16" href="%BASE_URL%favicon-16x16.png?v=3" />
-    <link rel="manifest" href="%BASE_URL%manifest.json" />
-    <meta name="msapplication-TileColor" content="#ffffff" />
-    <meta name="msapplication-TileImage" content="%BASE_URL%ms-icon-144x144.png" />
-    <meta name="theme-color" content="#ffffff" media="all" data-theme-color="light" />
-    <meta name="theme-color" content="#090909" media="not all" data-theme-color="dark" />
-    <link rel="stylesheet" href="%BASE_URL%components.css?v=3" />
-    <link rel="stylesheet" href="/src/index.css" />
-    <link rel="stylesheet" href="%BASE_URL%dark.css?v=3" media="not all" data-dark-styles />
-    <script src="%BASE_URL%theme.js?v=3"></script>
+
+
+
   </head>
-  <body class="bg-white">
-    <div class="relative min-h-screen bg-white text-black font-body">
-      <div class="pointer-events-none absolute inset-0 -z-10">
-        <div class="absolute inset-0 surface-grid opacity-60"></div>
-      </div>
+  <body class="home-page">
+    <div class="site-page">
 
-      <header class="sticky top-0 z-50 border-b border-black/10 bg-white/90 backdrop-blur">
-        <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-          <div class="site-header-row relative flex h-16 items-center justify-between gap-3">
-            <a href="#top" class="axi-title">
-              <span class="axi-title__logo-frame" aria-hidden="true">
-                <img src="%BASE_URL%images/brand/axichat_logo_black.png" alt="" class="axi-title__logo brand-logo" />
-              </span>
-              <span class="axi-title__text">Axichat</span>
-            </a>
-
-            <nav class="hidden items-center gap-5 lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2">
-              <a href="%BASE_URL%downloads/index.html" class="text-sm text-black/70 transition hover:text-black">Downloads</a>
-              <a href="#features" class="text-sm text-black/70 transition hover:text-black">Features</a>
-              <a href="#faq" class="text-sm text-black/70 transition hover:text-black">FAQ</a>
-              <a href="#about" class="text-sm text-black/70 transition hover:text-black">Roadmap</a>
-              <a href="#contact" class="text-sm text-black/70 transition hover:text-black">Contact</a>
-            </nav>
-
-            <div class="site-header-actions flex items-center gap-2">
-              <button type="button" class="theme-toggle hidden sm:inline-flex" data-theme-toggle role="switch" aria-checked="false" aria-label="Dark mode" hidden>
-                <span class="theme-toggle__thumb" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__sun">
-                    <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8" />
-                    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                  </svg>
-                  <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__moon">
-                    <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                  </svg>
-                </span>
-              </button>
-
-              <a
-                id="github-link"
-                href="https://github.com/axichat/axichat"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Open Axichat on GitHub"
-                class="github-link inline-flex h-10 min-w-10 items-center justify-center gap-1.5 squircle-control px-1.5 text-black transition hover:bg-black/[0.04] focus:outline-none focus:ring-2 focus:ring-black/25"
-              >
-                <svg viewBox="0 0 24 24" fill="none" class="github-mark h-5 w-5 shrink-0" aria-hidden="true">
-                  <path
-                    d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.207 11.387.6.113.793-.262.793-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.757-1.333-1.757-1.089-.745.083-.73.083-.73 1.205.085 1.84 1.236 1.84 1.236 1.07 1.835 2.807 1.305 3.492.998.108-.775.418-1.305.762-1.605-2.665-.303-5.466-1.332-5.466-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 3.004-.404c1.02.005 2.047.138 3.004.404 2.29-1.552 3.296-1.23 3.296-1.23.653 1.653.241 2.873.118 3.176.77.84 1.234 1.91 1.234 3.22 0 4.61-2.807 5.625-5.479 5.922.43.37.823 1.096.823 2.21 0 1.594-.015 2.88-.015 3.273 0 .318.19.694.8.576C20.565 21.796 24 17.298 24 12 24 5.37 18.63 0 12 0z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <span id="github-star-count" class="github-star-count items-center gap-0.5 text-xs font-semibold tabular-nums">
-                  <svg viewBox="0 0 24 24" class="h-3 w-3 shrink-0" aria-hidden="true">
-                    <path d="m12 2.6 2.86 5.8 6.4.93-4.63 4.51 1.09 6.37L12 17.2l-5.72 3.01 1.09-6.37-4.63-4.51 6.4-.93L12 2.6Z" fill="currentColor" />
-                  </svg>
-                  <span id="github-star-count-value"></span>
-                </span>
-              </a>
-
-              <a
-                href="%BASE_URL%register/"
-                aria-label="Register an axi.im account"
-                class="account-cta primary-action axi-button-bounce hidden shrink-0 text-[10px] lg:inline-flex lg:text-xs flex-wrap items-center justify-center gap-x-1 px-4 py-2"
-              >
-                <span>Register</span>
-                <span class="username-shimmer">@axi.im</span>
-              </a>
-
-              <details id="mobile-navigation" class="relative lg:hidden">
-                <summary
-                  aria-label="Navigation menu"
-                  class="mobile-menu-summary inline-flex h-10 w-10 cursor-pointer items-center justify-center squircle-control text-black transition hover:bg-black/[0.04] focus:outline-none focus:ring-2 focus:ring-black/25"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" aria-hidden="true">
-                    <path d="M4 7h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    <path d="M4 12h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    <path d="M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                  </svg>
-                </summary>
-
-                <nav class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
-                  <a href="%BASE_URL%downloads/index.html" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Downloads</a>
-                  <a href="#features" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Features</a>
-                  <a href="#faq" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">FAQ</a>
-                  <a href="#about" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Roadmap</a>
-                  <a href="#contact" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Contact</a>
-                  <button
-                    type="button"
-                    class="theme-toggle-menu inline-flex w-full items-center gap-3 squircle-control px-3 py-2 text-left text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black sm:hidden"
-                    data-theme-toggle
-                    role="switch"
-                    aria-checked="false"
-                    aria-label="Dark mode"
-                    hidden
-                  >
-                    <span class="theme-toggle-visual" aria-hidden="true">
-                      <span class="theme-toggle__thumb">
-                        <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__sun">
-                          <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8" />
-                          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                        </svg>
-                        <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__moon">
-                          <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                        </svg>
-                      </span>
-                    </span>
-                    <span data-theme-toggle-label>Dark mode</span>
-                  </button>
-                  <a
-                    href="%BASE_URL%register/"
-                    aria-label="Register an axi.im account"
-                    class="account-cta primary-action axi-button-bounce mt-2 w-fit text-xs inline-flex flex-wrap items-center justify-center gap-x-1 px-4 py-2"
-                  >
-                    <span>Register</span>
-                    <span class="username-shimmer">@axi.im</span>
-                  </a>
-                </nav>
-              </details>
-            </div>
-          </div>
-        </div>
-      </header>
+      <!-- AXICHAT_HEADER -->
 
       <main id="top">
-        <section class="border-b border-black/10 py-12 sm:py-20 lg:py-40">
-          <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-            <div class="flex flex-col items-center gap-y-14 sm:gap-y-20">
-              <div class="mx-auto max-w-5xl text-center">
-                <div class="mx-auto mb-9 inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-black/50 sm:mb-10">
-                  <a
-                    id="latest-version"
-                    href="https://github.com/axichat/axichat/releases/latest"
-                    target="_blank"
-                    rel="noreferrer"
-                    class="font-mono text-xs font-semibold text-black/60 underline-offset-4 hover:underline sm:text-sm"
-                  >Latest release</a>
-                  <span id="latest-release-date" class="text-[11px] text-black/45" hidden></span>
-                </div>
-
-                <h1 class="mx-auto max-w-[52rem] text-balance text-[2.5rem] leading-[1.05] font-semibold tracking-tight sm:text-5xl lg:text-6xl font-display">
-                  The best of email, chat, and calendar in one.
-                </h1>
-
-                <p class="mx-auto mt-6 text-[1.375rem] font-medium leading-snug text-black/65 sm:text-2xl">Email's next evolution</p>
-
-                <div class="mx-auto mt-12 w-full max-w-[16rem] sm:mt-14 sm:max-w-[19rem]">
-                  <p class="w-full text-sm leading-snug text-black/60">
-                    Axichat is currently under the radar, so you must register here
-                  </p>
-                  <a
-                    href="%BASE_URL%register/"
-                    aria-label="Claim your name at axi.im"
-                    class="account-cta primary-action primary-action-lg axi-button-bounce mt-4 inline-flex min-h-[60px] w-full max-w-full items-center justify-center gap-x-1 whitespace-nowrap px-7 py-3.5 text-base sm:text-xl"
-                  >
-                    <span class="shrink-0">Claim your name</span><span class="username-shimmer shrink-0">@axi.im</span>
-                  </a>
-                </div>
-                <p class="mx-auto mt-8 max-w-xl text-sm leading-relaxed text-black/60">Then download the app</p>
-
-                <!-- AXICHAT_DOWNLOAD_GRID -->
+        <section class="hero-section">
+          <div class="site-shell">
+            <div class="hero-copy">
+              <div class="hero-release">
+                <a id="latest-version" href="https://github.com/axichat/axichat/releases/latest" target="_blank" rel="noreferrer">Latest release</a>
+                <span id="latest-release-date" hidden></span>
               </div>
-
-              <div class="mx-auto w-full max-w-[64rem]">
-                <div class="interactive-media relative w-full shadow-[0_24px_60px_rgba(0,0,0,0.14)]">
-                  <video
+              <h1>The best of email, chat, and calendar in one.</h1>
+              <p class="hero-description">Email's next evolution</p>
+              <div class="hero-registration">
+                <p class="hero-note">Axichat is currently under the radar, so you must register here</p>
+                <a href="%BASE_URL%register/" class="account-cta primary-action primary-action-lg axi-button-bounce" aria-label="Claim your name at axi.im"><span>Claim your name</span><span class="username-shimmer">@axi.im</span></a>
+              </div>
+              <p class="hero-download-label">Then download the app</p>
+              <!-- AXICHAT_DOWNLOAD_GRID -->
+            </div>
+            <div class="product-preview">
+              <div class="interactive-media hero-media">
+                <video
                     id="hero-video"
                     class="block h-auto w-full"
                     autoplay
@@ -243,170 +67,69 @@
                     <source src="%BASE_URL%videos/hero.mp4" type="video/mp4" />
                     Your browser does not support the video tag.
                   </video>
-                  <button
-                    type="button"
-                    id="hero-video-play"
-                    hidden
-                    class="secondary-action absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 px-6 py-3 text-sm"
-                  >
-                    Play Video
-                  </button>
-                </div>
+                <button type="button" id="hero-video-play" class="secondary-action video-play">Play Video</button>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="features" class="py-28 sm:py-40">
-          <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-            <div class="space-y-28">
-              <article class="grid items-start gap-12 pb-28 last:pb-0 lg:gap-8 xl:gap-10 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,18rem)] xl:grid-cols-[minmax(0,21rem)_minmax(0,1fr)_minmax(0,21rem)] 2xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,24rem)] lg:items-center">
-                <div class="grid grid-cols-2 gap-4 sm:gap-6 lg:hidden">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/02.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/02.png" alt="Axichat mobile screenshot 2 showing unified inbox flow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/01.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/01.png" alt="Axichat mobile screenshot 1 showing unified inbox flow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-
-                <div class="hidden w-full max-w-full justify-self-start transition-transform duration-300 lg:block lg:-translate-x-2 xl:-translate-x-8 2xl:-translate-x-12 lg:-translate-y-2">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/02.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/02.png" alt="Axichat mobile screenshot 2 showing unified inbox flow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 class="text-4xl sm:text-5xl font-display font-semibold tracking-tight text-black">Breeze through email like you're texting</h3>
+        <section id="features" class="section-space">
+          <div class="site-shell">
+            <div class="feature-list">
+              <article class="feature-row"><div class="feature-copy"><h3>Breeze through email like you're texting</h3>
                   <p class="mt-4 text-sm leading-relaxed text-black/70">Conversational email turns your traditional email threads into easy chats.</p>
-                  <ul class="mt-5 list-disc space-y-2 pl-5 text-sm text-black/75 marker:text-black/70">
-                    <li>Unified inbox for chat + email side by side</li>
-                    <li>Group chats and per-conversation settings</li>
-                    <li>Easy forwarding and replying</li>
-                    <li>Emoji reactions</li>
-                    <li>Delivery and read receipts with typing indicators</li>
-                    <li>Stream management with automatic reconnect to keep messages from dropping</li>
-                    <li>Message drafts, starred items, and pinned messages</li>
-                    <li>Rich attachments and inline previews</li>
-                    <li>Fast search across chats, mail, and calendar</li>
-                    <li>First-party push notifications and offline sync</li>
-                  </ul>
-                </div>
-
-                <div class="hidden w-full max-w-full justify-self-end transition-transform duration-300 lg:block lg:translate-x-2 xl:translate-x-8 2xl:translate-x-12 lg:translate-y-3">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
+                  <ul class="feature-groups" role="list">
+                    <li><strong>Unified inbox</strong> <span>for chat + email side by side</span></li>
+                    <li><strong>Group chats</strong> <span>and per-conversation settings</span></li>
+                    <li><strong>Easy forwarding and replying</strong></li>
+                    <li><strong>Emoji reactions</strong></li>
+                    <li><strong>Delivery and read receipts</strong> <span>with typing indicators</span></li>
+                    <li><strong>Stream management</strong> <span>with automatic reconnect to keep messages from dropping</span></li>
+                    <li><strong>Message drafts, starred items, and pinned messages</strong></li>
+                    <li><strong>Rich attachments</strong> <span>and inline previews</span></li>
+                    <li><strong>Fast search</strong> <span>across chats, mail, and calendar</span></li>
+                    <li><strong>First-party push notifications</strong> <span>and offline sync</span></li>
+                  </ul></div><div class="feature-media"><picture>
+                      <source srcset="%BASE_URL%images/screenshots/mobile/02.webp" type="image/webp" />
+                      <img src="%BASE_URL%images/screenshots/mobile/02.png" alt="Axichat mobile screenshot 2 showing unified inbox flow" class="h-full w-full object-contain" loading="lazy" />
+                    </picture><picture>
                       <source srcset="%BASE_URL%images/screenshots/mobile/01.webp" type="image/webp" />
                       <img src="%BASE_URL%images/screenshots/mobile/01.png" alt="Axichat mobile screenshot 1 showing unified inbox flow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-              </article>
+                    </picture></div></article>
 
-              <article class="grid items-start gap-12 pb-28 last:pb-0 lg:gap-8 xl:gap-10 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,18rem)] xl:grid-cols-[minmax(0,21rem)_minmax(0,1fr)_minmax(0,21rem)] 2xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,24rem)] lg:items-center">
-                <div class="grid grid-cols-2 gap-4 sm:gap-6 lg:hidden">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/05.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/05.png" alt="Axichat mobile screenshot 5 showing calendar workflow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/04.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/04.png" alt="Axichat mobile screenshot 4 showing calendar workflow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-
-                <div class="hidden w-full max-w-full justify-self-start transition-transform duration-300 lg:block lg:-translate-x-2 xl:-translate-x-8 2xl:-translate-x-12 lg:translate-y-2">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/05.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/05.png" alt="Axichat mobile screenshot 5 showing calendar workflow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 class="text-4xl sm:text-5xl font-display font-semibold tracking-tight text-black">Schedule your weeks in minutes</h3>
+              <article class="feature-row"><div class="feature-copy"><h3>Schedule your weeks in minutes</h3>
                   <p class="mt-4 text-sm leading-relaxed text-black/70">Forget less, focus more, and keep events tied to the conversations where work actually happens.</p>
-                  <ul class="mt-5 list-disc space-y-2 pl-5 text-sm text-black/75 marker:text-black/70">
-                    <li>Drag-and-drop event editing</li>
-                    <li>Create tasks and events using natural language (without AI)</li>
-                    <li>One-tap add-to-calendar from simple text messages</li>
-                    <li>Tasks, reminders, and calendar in one view</li>
-                    <li>Calendar export/import for backups and migrations</li>
-                    <li>Critical paths and agenda focus to surface what's next</li>
-                  </ul>
-                </div>
-
-                <div class="hidden w-full max-w-full justify-self-end transition-transform duration-300 lg:block lg:translate-x-2 xl:translate-x-8 2xl:translate-x-12 lg:-translate-y-1">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
+                  <ul class="feature-groups" role="list">
+                    <li><strong>Drag-and-drop event editing</strong></li>
+                    <li><strong>Create tasks and events</strong> <span>using natural language (without AI)</span></li>
+                    <li><strong>One-tap add-to-calendar</strong> <span>from simple text messages</span></li>
+                    <li><strong>Tasks, reminders, and calendar</strong> <span>in one view</span></li>
+                    <li><strong>Calendar export/import</strong> <span>for backups and migrations</span></li>
+                    <li><strong>Critical paths and agenda focus</strong> <span>to surface what's next</span></li>
+                  </ul></div><div class="feature-media"><picture>
+                      <source srcset="%BASE_URL%images/screenshots/mobile/05.webp" type="image/webp" />
+                      <img src="%BASE_URL%images/screenshots/mobile/05.png" alt="Axichat mobile screenshot 5 showing calendar workflow" class="h-full w-full object-contain" loading="lazy" />
+                    </picture><picture>
                       <source srcset="%BASE_URL%images/screenshots/mobile/04.webp" type="image/webp" />
                       <img src="%BASE_URL%images/screenshots/mobile/04.png" alt="Axichat mobile screenshot 4 showing calendar workflow" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-              </article>
+                    </picture></div></article>
 
-              <article class="grid items-start gap-12 pb-28 last:pb-0 lg:gap-8 xl:gap-10 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,18rem)] xl:grid-cols-[minmax(0,21rem)_minmax(0,1fr)_minmax(0,21rem)] 2xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,24rem)] lg:items-center">
-                <div class="grid grid-cols-2 gap-4 sm:gap-6 lg:hidden">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/06.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/06.png" alt="Axichat mobile screenshot 6 showing mobile parity experience" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/03.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/03.png" alt="Axichat mobile screenshot 3 showing mobile parity experience" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-
-                <div class="hidden w-full max-w-full justify-self-start transition-transform duration-300 lg:block lg:-translate-x-2 xl:-translate-x-8 2xl:-translate-x-12 lg:-translate-y-2">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
-                      <source srcset="%BASE_URL%images/screenshots/mobile/06.webp" type="image/webp" />
-                      <img src="%BASE_URL%images/screenshots/mobile/06.png" alt="Axichat mobile screenshot 6 showing mobile parity experience" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 class="text-4xl sm:text-5xl font-display font-semibold tracking-tight text-black">Reach anyone, even before they switch to Axichat</h3>
+              <article class="feature-row"><div class="feature-copy"><h3>Reach anyone, even before they switch to Axichat</h3>
                   <p class="mt-4 text-sm leading-relaxed text-black/70">Use Axichat just like you would a normal email client.</p>
-                  <ul class="mt-5 list-disc space-y-2 pl-5 text-sm text-black/75 marker:text-black/70">
-                    <li>Built on open, federated protocols</li>
-                    <li>Accessibility-friendly modals and flows (keyboard/touch/reader aware)</li>
-                    <li>Translated UI (English, Spanish, German, French, Chinese)</li>
-                    <li>Sync across all your devices (Android, Linux, Windows)</li>
-                    <li>Desktop + mobile parity with keyboard shortcuts and touch affordances</li>
-                    <li>Works without Google/Firebase; pure XMPP + SMTP/IMAP core</li>
-                  </ul>
-                </div>
-
-                <div class="hidden w-full max-w-full justify-self-end transition-transform duration-300 lg:block lg:translate-x-2 xl:translate-x-8 2xl:translate-x-12 lg:translate-y-3">
-                  <div class="w-full aspect-[9/16]">
-                    <picture>
+                  <ul class="feature-groups" role="list">
+                    <li><strong>Built on open, federated protocols</strong></li>
+                    <li><strong>Accessibility-friendly modals and flows</strong> <span>(keyboard/touch/reader aware)</span></li>
+                    <li><strong>Translated UI</strong> <span>(English, Spanish, German, French, Chinese)</span></li>
+                    <li><strong>Sync across all your devices</strong> <span>(Android, Linux, Windows)</span></li>
+                    <li><strong>Desktop + mobile parity</strong> <span>with keyboard shortcuts and touch affordances</span></li>
+                    <li><strong>Works without Google/Firebase;</strong> <span>pure XMPP + SMTP/IMAP core</span></li>
+                  </ul></div><div class="feature-media"><picture>
+                      <source srcset="%BASE_URL%images/screenshots/mobile/06.webp" type="image/webp" />
+                      <img src="%BASE_URL%images/screenshots/mobile/06.png" alt="Axichat mobile screenshot 6 showing mobile parity experience" class="h-full w-full object-contain" loading="lazy" />
+                    </picture><picture>
                       <source srcset="%BASE_URL%images/screenshots/mobile/03.webp" type="image/webp" />
                       <img src="%BASE_URL%images/screenshots/mobile/03.png" alt="Axichat mobile screenshot 3 showing mobile parity experience" class="h-full w-full object-contain" loading="lazy" />
-                    </picture>
-                  </div>
-                </div>
-              </article>
+                    </picture></div></article>
             </div>
           </div>
         </section>
@@ -436,35 +159,27 @@
           })();
         </script>
 
-        <section id="faq" class="border-y border-black/10 py-28 sm:py-40">
-          <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-            <div class="mb-10">
+        <section id="faq" class="section-space faq-section">
+          <div class="site-shell">
+            <div class="section-heading">
               <h2 class="mt-3 text-3xl font-semibold tracking-tight text-black sm:text-4xl font-display">FAQ</h2>
             </div>
-            <div class="flex flex-col gap-4">
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">Does Axichat provide real email addresses @axi.im?</div>
-                <div class="card-copy">
+            <div class="faq-list">
+              <details class="faq-item scroll-mt-24"><summary>Does Axichat provide real email addresses @axi.im?</summary><div class="card-copy">
                   <p>
                     Yes, use it as you would any other email address, including to sign up for other online accounts. Your chat
                     address (JID) and email address are exactly the same.
                   </p>
-                </div>
-              </div>
+                </div></details>
 
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">Do I need an existing email address to sign up?</div>
-                <div class="card-copy">
+              <details class="faq-item scroll-mt-24"><summary>Do I need an existing email address to sign up?</summary><div class="card-copy">
                   <p>
                     No. Create your account on this website with a username and password, then add a recovery method if you have
                     one available.
                   </p>
-                </div>
-              </div>
+                </div></details>
 
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">Can I still receive email from my previous address?</div>
-                <div class="card-copy">
+              <details class="faq-item scroll-mt-24"><summary>Can I still receive email from my previous address?</summary><div class="card-copy">
                   <p>
                     Yes, forward emails from your existing provider to your new "@axi.im" address. If you use Gmail or
                     Outlook, here are some quick links:
@@ -477,42 +192,30 @@
                       >Outlook</a
                     >.
                   </p>
-                </div>
-              </div>
+                </div></details>
 
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">Is it FOSS?</div>
-                <div class="card-copy">
+              <details class="faq-item scroll-mt-24"><summary>Is it FOSS?</summary><div class="card-copy">
                   <p>
                     Yes, Axichat is free and open source software as you can see on
                     <a href="https://github.com/axichat/axichat" target="_blank" rel="noreferrer" class="underline underline-offset-4">GitHub</a>
                     and
                     <a href="https://gitlab.com/axichat" target="_blank" rel="noreferrer" class="underline underline-offset-4">GitLab</a>.
                   </p>
-                </div>
-              </div>
+                </div></details>
 
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">Can I self-host?</div>
-                <div class="card-copy">
+              <details class="faq-item scroll-mt-24"><summary>Can I self-host?</summary><div class="card-copy">
                   <p>
                     Yes, read the
                     <a href="https://github.com/axichat/selfhost" target="_blank" rel="noreferrer" class="underline underline-offset-4">guide</a>
                     on using your own server with the Axichat client.
                   </p>
-                </div>
-              </div>
+                </div></details>
 
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">If Axichat uses XMPP, is it federated?</div>
-                <div class="card-copy">
+              <details class="faq-item scroll-mt-24"><summary>If Axichat uses XMPP, is it federated?</summary><div class="card-copy">
                   <p>Yes, XMPP is used for messaging other Axichat users and anyone with a valid JID.</p>
-                </div>
-              </div>
+                </div></details>
 
-              <div class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">How does Axichat compare to Spike?</div>
-                <div class="card-copy">
+              <details class="faq-item scroll-mt-24"><summary>How does Axichat compare to Spike?</summary><div class="card-copy">
                   <p>Both Spike and Axichat are tremendous improvements over traditional email clients. However, Axichat goes further:</p>
                   <ul class="mt-3 list-disc space-y-2 pl-5">
                     <li>
@@ -523,12 +226,9 @@
                     <li>Axichat is AGPL-3.0 open source, so you can inspect, modify, and self-host the software.</li>
                     <li>Axichat's Flutter codebase provides a consistent experience across supported desktop and mobile platforms.</li>
                   </ul>
-                </div>
-              </div>
+                </div></details>
 
-              <div id="unregister" class="passive-card scroll-mt-24 p-5">
-                <div class="card-title">What if I don't like Axichat?</div>
-                <div class="card-copy">
+              <details id="unregister" class="faq-item scroll-mt-24"><summary>What if I don't like Axichat?</summary><div class="card-copy">
                   <p>
                     <a href="https://github.com/axichat/axichat/issues" target="_blank" rel="noreferrer" class="underline underline-offset-4">Request the features you want</a>
                     or you can export all your messages and contacts.
@@ -537,16 +237,15 @@
                     If you want to unregister entirely, open your profile page in the app and go to <strong>Account</strong>
                     &gt; <strong>Unregister</strong>.
                   </p>
-                </div>
-              </div>
+                </div></details>
             </div>
           </div>
         </section>
 
-        <section id="about" class="py-28 sm:py-40">
-          <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-            <div class="mb-10">
-              <h2 class="mt-3 text-3xl font-semibold tracking-tight text-black sm:text-4xl font-display">Roadmap</h2>
+        <section id="about" class="section-space">
+          <div class="site-shell">
+            <div class="section-heading">
+              <h2>Roadmap</h2>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -624,10 +323,10 @@
           </div>
         </section>
 
-        <section id="contact" class="border-t border-black/10 py-28 sm:py-40">
-          <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-            <div class="mb-10">
-              <h2 class="mt-3 text-3xl font-semibold tracking-tight text-black sm:text-4xl font-display">Contact</h2>
+        <section id="contact" class="section-space contact-section">
+          <div class="site-shell">
+            <div class="section-heading">
+              <h2>Contact</h2>
               <p class="mt-3 text-sm leading-relaxed text-black/70">
                 Choose the channel that best fits your message. General support normally responds within three business days.
               </p>
@@ -688,90 +387,7 @@
         </section>
       </main>
 
-      <footer class="border-t border-black/10 py-12">
-        <div class="mx-auto w-full max-w-[84rem] px-8 sm:px-12">
-          <div class="grid w-full gap-8 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-start sm:gap-x-8">
-            <div class="flex max-w-sm flex-col gap-2">
-              <div class="text-sm leading-relaxed text-black/65">Open-source chat, email, and calendar software from Axichat LLC.</div>
-              <div class="mt-2 text-xs text-black/60">© <span id="footer-year">2026</span> Axichat LLC</div>
-              <a href="%BASE_URL%LICENSE.txt" class="text-xs text-black/60 transition hover:text-black">AGPL-3.0</a>
-            </div>
-
-            <div class="space-y-3">
-              <div class="flex flex-col gap-2">
-                <a href="%BASE_URL%donate/" class="text-sm text-black/70 transition hover:text-black">Donate</a>
-                <a href="%BASE_URL%terms/" class="text-sm text-black/70 transition hover:text-black">Terms</a>
-                <a href="%BASE_URL%privacy/" class="text-sm text-black/70 transition hover:text-black">Privacy</a>
-                <a href="%BASE_URL%LICENSE.txt" class="text-sm text-black/70 transition hover:text-black">License</a>
-              </div>
-            </div>
-
-            <div class="space-y-3">
-              <div class="flex flex-col gap-2">
-                <a href="https://github.com/axichat/axichat" target="_blank" rel="noreferrer" class="inline-flex items-center gap-2 text-sm text-black/70 transition hover:text-black">
-                    <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true">
-                      <path
-                        d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.207 11.387.6.113.793-.262.793-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.757-1.333-1.757-1.089-.745.083-.73.083-.73 1.205.085 1.84 1.236 1.84 1.236 1.07 1.835 2.807 1.305 3.492.998.108-.775.418-1.305.762-1.605-2.665-.303-5.466-1.332-5.466-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 3.004-.404c1.02.005 2.047.138 3.004.404 2.29-1.552 3.296-1.23 3.296-1.23.653 1.653.241 2.873.118 3.176.77.84 1.234 1.91 1.234 3.22 0 4.61-2.807 5.625-5.479 5.922.43.37.823 1.096.823 2.21 0 1.594-.015 2.88-.015 3.273 0 .318.19.694.8.576C20.565 21.796 24 17.298 24 12 24 5.37 18.63 0 12 0z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    GitHub
-                </a>
-                <a href="https://gitlab.com/axichat/axichat" target="_blank" rel="noreferrer" class="inline-flex items-center gap-2 text-sm text-black/70 transition hover:text-black">
-                    <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true">
-                      <path
-                        d="M23.955 13.257 20.732 2.66a.6.6 0 0 0-1.145 0l-2.81 8.64H7.223l-2.81-8.64a.6.6 0 0 0-1.145 0L.045 13.257a.6.6 0 0 0 .223.678L12 22.485l11.732-8.55a.6.6 0 0 0 .223-.678Z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    GitLab
-                </a>
-                <a href="https://mastodon.social/@axichat" target="_blank" rel="noreferrer" class="inline-flex items-center gap-2 text-sm text-black/70 transition hover:text-black">
-                  <img src="%BASE_URL%images/brand/mastodon_logo_purple.svg" alt="" class="h-4 w-4" aria-hidden="true" />
-                  Mastodon
-                </a>
-              </div>
-            </div>
-
-            <div class="space-y-3">
-              <a
-                href="%BASE_URL%register/"
-                aria-label="Register an axi.im account"
-                class="account-cta primary-action axi-button-bounce w-fit px-4 py-2 text-[11px] sm:text-xs inline-flex flex-wrap items-center justify-center gap-x-1"
-              >
-                <span>Register</span>
-                <span class="username-shimmer">@axi.im</span>
-              </a>
-            </div>
-          </div>
-
-          <a
-            href="https://status.axi.chat"
-            target="_blank"
-            rel="noreferrer"
-            class="passive-card mt-8 block w-fit px-3 py-2 text-xs text-black/70"
-            aria-labelledby="server-status-title"
-          >
-            <div id="server-status-title" class="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/55">Server Status</div>
-            <div class="mt-2 flex flex-col gap-2">
-              <span class="grid grid-cols-[3.5rem_auto] items-center gap-x-2">
-                <span>Email:</span>
-                <span class="inline-flex items-center gap-1">
-                  <span id="email-status-dot" class="status-pulse h-2 w-2 rounded-full bg-amber-400" aria-hidden="true"></span>
-                  <span id="email-status-label" class="font-semibold text-black">Unknown</span>
-                </span>
-              </span>
-              <span class="grid grid-cols-[3.5rem_auto] items-center gap-x-2">
-                <span>Chat:</span>
-                <span class="inline-flex items-center gap-1">
-                  <span id="chat-status-dot" class="status-pulse h-2 w-2 rounded-full bg-amber-400" aria-hidden="true"></span>
-                  <span id="chat-status-label" class="font-semibold text-black">Unknown</span>
-                </span>
-              </span>
-            </div>
-          </a>
-        </div>
-      </footer>
+      <!-- AXICHAT_FOOTER -->
     </div>
     <script type="module" src="/src/home.ts"></script>
   </body>

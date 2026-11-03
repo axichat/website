@@ -1,0 +1,39 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("fonts/IBMPlexSans-roman.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/SourceSans3-roman.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+.home-page {
+  --landing-font: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--landing-font);
+  --font-display: var(--landing-font);
+  --font-interface: var(--landing-font);
+  font-family: var(--landing-font);
+}
+
+html[data-landing-typeface="plex"] .home-page {
+  --landing-font: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-landing-typeface="source"] .home-page {
+  --landing-font: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+}
+
+.home-page :is(h1, h2, h3, h4, .card-title, .faq-item summary, .feature-groups strong) {
+  font-family: var(--landing-font);
+}
+
+.home-page #hero-downloads {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}

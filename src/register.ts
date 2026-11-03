@@ -790,8 +790,9 @@ function paintFieldError(input: HTMLInputElement, errorEl: HTMLElement, message:
   const target = borderTarget ?? input;
   target.classList.toggle("field-control-invalid", Boolean(message));
   input.setAttribute("aria-invalid", String(Boolean(message)));
-  if (message) {
-    input.setAttribute("aria-describedby", errorEl.id);
+  const descriptions = [input.dataset.fieldHint, message ? errorEl.id : ""].filter(Boolean).join(" ");
+  if (descriptions) {
+    input.setAttribute("aria-describedby", descriptions);
   } else {
     input.removeAttribute("aria-describedby");
   }
@@ -816,6 +817,8 @@ function paintStrength() {
   const fillPercent = Math.min(100, (passwordEntropyBits(passwordInput.value) / maxEntropyBits) * 100);
   strengthBar.style.width = `${fillPercent}%`;
   strengthBar.className = `h-full rounded-full transition-[width,background-color] duration-300 ${strength.barClass}`;
+  const group = strengthBar.closest<HTMLElement>(".password-strength");
+  if (group) group.dataset.empty = String(passwordInput.value === "");
 }
 
 function paintRiskNotice() {
@@ -1075,6 +1078,7 @@ function showAltView(html: string, wide: boolean) {
   signupView.hidden = true;
   altView.hidden = false;
   altView.innerHTML = html;
+  shell.dataset.registerView = "followup";
   shell.classList.toggle("max-w-2xl", wide);
   shell.classList.toggle("max-w-md", !wide);
 }
@@ -1794,8 +1798,18 @@ function setUpSignupForm() {
   form.addEventListener("submit", (event) => {
     void handleSignup(event);
   });
-  heading.hidden = true;
+  showHeading("Create your account", "Choose your new @axi.im address.");
   form.noValidate = true;
+  form.querySelectorAll<HTMLButtonElement>("[data-password-toggle]").forEach((button) => {
+    const input = byId<HTMLInputElement>(button.dataset.passwordToggle!);
+    button.addEventListener("click", () => {
+      if (input.disabled) return;
+      const visible = input.type === "password";
+      input.type = visible ? "text" : "password";
+      button.setAttribute("aria-pressed", String(visible));
+      input.focus();
+    });
+  });
   domainLabel.textContent = `@${config.accountDomain}`;
   if (configError) {
     configErrorBox.textContent = configError;
