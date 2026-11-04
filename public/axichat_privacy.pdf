@@ -1,287 +1,193 @@
 %PDF-1.4
-%âãÏÓ
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<<
+/F1 2 0 R /F2 3 0 R
+>>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R 13 0 R] /Count 5 >>
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
 endobj
 3 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
 endobj
 4 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+<<
+/Contents 16 0 R /MediaBox [ 0 0 612 792 ] /Parent 15 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 5 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+<<
+/A <<
+/S /URI /Type /Action /URI (https://www.revenuecat.com/privacy)
+>> /Border [ 0 0 0 ] /Rect [ 136.71 221 255.08 233 ] /Subtype /Link /Type /Annot
+>>
 endobj
 6 0 obj
-<< /Length 4403 >>
-stream
-BT /F1 10.00 Tf 1 0 0 1 54.00 738.00 Tm (Axichat Privacy Policy) Tj ET
-BT /F1 10.00 Tf 1 0 0 1 54.00 725.00 Tm (Effective date: July 01, 2026) Tj ET
-BT /F1 10.00 Tf 1 0 0 1 54.00 712.00 Tm (Axichat LLC \("Axichat", "we", "us"\)) Tj ET
-BT /F1 10.00 Tf 1 0 0 1 54.00 699.00 Tm (Contact: support@axichat.com) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 664.00 Tm (Overview) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 642.00 Tm (This Privacy Policy explains how Axichat LLC collects, uses, shares, retains, and protects) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 627.00 Tm (information when you use Axichat software, Axichat-hosted services, Axichat websites, and) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 612.00 Tm (official Axichat client builds we distribute \(together, the "Services"\). Axichat is an open) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 597.00 Tm (source client application. You can use the client with Axichat-hosted servers or, where) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 582.00 Tm (supported, with third-party XMPP and email providers that you choose.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 561.00 Tm (We aim to collect and retain only the information we reasonably need to operate, secure, support,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 546.00 Tm (and improve the Services you choose to use. We do not sell personal information. We do not use) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 531.00 Tm (the content of your messages, emails, calendar items, reminders, or attachments for advertising.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 500.00 Tm (1. Scope and Controller) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 478.00 Tm (This Policy applies to information processed by Axichat when you use Axichat-hosted services,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 463.00 Tm (official Axichat client builds, our websites, documentation, downloads, or support channels. For) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 448.00 Tm (Axichat-hosted services, Axichat LLC is the controller or similar responsible entity for the) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 433.00 Tm (information described in this Policy. Our infrastructure, platform, and service providers act as) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 418.00 Tm (processors, service providers, or independent providers depending on the service they provide.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 397.00 Tm (This Policy does not apply to third-party services that you connect to through the Axichat) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 382.00 Tm (client, such as a non-Axichat XMPP server, third-party email provider, app store, operating) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 367.00 Tm (system service, push notification service, or third-party website. Those third parties have their) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 352.00 Tm (own terms and privacy policies.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 321.00 Tm (2. Information We Collect) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 293.00 Tm (2.1 Account and profile information) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 276.00 Tm (If you use Axichat-hosted services, we collect account information such as username, password or) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 261.00 Tm (authentication secret in protected form, account settings, recovery methods, display name,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 246.00 Tm (avatar/profile picture, status message, and contact/roster information you create or manage.) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 219.00 Tm (2.2 Communications and user content) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 202.00 Tm (We process content you send, receive, upload, or store using the Services. This may include XMPP) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 187.00 Tm (messages, group chat messages, email messages, mailboxes, attachments, voice notes, images,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 172.00 Tm (videos, documents, message archives, and related metadata such as sender, recipient, timestamps,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 157.00 Tm (message IDs, delivery status, headers, and routing information.) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 130.00 Tm (2.3 Calendar, reminders, and tasks) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 113.00 Tm (Where these features are enabled, we process calendar entries, reminder/task content, dates,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 98.00 Tm (times, attendees, notes, completion state, and related metadata needed to sync and display those) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 83.00 Tm (features.) Tj ET
-endstream
+<<
+/A <<
+/S /URI /Type /Action /URI (https://stripe.com/privacy)
+>> /Border [ 0 0 0 ] /Rect [ 277.32 221 366.23 233 ] /Subtype /Link /Type /Annot
+>>
 endobj
 7 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+<<
+/Annots [ 5 0 R 6 0 R ] /Contents 17 0 R /MediaBox [ 0 0 612 792 ] /Parent 15 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
 endobj
 8 0 obj
-<< /Length 4976 >>
-stream
-BT /F2 11.50 Tf 1 0 0 1 54.00 732.00 Tm (2.4 Contacts and address book) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 715.00 Tm (The Axichat client may request access to device contacts if you enable contact-related features.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 700.00 Tm (Depending on the feature and your settings, contact data may be processed locally on your device) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 685.00 Tm (and/or used to help you find, display, or communicate with contacts. You can deny or revoke) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 670.00 Tm (contact permissions in your device settings. We do not sell contact data or use it to build) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 655.00 Tm (advertising profiles.) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 628.00 Tm (2.5 Device, usage, logs, and diagnostics) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 611.00 Tm (We may process IP address, timestamps, client version, device or operating system information,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 596.00 Tm (authentication events, security logs, rate-limit data, server logs, error reports, crash data,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 581.00 Tm (and performance diagnostics. We use this information to operate, secure, troubleshoot, and) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 566.00 Tm (improve the Services. We aim to avoid logging message or email content except where needed to) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 551.00 Tm (provide support, investigate abuse, fix a technical issue, or comply with law.) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 524.00 Tm (2.6 Push notifications) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 507.00 Tm (If you enable push notifications, we process push tokens and related metadata needed to route) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 492.00 Tm (notifications. On iOS, this includes Apple Push Notification service \(APNs\) tokens. On other) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 477.00 Tm (platforms, this may include notification distributor or platform tokens. Depending on your device) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 462.00 Tm (settings and platform behavior, notifications may display previews such as sender names, subject) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 447.00 Tm (lines, or message snippets.) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 420.00 Tm (2.7 Purchases and app stores) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 403.00 Tm (If you buy or download Axichat through an app store or other third-party platform, that platform) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 388.00 Tm (may process your payment and purchase information under its own terms and privacy policy. Axichat) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 373.00 Tm (may receive limited purchase, receipt, entitlement, storefront, refund, or tax-related) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 358.00 Tm (information from the platform if needed to provide support, verify access, prevent fraud, or) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 343.00 Tm (maintain records. We do not receive your full payment card number from app stores.) Tj ET
-BT /F2 11.50 Tf 1 0 0 1 54.00 316.00 Tm (2.8 Support and website data) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 299.00 Tm (If you contact support, we process the content of your request and information you choose to) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 284.00 Tm (provide. If you visit our website, we and our hosting providers may process standard web server) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 269.00 Tm (logs such as IP address, browser type, pages requested, and timestamps. We may use strictly) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 254.00 Tm (necessary cookies or similar technologies to operate the site, support security, or remember) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 239.00 Tm (basic preferences. We do not use third-party advertising cookies or cross-site behavioral) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 224.00 Tm (advertising trackers on the Axichat website.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 193.00 Tm (3. How We Use Information) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 171.00 Tm (We use information to:) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 150.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 150.00 Tm (Provide the Services, including account creation, authentication, message and email delivery,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 135.00 Tm (offline storage, message archiving where enabled, mailbox storage, calendar and reminder) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 120.00 Tm (sync, attachment storage and retrieval, push notifications, account recovery, and support.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 103.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 103.00 Tm (Maintain safety and security, including spam prevention, abuse detection, fraud prevention,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 88.00 Tm (rate limiting, access control, and protection of service integrity and availability.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 71.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 71.00 Tm (Troubleshoot issues, respond to requests, and provide customer support.) Tj ET
-endstream
+<<
+/Contents 18 0 R /MediaBox [ 0 0 612 792 ] /Parent 15 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 9 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+<<
+/Contents 19 0 R /MediaBox [ 0 0 612 792 ] /Parent 15 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 10 0 obj
-<< /Length 5193 >>
-stream
-BT /F1 10.50 Tf 1 0 0 1 62.00 738.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 738.00 Tm (Communicate with you about the Services, including security notices, administrative messages,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 723.00 Tm (policy updates, and support responses.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 706.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 706.00 Tm (Understand and improve service reliability, performance, and user experience.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 689.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 689.00 Tm (Comply with legal obligations and enforce our Terms of Service.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 672.00 Tm (We generally do not review the content of messages, emails, calendar items, reminders, or) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 657.00 Tm (attachments. However, because Axichat-hosted services do not currently provide end-to-end) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 642.00 Tm (encryption, content may be processed in decrypted form on Axichat servers for delivery, storage,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 627.00 Tm (retrieval, security, support, abuse investigation, and legal compliance.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 596.00 Tm (4. Legal Bases for EEA and UK Users) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 574.00 Tm (Where EEA or UK data protection law applies, our legal bases may include:) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 553.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 553.00 Tm (Contract, when processing is needed to provide the Services you request.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 536.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 536.00 Tm (Legitimate interests, such as operating, securing, preventing abuse of, supporting, and) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 521.00 Tm (improving the Services.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 504.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 504.00 Tm (Consent, where we ask for consent for an optional feature or permission.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 487.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 487.00 Tm (Legal obligation, where processing is needed to comply with applicable law.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 460.00 Tm (5. How We Share Information) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 438.00 Tm (We share information only as needed to provide, secure, support, and operate the Services, or as) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 423.00 Tm (required by law. This includes sharing:) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 402.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 402.00 Tm (With intended recipients and servers involved in message, email, attachment, calendar, or) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 387.00 Tm (federation routing.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 370.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 370.00 Tm (With service providers that help us operate the Services, such as hosting, storage,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 355.00 Tm (infrastructure, security, support, diagnostics, email delivery, and push notification) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 340.00 Tm (providers. We require service providers that process user data on our behalf to protect it) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 325.00 Tm (consistently with this Policy and applicable law.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 308.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 308.00 Tm (With app stores, payment processors, operating system providers, and platform services when) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 293.00 Tm (needed for downloads, purchases, receipts, refunds, push notifications, crash reports, fraud) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 278.00 Tm (prevention, or platform compliance.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 261.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 261.00 Tm (For legal, safety, and security reasons, such as complying with valid legal process,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 246.00 Tm (enforcing our Terms, preventing abuse, or protecting the rights, property, or safety of) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 231.00 Tm (Axichat, users, or others.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 214.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 214.00 Tm (In connection with a merger, acquisition, financing, reorganization, bankruptcy, or sale of) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 199.00 Tm (assets, subject to notice if your information becomes subject to a materially different) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 184.00 Tm (privacy policy.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 167.00 Tm (We do not sell personal information. We do not share personal information for cross-context) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 152.00 Tm (behavioral advertising. Official Axichat client builds do not use third-party advertising) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 137.00 Tm (trackers. If that changes, we will update this Policy and request consent where required.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 106.00 Tm (6. Your Choices and Permissions) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 84.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 84.00 Tm (You can update certain account settings within the Axichat client where supported by your) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 69.00 Tm (server.) Tj ET
-endstream
+<<
+/Contents 20 0 R /MediaBox [ 0 0 612 792 ] /Parent 15 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
 endobj
 11 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+<<
+/A <<
+/S /URI /Type /Action /URI (https://axi.chat/privacy/)
+>> /Border [ 0 0 0 ] /Rect [ 354.01 703 425.7 715 ] /Subtype /Link /Type /Annot
+>>
 endobj
 12 0 obj
-<< /Length 5107 >>
-stream
-BT /F1 10.50 Tf 1 0 0 1 62.00 738.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 738.00 Tm (You can deny or revoke device permissions, such as contacts or notifications, in your device) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 723.00 Tm (settings. Some optional features may not work without the related permission.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 706.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 706.00 Tm (You can disable push notifications in your device settings and, where supported, inside the) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 691.00 Tm (app.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 674.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 674.00 Tm (You can request access to, correction of, deletion of, or export of certain information we) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 659.00 Tm (hold about you by contacting support@axichat.com. We may ask you to verify your identity) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 644.00 Tm (before fulfilling requests.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 617.00 Tm (7. Account Deletion and Retention) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 595.00 Tm (You can delete your Axichat-hosted account using in-app controls. If you cannot access the app,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 580.00 Tm (contact support@axichat.com for help with deletion. Account deletion removes or anonymizes) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 565.00 Tm (account data within a reasonable period, subject to legal, security, fraud-prevention, backup,) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 550.00 Tm (and operational requirements.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 529.00 Tm (We retain information for as long as reasonably necessary to provide the Services and for) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 514.00 Tm (legitimate business, security, dispute-resolution, and legal purposes:) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 493.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 493.00 Tm (Account data is retained while your account is active.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 476.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 476.00 Tm (Offline messages are generally stored only until delivery.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 459.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 459.00 Tm (Message archives, stored attachments, mailboxes, calendar items, and reminders may be) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 444.00 Tm (retained until you delete them, change your settings, reach storage limits, or delete your) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 429.00 Tm (account, depending on server configuration.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 412.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 412.00 Tm (Server logs, security records, diagnostics, and support records are retained for limited) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 397.00 Tm (periods appropriate to security, reliability, support, and legal needs.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 380.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 380.00 Tm (Purchase and transaction records may be retained as needed for accounting, tax, fraud-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 365.00 Tm (prevention, platform compliance, support, and legal purposes.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 348.00 Tm (Deleting your account or deleting messages from your device does not necessarily delete copies) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 333.00 Tm (already delivered to other users, third-party servers, mail systems, backups, or devices outside) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 318.00 Tm (Axichat's control. Deleted data may persist in backups until those backups are cycled out.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 287.00 Tm (8. Security and Encryption) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 265.00 Tm (We use administrative, technical, and physical safeguards designed to protect information.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 250.00 Tm (Security measures may include access controls, logging, rate limits, transport encryption, and) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 235.00 Tm (encryption at rest where supported and configured.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 214.00 Tm (Axichat-hosted services do not currently provide end-to-end encryption. This means Axichat) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 199.00 Tm (servers may process message, email, calendar, reminder, and attachment content in decrypted form) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 184.00 Tm (for delivery and storage. No method of transmission or storage is 100% secure. You are) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 169.00 Tm (responsible for protecting your account credentials and devices.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 138.00 Tm (9. International Transfers) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 116.00 Tm (Axichat is based in the United States. If you use Axichat-hosted services, your information may) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 101.00 Tm (be processed in the United States and other locations where we or our service providers operate.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 86.00 Tm (Where required by law, we use safeguards intended to protect information transferred) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 71.00 Tm (internationally.) Tj ET
-endstream
+<<
+/Annots [ 11 0 R ] /Contents 21 0 R /MediaBox [ 0 0 612 792 ] /Parent 15 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
 endobj
 13 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+<<
+/PageMode /UseNone /Pages 15 0 R /Type /Catalog
+>>
 endobj
 14 0 obj
-<< /Length 3716 >>
+<<
+/Author (Axichat LLC) /CreationDate (D:20261105183747-08'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261105183747-08'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (Axichat Privacy Policy) /Trapped /False
+>>
+endobj
+15 0 obj
+<<
+/Count 6 /Kids [ 4 0 R 7 0 R 8 0 R 9 0 R 10 0 R 12 0 R ] /Type /Pages
+>>
+endobj
+16 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2040
+>>
 stream
-BT /F2 14.00 Tf 1 0 0 1 54.00 728.00 Tm (10. Privacy Rights) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 706.00 Tm (Depending on where you live, you may have rights to access, correct, delete, export, restrict, or) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 691.00 Tm (object to certain processing of your personal information, and to withdraw consent where) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 676.00 Tm (processing is based on consent. EEA and UK users may also have the right to lodge a complaint) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 661.00 Tm (with a local supervisory authority.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 640.00 Tm (California residents may have rights under applicable California privacy laws, including rights) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 625.00 Tm (to know, access, correct, delete, and opt out of sale or sharing as those terms are defined by) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 610.00 Tm (law. Axichat does not sell personal information and does not share personal information for) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 595.00 Tm (cross-context behavioral advertising. California "Shine the Light": We do not share personal) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 580.00 Tm (information with third parties for their own direct marketing purposes.) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 559.00 Tm (To make a privacy request, contact support@axichat.com. We will verify and respond to requests as) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 544.00 Tm (required by applicable law.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 513.00 Tm (11. Age Restriction) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 491.00 Tm (Axichat is not intended for individuals under 18 years of age. We do not knowingly collect) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 476.00 Tm (personal information from anyone under 18. If you believe that a minor has provided us with) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 461.00 Tm (personal information, contact support@axichat.com so we can take appropriate action.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 430.00 Tm (12. Third-Party Services) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 408.00 Tm (If you connect Axichat to third-party services, those services may process your information under) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 393.00 Tm (their own terms and privacy policies. For example, third-party email providers, XMPP servers, app) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 378.00 Tm (stores, operating systems, push notification services, and websites may independently collect or) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 363.00 Tm (process information. Axichat is not responsible for the privacy practices of third parties that) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 348.00 Tm (are not acting on our behalf.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 317.00 Tm (13. Changes to This Policy) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 295.00 Tm (We may update this Privacy Policy from time to time. We will post the updated version at) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 280.00 Tm (axichat.com and update the effective date. If changes are material, we may provide additional) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 265.00 Tm (notice through the Services or by email.) Tj ET
-BT /F2 14.00 Tf 1 0 0 1 54.00 234.00 Tm (14. Contact Us) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 212.00 Tm (If you have questions, requests, or complaints about this Privacy Policy or our privacy) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 54.00 197.00 Tm (practices, contact:) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 176.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 176.00 Tm (Email: support@axichat.com) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 62.00 159.00 Tm (-) Tj ET
-BT /F1 10.50 Tf 1 0 0 1 78.00 159.00 Tm (Mail: Axichat LLC, Attn: Privacy, 1908 Thomes Ave STE 12716, Cheyenne, WY 82001, USA) Tj ET
-endstream
+Gatm;gQ(#H&:Ml+%/T%l?EGL1Z?^1',\V_(fjG8r"nFuY[)H&i?';MR^[DRaZL$p-78POCH,[spbF(0H!cn2hr$QC`ITaSUgB*6FelsQbfc8T3iQ_5P5L8?3$X1'`QLTA].uVC;%aND>o#5VRAk*)`Gl(q[jU0Qj9O<.0]OhZANBAnDJpZ<EIX2Li^L7!b>rXsSQt;1ER>r&8?(]K:Zu)5KWgKRSpb)=00#;U2d.uG*,ntQ6IHd=![OIiO@?rS7!mH/c3eqt\0#6K_1QVEF]+s,CK7Jh>nIg<"#LRFBJUB2+1,"uh-ELgqKWfC4of_$X2P+3(s8Fm'Sp7oi&)e+e0&B;GIQ<;+hfneRrTE@=/hC''6PNmCjVW1p_05^h2XY2n%*uG$8($KGTjPPdAn(t4pB1hGiRpHkGS'![`Gl<Hq"mUrr.R(T<oh59L(56OX_a-j=6,$t9S(<sQM-35+MR1]-C'9g+(:O4Y+#XkAZ*mXJY0A_L7Ujog-5b<.bG^-BG3qEeYZnQC'DX]-ogHDq3."JQs7tqDtV[%n[`F\F&Ql?6j8l#_$MH*4c55a:..4Xh+B;&dkC;^$KY[EaelAR)(K?kOdjXQ"@)]EEI'!;/^+pu1Qh&J@U2h`lgMi$0a2lahH8SO/eT)WmkK"BfaRl0*H9e(rmC+QcV_9b\)7iOKs@;u+:OPJM0u%dqLa$T1tBjB)0^Zs52>%Bk=*R)6Qn\8MN0bRnjMuTelH=Vr5jd3,Li7Ffcns:i([\/jECVu[bu8eKXW;t!46K9hX:gV#[CtB/%38o-.$9eNKH&r<(J=O4%ato3i#fbjOlP/FD"4n^e;6E6_+6]<G>8Jfd%IE$Ut9hR\:b>9mq>lhC1[89:)(gXqfNn*V%@/)5!EV6<250d]`>^Dl'2D:GHk)*6Lb,i`-c&oRDQDFj`mi)bn7u2'5W4iu1d*nA$c/5#e=\L/MGLOn*n,RB<&SGgM;?&"`*S!=\iZ_jDsuMoEVP:?Pf?Kb&f>s15M>CUd0V74mQ6c4$_fd_)>gH[,D]W#Ep\OGl^UU^0mk1cBuqq"?-EY058:S[:OC6>6>2ZBYkS!/5?pQ'Ih.!88R#.OjQ4[',/EW',rjL#L<Cbi%N3Bm@KK'WI*S?NmCCNp[0a&?Qq:3MV24.H6fkpXLT4"_&j:<CK4?=*iN'L@iEIop2LKnG=[%+/SCA;1,j-$n51jj:g&hEU-$:)Tl>Xdm2bH-5D0k2]CN>C2a,`$Qq=c2$Jm1/h=&AdOq_t6$T:DGaGEk-)87:9pl<>73SubUemOs_jkkX-5Y`$p449khr=HOL5AUL?sS*oUEuQZ.^#3\HlaQ=mYKO.VR<\DL1\,saPkG7r06=;85#Ae])dac11(9S+2uCoDf?j]:Wo=FoJ7WL(%@*%h'n\&LokJG.VT=%>^S10heg+[:.K;AEm_m8KdVo>*Cd<"R)#ddC<WM<=#fM"QREM0*YKH^-##[cQOkkeI"\`@&^>]eiRe:X$!J<N1s$[H1oLu<76MVP0ZVCSN*24OQVgF-$=mcmG-`;?4H-eZL7C+;rqQ'$<p^%[[:K[UNH2*O8"3,UH6W'dqN/N_m%dNY<IWHn$"M@>qA<C--$PNlaX@^NZ+q9Qq*?iH?Y^rQFn@3I]!k>9%t=E?*#=#(9+$BWQ@&0W(-4R*Gj'cCl>\O/`]RQB:JOWui*dk"L7G)6`-gJ7=cNiA]`gEH)e^Jt*0,t"1F"t86)<bt13$jCA+8f1IK/4QW^0i\]/P]K9ik2E$IRns@44$r1X1OJZ)TS/c#'!;io9J&A*#_EaY(e\G`D:c@.8\':*gA`Eem.6Q6FYdY0qEQA^KgS\Y(B2(Y>C\c4cmbZ-+pJRreI<i>6GTa$BDhi8H00,=mcq<79?NK"Ss'S`@LVUUI&FN`-qo9r+Q*mBF@(!MjOcmMr2a2G(3q&"G'"^;k/N4sI+W^VJ"^,6MKe"+mB!S599#ap2@6a.a`2#"7tJ0_oc^p[k[L``/NdP'DO`JdQU8FR+AC6T;+-0TLo4U(g!e];@JKq\S%K@c[~>endstream
+endobj
+17 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2425
+>>
+stream
+Gat=,>E@Ms(4OT53,b??4HAkdK7-A@('q-]]c.(,"o:PY[)J%NW[)/:s8@D%(J/c_%58YB[RKal^[n!`c"VpI\c4mpLjn(*qd8MC?dS4+o@7qO]783]]6Ab>M^sk$n2/t>kL8O%^>:tLs1-uKDO+gnHse"lY?/)UTNt!1+'qoI#Y/*o:*R<s<gP;Jr(+H7B_N#Q3'=TT:=nf#3k?0pqDSgTgGUj6=KGmnT$@2>CZR@((ma[jf*0E3r1.,'#OWAV"b"m#e^c2`:?gJqW,l^U1mI7YakC$7^!XIFXN0t9<^A=s3V,kV+]/&);IaeqX\E!_U0Fq/c6m.5-Ik[_W,5-Yn3@qu:)aMG<.-#n8GXm^8`BT3G(m5$M$p:D/)+=WIt-3jWIef'P]i4k^H3@i2WSB*/X!2g.L3`ak?bpm=5f[jM@-6>a%8W9e_9PNWl!n^b,**jY-U%Ql]ahp,YV7S'c)S')HdCpF6IZh(J^'/Z\!l'IS8]a=,hg1#rr/,:/h[,'r??TRC1-L'$US'&[!/</>RfXUe8+VA#8IC2O2VTF>T,\j]_bmUlV7'"2[,rWOfRU$2\O/e^!>fC?H,b_bVEV#6;S43_73*8,sHeA1dMO"D5p]KLPL:k`"M3,W">aJI-l5Xml/ZU$q"K+E2XO,m#4<<DuMMWDA-D:3LD%F8U3Mm%r#*Sm9sG"BJg%#F:E_B)VMsf$(3lg,2^n6;`Y'2]Rmlf$C*0Qa8UcoaZ,4kUe;&`kF'br4<,s8Rt"(#Y-MXG(&/ZEU)J_5NFF[^/+:cU-q5h#+8k$laf_"ZU*C+]n@ZXKld`QT.;RSHq)bYI0U2%/iCFA?6CnkMj?ZSH]V!<6i%-m2S@o24=K?kQqYh%=i[5!cH6lmF&VoW>g#MEg%C'.)L9cWSX\,";^lKFor9Mu3d&Q6.=jF!bqOg+AU3ZJ0US)7PP;1/3TFKSV`\b3l%:Hm"5E24X^G?X4_uuhS&oDsfH)7Hj@UD-D4Sg=a^DM]:Ij0]qB>,'<^Yj,VNUtd9k_:RdKiK6K`aM1q*sR)nfU&+g5C*Z)DW\QBE>Hn`?*\Y7\2qnYVL!REgPuG"NgO=<@VO6f*t^!<G@C^6)+m]c&AkqgrI6_*F<^p]*<iHgin')c]7nZ^duasE'd$HnEJ:):fFgLg'.#H6B"\1VMQLE6<,R'T[e$f*05op=8`P^LR+@>[X?2-j65k*\0jDiJaS<uf<Cb.R5MRK;b*u$Z%r8k3iEi-jCD;1h3<R:BI+HnVq(D*-.GjBcD/HdGpp<;],TJ48-8'K*RYoaVJNeLN@XlY7t/%D]&kNF=,kBV4-2n$b!nE#pNq0;WXIG7+#U#^5#2f%r0V$Z6\?^$*<1G+c@_C?im54IgY_Cj5=Q$X">Lh!0a-'KN&qtI%]6F)kKjoT8p&p<laY=<o:=qcZ!S)_@_PYVl.B;XihWrLHrF7R-[",IFK=KUhTT/&$Z>N[])PET5tb5L:DfFkDJRcZdZ*k[Ek-EVl5o/1]=42*9h]ua@U'U*NJjNF_V@51`Pqa(R;f"ul&c].i:To?Fu!^uX`@[B""Sa0q%"-C.mJnFr87Ga4tL,Y@/snnbasBq:n"#=gIBUtPpN>i9b3;&%M/4Ddt/tQ)"h/r+:hqQO`DMG\4SG7kdKmaJuhC?.c_-L;fggcPrU3]DfV[&KTc)?;HAG9bT2FTD/u:&c7G01gQR1)>raZO-7;aT^$65i\?H0eG%a8#aMZ)Z6E]DfPikbfBp?/5$Sq;"f(mRm_&6*Skk#%$?2]o[PBE)-^\nT,B<R/q#.F#/7%4GOTQ@Vpab/b5AL&dbJ\aUL9ZhXuQQBL;U9qK>8fjIN/_sR!kK.+F#sC"VaY7cc)=26h!BMl=T,A!G!\8OPhP="$9p?4nYesXXb!#Kdr4Wc_?2@%PRhNHmN5O#CP"n^Z&X1?n=\<=cQO1['4#>kr1g"d30lk5Qhe0ge4oMb<?CE;]C1s\t@630$hnrNf>^AQ]TK9^kB_iMGI>N8k?Bs+#F@=P*NQqE4op1&]-?:3rjuH>]fCb`Sr.W?e,RE&pB^.$/NSq5qRXba!lMtG3@4I;=+2$lJ*PCuG$+GhS+[9kdI)#f4V*QO@MEdAlLP6Bp*N';NWNNCMST1/kA^l\s^5c)kq9nr2h/+<`Go]`R%7!4lXp/`N4GU+7cXX*@&Zs-d'_*7`"'=feb1S:$f6?]PE=>Gjg;WZ2c*kNknG\d[N$='aZB?eONZ-KR*Sq!ToZQ\(o'T+2Pb7)jiRM@ToU4Tih2ns-S1$,+l0'`;j0)T,h\`RNdPp<LV/Gllab@-<9b"#J*tS9u9HEH-iJUDh#>OG]LURi?_6!Smgf]MEU.rS^O5\m]A,Smf^#'bX&21fZakHLTJe<ZNi6bjQn0ID!6MOED[c\R?[dgX$-XTqr%JrsA2h@`Jrs*K^__(~>endstream
+endobj
+18 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2227
+>>
+stream
+Gatm<bAu>q']%q&Y]MsiWWshSm4-5R9r@>PR`L[M#XT_MP$e8dMZ1?Q!['qB(9L.h*ksrOpN>ma(RhTX^1RAB-lIB<@DD_(A$\2MCtUA-,]%PJhJHSII2/C0d=_+&("Xgkq/!TFZd\C)l>F";Ak+Muip"X>c#;:4A2g^,.?S\l4rUililF=K6Aa_uD"A1lr(I@hhc_WZbN6BbFj\t:2]QSAXeopB^7?h65?=\2p"]J0/Z*cQ6[W]K+5;BJmb*Sb<Q:'10hgf:/u4]4k11T\adDKJk1o)4p-q(j%K#M%G[sjD]sQ#FP0#JE=XGq:*I!KS.F31#E?&7C.7.j!^F?^nS?-r],ZE5oS!#k0WtDZVG'>o@kfR=tWcnC&E0B,o/,>rN7Xf3MFg.mlS=-TWZB3kac;O+Qmms;d<M=\MER5<+pU]!Mp4m\WS+JXX.T<c.pb>0&Tf86Hb/1#39(&tPEhf+0c6usIX<MkPZa)\Bb]5jKQFl3e=[$Z$-udr_&0cCtCC5b3jJL:NBo^E8K&Xrl6i"$&=#KY!Pg^fu_GN#^O0WW-KRii`P%GXVUp\sSkRnZfVSppKI((nP`sE6e."&-3:,s_hlc')A%9=ucaq<pb<AEd#1Eu&$o2GppC9+.u:oUIRS#ir!8Vd8*I44m]+=n@(@GGPe'4Dl$kqNa"JKB\FR'86,4CNpZaA-LB_,>eY)rQS3gs0)?jAm0*lrai*_*ot\Ld$B",BCde\B=k_'C`srm^T`oBi\rgKTVKFc>%'pZ2hB"$m&qoPp=n(WhQ$Q"pZ=m,(qGQIT/jF^o'EBEhJSR!5:@`QJOJSQJG0c6jqqo(i=&-4Io1/X1MSDk^\9)']@f&:\T%LhJ5c75g\MQMF_>:*$Tn^PDs?qgbH6G:4D,h1(9.p3X!=jC%GY@M$l]q/S1^M@-T>a=K!]3K?m:q.U./F#:#29G3kEV9%[$\[5cq-$oOEgm`OS)V9YIWiP&NuLAEM/9fI!9hR!%&JeE0ub!*W0%js1B>"Y)6;")@=O0J"=hs"L'N$[fEbGGioAXX^u;.VM+1PYPc4aPQ>oQ0524+\9CBJR_WM`m,:h[AV?*O-4daWnLr`b1\j'L<C\^YK[*P&:)Ug2L6mh7H/;C/=QMf*2:Sn[+B#%QZ8nhmrp:UkL)BLeV!O.\l]$<W\jQE.;1,XgMQWY-.^IEH>Td`o_qG&5`]80t3:RN>;<:2Kc-])oPg`)Q5Y'0tVk=%"FBNiYr?APqFm/)B2*4Nr="NR[7\FaA3POOV2CaBX.mO>JlrsCl9H'.TEAe:A@Tk\7^8oZUP`SB[CQX%i+HPStp[&%f&88O4*Ms'j)<u:9kf'#m0B,38Hi7!=>629e'ruJuOm@f'iheeP60O!$9[b!>%jVE9Cek#=%PC/:#(h/*cq2QXs)-\:R6Uq+ccY06LH&DN@HjN+[Z"1^!tM5IHK*#PHc?fNN-,Llo&W\;_rCT]Mjc/_1"4H"D[NW"Z<)fYFsGW<fds%g5g"\;Wru4j?9>K=`s%0_l1DM?NaD3\>4Sa4r2YIS1@A1"</;KMsQ6q;2?R#b4ACMu[P0fgo%FlA8WYX8JLD%;S:n>aC&6X<aSQ*_$`1?RpEk+JP/JY(Je`BQs`i4e@<dQG-?#<E_VGSXAu$M]9_X8AgB/_1E?$7#`5M@8McF[,%\0(ed^8^:!>4Mdr[*dUu:A@iYiRFd,A+<;,IXG*iC#A^^%f56MBmq,ZJQ]`Q'3oq&I2K$\$#'4FB&7saN-!qnGpmoh#iT:tEH?DD`eH-_arI^ad"Pg>@&ab8Js1N+s%L-XV/HgT'Br(5q&Z%H(sPPi.W_J:TgU7(IG5HFLg^#0.8CBRDJ+aAcQUu':6/L#4uK2]iRq1%,&U'V>Fo7MIE#14VI.[?6?R0:^bcV,j\>2/<AMLNLor5\URon8j$7.2CZ-:gpZ:!hfQmaX4)P5]2BR>*1Eg3VKSeSdFPB"[Lp-29CX6&a)qRL67!#$h^/E>goHNj=]e[j!s)J)_0uh*ST<%NFF](PobX5\'b]C<UQ#g$q[in"2:XlhMhHM&u![%M1I8;F=^NF7NTnYj?6AT6"nQ^/N71nN+>h=4.WF/bLb3\jG?QRAPjDQ$rA%)kk=CdgH5BhtjKS#,e9Q0QKN@A=HiWQ9D<n![S\ZO`g64+S\:RoUdL.?l7p(X[qF10HF+<Ia[76-`UeQH,W>i:\s<Ch',iGU^pr`FmB3uYZLi+B>k:3~>endstream
+endobj
+19 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2426
+>>
+stream
+Gatm<gMZ%0&:NH>R('Y\j8,?`T=V]:"^5`r2,Nq-Q7.ZN9WBB"`;TP(iPfi-X>YFA!ZRW+aI+i*cHKrk;uE,=s,0%f%ibB=QPn'1[&I`IS1JCG)u[Epp$\sRb74L@HEp<3PJqpX>/-s6mqR9W?BF"5"1*+GC.\#4g?`PGk!9`in8rHr5nli#22s)G?dn-Zg3gdCSj0Vd9NJ3>IWTkDlOOhs\#lR8IXO@^_1&I\_s6:JiQYhh%6,Xn2\"%aGi^lq]"st48Y[g49DP$HZj0T%C99Lp;HcS^%Ba9k;Wl-.dL%Y4.-Y$mlGhnrU*eit2U3hd_h'gJm,XOuY,lU!G(oB9^,oJ><r(c8H]tXW?/$:`a&FOndsOoAKB6F<L.^-tK=&ZR$!gH`\XKnqW`"Q?b37^5$2l0lb'uKaja0,3pPuHdgDufIQ:g*>i?ZlTg<*SU'm[\mH<GJjSdM6`EaEM<*9j&Go!NKeI_dS_[eMD^NMK&!:EDsj11#e%Q\cJ1%9RZ_>&i?85"^hQMmXBSKS8+mf'dr>&seOHQ*L2pQD==\C=6"GZ6]?g)5bj;lc+aDn*;NFg%!Tn(/hP(I&]4JJ%^XNedA3>N@c,`HpqXh0Ytm6bf1-[CJP_:i`):.J/,YW_jJ`IK:'re5D\MV\A"(ed3).P-%3qFS?ahR\DTkPpL)^;d1$t5&</1"#rr:4?k%#]hSZn3O`p2bjF2g`S&?*<(kILba,<VLX*-@QL1S;fD8VrY-CKaSY`(q1]C;T3A"^aOBWIVlcNW];c.pZ^.JOQq&@@dI-S=7,5XhS[E%@as`?5[l)S6Ydr?pT#>G:M%fD6]'"VSX#iLKN@n*N?`6Z4T>irfJ'<CKE4=#&A)-jj18n0"G%LY4@pQW9a\M+^iKdRM)A0l@)]LB1W)LQlsC5i!$JWAI9TA5n0i6#_cPWgjqIoIFj["[q^f?-Gr\aZ+JJke2B56*h%.RbO?W,>(M(#Pra*TskbM#etGP:sg\7IG:`uFSSPi%a1:mY?HJkUU)2d>>a/ZM>ai>,m!2m*OGcP,480TF4Z__6p)5Uen+*?Pk*X,)LGBJEZ"KMiW/>gM"s/7mSKNGlO!O7C%5\MK!qp![pYkLNWj.\`oVOFq%A\1W=Tt-QCRQ.[N]bHb.Tg.6H,B@)4SK^KhDT1%Ge\Qh"L&\l"boBV&FJ0\"K#!UdGqb'rV,W$HXlW_K;=/+Oe$/jb2K(Oq0#Vl?"T3,ErBt?nq#bIMeckb=78uU0-o,V<n14>,/R.18e?l=$G4>\$lutdqAhUA8`$aP]\_O-gq:-^K`<S=/'^P8u[j`rI_W_cX^i&qLgh0G3o<bj6[XO%'B_`e)T-A$,(uH>R&-Rr"OBW8\kjt"!Ye$28nK,aJJ-K'R5JW#H2rqL2iW`51K1P7#%#ML!JdoeUF.*S>5,f82<49m6tt"]uf=:O67Kcg^J6#j$K7n#5Q?RSMt4C%#>IqPGuRW9?P^"6ruRVl!/'4BH:4E8805a[;""CD)k;*J[WVB(oLUF9i_DVHP'8$JdN2;SV&QM>rVh,#`Mg70pSi'.mLsq.rh\eWbX)?.A)or)(sm+eacY7nJXHM3;ZWDKN722l!lM-Gj"_q'5LuO7GK=:!i[GNnaM),cVbC`9^+(qE>`8%RTOuunIT;0NcRn'ETZX[SXp-YW1IFf$-c)fLE;LTL.%::)BcE7a1_>1Mb)^E,6K$=PS'f$@uhJ;KIE>\]R)Y]Q[&jo/b%;9$bSormFp3<VX?SQ8?.lT`5;m9^E+4EVXGh[-qmB3#f'h6%i`F"WM>Z(&2D;R$e2%5.3124o2li7W+&P^(6D`RoG`T9pVhQ6:09c6g<RklW2+.=L^"r`)X>VV#/eH)K>+Od?U,=_S4?\l":J-!^/ds#g7/<r(X8:;h0eaD\aK^ATp(*g5Z/Hs*MX%jfL_&riN>'IK?,$lc`rGliV=c(c>M3?i^L`Qd5I@me@=7mZWY.tSTW$40la+t2%TV+JVINu!c!N/23"KSFf!".cK_s*I2J\c#fDkb1o^nGE'I+bBoH(F>24hJJGa_F)RWX1:.sc-P_.)tU4ll]Ggg(hQM,,I75)%6,!cGO3?+:JQW:P>iH>cp]f6s&;;QQQIe;2:9W_1fnrAeY-NjN%g%X-;../X[T,9.7*&3%@#-FJokYm_uW[<*R]s[*]b3ogp'l#WK*26boa)-/"&8oL,U7E]qC.F%4ZNf^F^XgIL%b%?m&'l]pjdV(?hWG[fcha8fC(Q!_<'[(XS(ZQQrsTR#@^43QITE/4^TjV2_GFAL]CXUU1g&k>RAF-X(``.]0Wee=Bg@dNeDcFMGQ9RVI!D?H?SJ"rM3/[4dcjJibG?c=/(Oj1;5$9L76b$6qC;Ja\]jfs7;s'P#:\ekniVlaKtGcTI$+RgdR],*`n=Z<Mh\(4o9Z/D=8rA,9t$M~>endstream
+endobj
+20 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2272
+>>
+stream
+Gat=,@;jmY&H1HmE>UAP)e@36Ca[o6F_qHol\;K\dHr/1;&1*R<(SR"s8Cf:&hU#<]*/@Q8!\D?HgffS.\eHlAcD^W9D%P-IX7>X2PX8DffYhSl9/FV?@@+Ls)Q4G>c#XCH?qcu(<\3hHnL_ObB#EXIN[rX?d*5-6)uT.]m`e',ok_XFYE;Kh<8&(q]BMER8uQCK&`aEkNQG1)]i:DmeR:t%C[pe[(MnRHX*':CWF8h1nX@@IU?$g0<E@m:SqilAb4RiX`eg[<n>]uAj^q$)&a,&H*4d!;5'h_7Q\a]PKTBth)_<78[_jX*8d:79hK?@Y?&*K#Ueq$\]X,R;rR?ChI/?A+2$.DM)q?UEX%-HWil/eg^7&&7N@br_duS7>+<s4P!=ZRa1Fc=O>EW9,3KMJA?JX8Be/oPNhmZJ.9?tP,9$KME]1)L)L\drBe5+h8TQ;30+esPFhEP-'6<(UU!eb"R']?>bD,IXW)0qiS=CF1Fkuk/0fI)%.#O^%DF@39B3K/K9oi\2%.n"K''Ol;CuDL0l.KW?[kdE2EdPRMlR"Rf,7L.P28)OV#!8G4Mk8qYfd@(K-&H*3)J+JU;tgo)P'PTVS8m[Rg1kR%0=%=:RnbY8KsYUD8AM/A"[(a72(83""G4U`Co+?V$6'Aq+KHim]0c3*Tj0P%kh7@_lcmEo`N5k=D#nhn\AH`?)/Bk*48_h2#JrIS!@t$db7D\R#Y5(JeHY7P-fJ:R(T2'F>c/'*SQ+;e2YtVP.r5f7)4Iie#,FVup!gqbMM]dqH*ip&<gBsq]#M`"kI$]BW*e<n<q-@KEeA3/SaXH!9itmo@1mH*eY#>t\V,#JYI7!<f:5(QCPDD3OY6h#Rg'l9.Mtt"+W=m)3kJL=*O&9X"@R<H"F$,#PEZ*GXg48_^af:gKY:pFl1`g3$@mp2JPHK$"M@po=LG<.O4lB=MHeuL`tFU=4`4M%>JI(&q@]D)1g>D2cmLpG.])$!-.@*:UB=Q0_%J/d$9#qPGu6g&!\Z/ZB7?HTmO6pq=F^LL=I_T6MP7V(kRa]YDl&e+mc.s$Q\8h.g=$Gs>#J-<^\2Z0^C!@R*RqW,`V-FBPDhASkTc+0=gsPU3MfON<[5A$$M`"p:USh$GW'T1G;)o3`Uk^Q<LCQZ5[f'6,EV3h8LhsIe,N3sCmmgDn3Ln@GEMsh=0i]9nlsdVgY;h^A#M&u>C0f@D[]ntmSQWL#F?g:.(W`[)S&MXr*qU/?k#fB/fM^D0Mq)]>YCu)j`?9P%X.MenA3:5)SfuKo1,Vf;M)D@UC/;iX<j1?,ih$j-?Ai7_p8+J;nB\lm8s/Z40pjo)kj<TfH4&=mu]uf\q#eH7,#(,EcjQ*/he/Y<dU^8eZ;jnjG6=P8K++G$p7!T./O"b!MBHa3dW)dKj$<*E*X2oOo5WPN]!.kgVPiUQFG7?D,2E6!'gpeOGe5]oWHU*N?6YJi?#i$>I&Bb4i`(ULqZsH8f7$&YSO#7Q'>lr^#0[3<)%2D1sVEN)Qe[4)aKIHa*m+s2r7m2W_\bqlZmBT[1bc=*ZP:f'iLD)Y_E=9Mc7i^FBk:'I)rYK$<bC49SE.FS+'p;cd)agdZ;olBm?)V8f@C@JWNEm1W,XgXg#_4;d<9%B^UJSr_E`:G4c<"OBjuti%#40EQ;<*Geg&0##5"dL*IbPb:b'4PCiEUmrlaS)MM+$0Sj.bqGut7YRL@NZE\pFHc/;VroDXr0:J//#!/GJ5P/.N%GNqe?8s4NF-3_gF+RhSePV\r*IEFcK%VI;V;OpEOuFoseo6rVE1!n8f/8cM.0da@Q:>dip:Y?S>W[u'2>iX0U;b.eK',HY'u9$'@0)2m>^T^PHg"tD-R_4k7Z:M7?TCoT(2JOiCm;gtl6NIaeP#&]bZdqC9Q&3>Haro[.8C)9SOE0SleGPSQ"V"m!G7GJ\*p-c)&u=Ed'i/B=b-f>r0?.GGf?OE84ucK532@\f^_=8Z*AT["Qb9O]\t*_."uWkN?0I@^]1gS)=2Xc\9R&W3<o?_Or])/_jbN5;qou_BrFW=m*o]aSBt$6X`FB[fYXsJ#\SpDY/)ji*?Uic%NQ2"1>a1cD:[7ID8R(I3jO`0P06+)kUWh[JidUlNtSdnfB#TX>u"aEKn;)SK^a_;/_s1E-30R2jdP[:!'WY*GAJ$b3&+*BrSV`=??D:tia\a23$J"!%sZ(P'uL"Y``.Fqng(?E+0:n=\V"6`_@0%k;icn+;]_@t;@:IbiA!:s)_V'13]Ce:pjK)GGk^j?b4Ot+7S!1?~>endstream
+endobj
+21 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 670
+>>
+stream
+Gat=h?#Q2d'Sc)R/)EoW;1_@^,Zi0h<19%CX\)U\dK-7j!h3S]2#i"0!_Tc,dBk%8i:HW3pL"hc\le^!QGE4tUO*1\+PD9>]Es`9QH@DFVROLG@HL#W^,HO((sR#'_^LPbW*e9Zen5L@#c:-b3/]_`k1nsiQ91ZZn=U/W*kicmNT=lEn2r0?HXRa"U!]:[,686kOcO2f&3]FVh;2^_+-SU3F<:p.Fmok[Haq80H5-Wb,KZd-O7W-jW@3dfV(O7%%ZrN$D<ak^^F_>4^j-M?q#O3TE@YEm`B95r08fm3ZS&&qaXDJM$p.<*W>.t0Nlpr<qG#kLD$g1g]iNocFVK&L7@Xq)<AjhJCEPMSO]o:/6bcB33od44:1aPibG6Ei?9i3T;pco>CWiP@Wg+1=@\8RI$ro_ZnT?!On3(NkD.G5WG?*%0p)h2Ad."EJ4LKDl=4<4?R`^lsh9a<NTabLRIV`uM%<B/rfJ^UR+rIfTMB:tVf@5:Q'dNqHak+,/rFdijn((8n2>Xl19%]paAOqkFbcc1TDqCobUroSEgrAE<A8lFk/@d=o0MPR3g4&)&A*=O':q??!#U#XCQ1,k-IWbk3#@OsNF0VrMbm1LYYaJ:ZQX#l!+r@'N;mN4[;\loc:rP^K-!\+\66,baF7K18p_Y&2IfO&*6O3~>endstream
 endobj
 xref
-0 15
+0 22
 0000000000 65535 f 
-0000000015 00000 n 
-0000000064 00000 n 
-0000000147 00000 n 
-0000000217 00000 n 
-0000000292 00000 n 
-0000000428 00000 n 
-0000004882 00000 n 
-0000005018 00000 n 
-0000010045 00000 n 
-0000010182 00000 n 
-0000015427 00000 n 
-0000015565 00000 n 
-0000020724 00000 n 
-0000020862 00000 n 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000516 00000 n 
+0000000688 00000 n 
+0000000852 00000 n 
+0000001071 00000 n 
+0000001266 00000 n 
+0000001461 00000 n 
+0000001657 00000 n 
+0000001820 00000 n 
+0000002035 00000 n 
+0000002105 00000 n 
+0000002393 00000 n 
+0000002485 00000 n 
+0000004617 00000 n 
+0000007134 00000 n 
+0000009453 00000 n 
+0000011971 00000 n 
+0000014335 00000 n 
 trailer
-<< /Size 15 /Root 1 0 R >>
+<<
+/ID 
+[<82155f7bb75c606d03637c431872fceb><82155f7bb75c606d03637c431872fceb>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 14 0 R
+/Root 13 0 R
+/Size 22
+>>
 startxref
-24630
+15096
 %%EOF

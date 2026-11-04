@@ -1,14 +1,8 @@
 import { setUpDownloadGrid } from "./downloads";
-import {
-  fetchServiceStatus,
-  type ServiceIndicatorState,
-  serviceStatusTimeoutMs,
-} from "./service-status";
+import { AccountApi, ApiError, readPublicConfig } from "./account-api";
 
-const repositoryApiUrl = "https://api.github.com/repos/axichat/axichat";
 const githubStarCacheStorageKey = "axichat.github-stars.v1";
 const githubStarCacheTtlMs = 60 * 60 * 1000;
-const serverStatusRefreshMs = 30000;
 
 type GitHubStarCacheRecord = {
   count: number;
@@ -82,22 +76,15 @@ async function loadGitHubStarCount() {
     }
   }
   try {
-    const response = await fetch(repositoryApiUrl, {
-      cache: "no-store",
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!response.ok) {
-      return;
-    }
-    const payload = (await response.json()) as { stargazers_count?: unknown };
-    if (typeof payload.stargazers_count !== "number" || !Number.isInteger(payload.stargazers_count)) {
-      return;
-    }
-    const entry = { count: payload.stargazers_count, fetchedAt: Date.now() };
+    const api = new AccountApi(readPublicConfig());
+    const payload = await api.request<{ stars?: unknown }>("/api/github/stars");
+    if (typeof payload.stars !== "number" || !Number.isInteger(payload.stars) || payload.stars < 0) return;
+    const entry = { count: payload.stars, fetchedAt: Date.now() };
     writeGitHubStarCache(entry);
     showGitHubStarCount(entry.count);
-  } catch {
-    return;
+  } catch (error) {
+    const delay = error instanceof ApiError && error.retryAt > Date.now() ? error.retryAt - Date.now() : 60000;
+    window.setTimeout(() => { if (!document.hidden) void loadGitHubStarCount(); }, Math.min(delay, 2147483647));
   }
 }
 
@@ -173,50 +160,9 @@ function setUpHeroVideo() {
   void tryPlay();
 }
 
-function showServerStatus(service: "email" | "chat", status: ServiceIndicatorState) {
-  const dot = document.getElementById(`${service}-status-dot`);
-  const label = document.getElementById(`${service}-status-label`);
-  if (!dot || !label) {
-    return;
-  }
-  dot.classList.remove("bg-emerald-500", "bg-rose-500", "bg-amber-400");
-  dot.classList.add(status === "online" ? "bg-emerald-500" : status === "offline" ? "bg-rose-500" : "bg-amber-400");
-  label.textContent = status === "online" ? "Online" : status === "offline" ? "Offline" : "Unknown";
-}
-
-function setUpServerStatus() {
-  let controller: AbortController | null = null;
-  let timeoutId = 0;
-
-  const load = async () => {
-    controller?.abort();
-    controller = typeof AbortController === "function" ? new AbortController() : null;
-    if (controller) {
-      timeoutId = window.setTimeout(() => controller?.abort(), serviceStatusTimeoutMs);
-    }
-    try {
-      const status = await fetchServiceStatus({ signal: controller?.signal });
-      showServerStatus("email", status.stalwart);
-      showServerStatus("chat", status.ejabberd);
-    } catch {
-      showServerStatus("email", "unknown");
-      showServerStatus("chat", "unknown");
-    } finally {
-      if (timeoutId) {
-        window.clearTimeout(timeoutId);
-        timeoutId = 0;
-      }
-    }
-  };
-
-  void load();
-  window.setInterval(() => void load(), serverStatusRefreshMs);
-}
-
 setUpDownloadGrid(document, {
   onRelease: (release) => showRelease(release.version, release.publishedAt),
   onReleaseUnavailable: () => showRelease("unavailable", ""),
 });
 void loadGitHubStarCount();
 setUpHeroVideo();
-setUpServerStatus();

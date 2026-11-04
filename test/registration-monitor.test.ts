@@ -75,7 +75,6 @@ describe("RegistrationStatusMonitor", () => {
     const clock = new FakeClock(startsAt - 1_000);
     let maintenanceReads = 0;
     const monitor = new RegistrationStatusMonitor({
-      readServiceAvailability: async () => true,
       readMaintenanceWindows: async () => {
         maintenanceReads += 1;
         return [window];
@@ -101,7 +100,6 @@ describe("RegistrationStatusMonitor", () => {
     let windows = [window];
     let maintenanceReads = 0;
     const monitor = new RegistrationStatusMonitor({
-      readServiceAvailability: async () => true,
       readMaintenanceWindows: async () => {
         maintenanceReads += 1;
         return windows;
@@ -129,7 +127,6 @@ describe("RegistrationStatusMonitor", () => {
     const clock = new FakeClock(startsAt + 1_000);
     let windows = [window];
     const monitor = new RegistrationStatusMonitor({
-      readServiceAvailability: async () => true,
       readMaintenanceWindows: async () => windows,
       onChange: () => {},
       now: () => clock.now,
@@ -147,68 +144,66 @@ describe("RegistrationStatusMonitor", () => {
     monitor.stop();
   });
 
-  it("ignores stale responses from an aborted request", async () => {
+  it("ignores stale responses from an aborted maintenance request", async () => {
     const clock = new FakeClock(startsAt);
-    const firstServiceRead = deferred<boolean>();
-    let serviceReads = 0;
+    const first = deferred<MaintenanceWindow[]>();
+    let reads = 0;
     const monitor = new RegistrationStatusMonitor({
-      readServiceAvailability: async () => {
-        serviceReads += 1;
-        return serviceReads === 1 ? firstServiceRead.promise : true;
-      },
-      readMaintenanceWindows: async () => [],
-      onChange: () => {},
-      now: () => clock.now,
-      timers: clock.timerApi,
+      readMaintenanceWindows: async () => ++reads === 1 ? first.promise : [],
+      onChange: () => {}, now: () => clock.now, timers: clock.timerApi,
     });
-
-    monitor.start();
-    await flushPromises();
-    monitor.refresh();
-    await flushPromises();
-    assert.equal(monitor.getSnapshot().serviceAvailability, "available");
-
-    firstServiceRead.resolve(false);
-    await flushPromises();
-    assert.equal(monitor.getSnapshot().serviceAvailability, "available");
+    monitor.start(); monitor.refresh(); await flushPromises(); await flushPromises();
+    first.resolve([window]); await flushPromises(); await flushPromises();
+    assert.equal(monitor.getSnapshot().maintenanceActive, false);
     monitor.stop();
   });
-
   it("aborts active requests and clears timers when stopped", async () => {
     const clock = new FakeClock(startsAt);
-    const serviceRead = deferred<boolean>();
-    const maintenanceRead = deferred<MaintenanceWindow[]>();
-    let serviceSignal: AbortSignal | undefined;
-    let maintenanceSignal: AbortSignal | undefined;
+    const read = deferred<MaintenanceWindow[]>();
+    let signal: AbortSignal | undefined;
     const monitor = new RegistrationStatusMonitor({
-      readServiceAvailability: async (signal) => {
-        serviceSignal = signal;
-        return serviceRead.promise;
-      },
-      readMaintenanceWindows: async (signal) => {
-        maintenanceSignal = signal;
-        return maintenanceRead.promise;
-      },
-      onChange: () => {},
-      now: () => clock.now,
-      timers: clock.timerApi,
+      readMaintenanceWindows: async value => { signal = value; return read.promise; },
+      onChange: () => {}, now: () => clock.now, timers: clock.timerApi,
     });
-
-    monitor.start();
-    assert.equal(clock.count(), 2);
-    monitor.stop();
-
-    assert.equal(serviceSignal?.aborted, true);
-    assert.equal(maintenanceSignal?.aborted, true);
-    assert.equal(clock.count(), 0);
-    serviceRead.resolve(true);
-    maintenanceRead.resolve([]);
-    await flushPromises();
-    assert.deepEqual(monitor.getSnapshot(), {
-      serviceAvailability: "checking",
-      maintenanceReady: false,
-      maintenanceActive: false,
+    monitor.start(); assert.equal(clock.count(), 1); monitor.stop();
+    assert.equal(signal?.aborted, true); assert.equal(clock.count(), 0);
+    read.resolve([]); await flushPromises();
+    assert.deepEqual(monitor.getSnapshot(), { maintenanceReady: false, maintenanceActive: false, windows: [] });
+  });
+  it("discards an active notice when refresh fails", async () => {
+    const clock = new FakeClock(startsAt);
+    let fail = false;
+    const monitor = new RegistrationStatusMonitor({
+      readMaintenanceWindows: async () => { if (fail) throw new Error("offline"); return [window]; },
+      onChange: () => {}, now: () => clock.now, timers: clock.timerApi,
     });
+    monitor.start(); await flushPromises(); await flushPromises();
+    assert.equal(monitor.getSnapshot().maintenanceActive, true);
+    fail = true; monitor.refresh(); await flushPromises(); await flushPromises();
+    assert.equal(monitor.getSnapshot().maintenanceActive, false); monitor.stop();
+  });
+  it("fails open after a hung optional feed reaches its deadline", async () => {
+    const clock = new FakeClock(startsAt);
+    const monitor = new RegistrationStatusMonitor({
+      readMaintenanceWindows: () => new Promise(() => {}),
+      onChange: () => {}, now: () => clock.now, timers: clock.timerApi,
+    });
+    monitor.start(); clock.advanceBy(10000); await flushPromises(); await flushPromises();
+    assert.equal(monitor.getSnapshot().maintenanceReady, true);
+    assert.equal(monitor.getSnapshot().maintenanceActive, false); monitor.stop();
+  });
+  it("keeps a known maintenance window active on foreground return until refresh fails", async () => {
+    const clock = new FakeClock(startsAt - 1000);
+    let reads = 0;
+    const monitor = new RegistrationStatusMonitor({
+      readMaintenanceWindows: () => ++reads === 1 ? Promise.resolve([window]) : new Promise(() => {}),
+      onChange: () => {}, now: () => clock.now, timers: clock.timerApi,
+    });
+    monitor.start(); await flushPromises(); await flushPromises(); monitor.stop();
+    clock.advanceBy(2000); monitor.start();
+    assert.equal(monitor.getSnapshot().maintenanceActive, true);
+    clock.advanceBy(10000); await flushPromises(); await flushPromises();
+    assert.equal(monitor.getSnapshot().maintenanceActive, false); monitor.stop();
   });
 });
 

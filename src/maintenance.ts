@@ -102,7 +102,7 @@ export function parseMaintenanceFeed(payload: unknown): MaintenanceWindow[] | nu
     if (!id || !relatedResourceIds.has(id) || !isRecord(entry) || !isRecord(entry.attributes)) {
       continue;
     }
-    if (typeof entry.attributes.public_name === "string" && relevantResourceNames.has(entry.attributes.public_name)) {
+    if (typeof entry.attributes.public_name === "string" && relevantResourceNames.has(entry.attributes.public_name.trim().toLowerCase())) {
       relevantResourceIds.add(id);
     }
   }

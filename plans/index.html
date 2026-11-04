@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
+    <title>Pricing - Axichat</title>
+    <meta name="description" content="Browse external sending prices, upgrade an existing Axichat account, or manage your subscription." />
+    <link rel="canonical" href="https://axi.chat/plans/" />
+    <meta property="og:title" content="Pricing - Axichat" />
+    <meta property="og:description" content="Current prices and subscription management for external sending." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://axi.chat/plans/" />
+  </head>
+  <body class="account-page">
+    <!-- AXICHAT_HEADER -->
+    <main id="main-content" class="site-shell account-shell">
+      <p id="deployment-notice" class="account-notice" hidden>Sandbox preview — purchases here are test purchases.</p>
+      <div class="page-heading">
+        <h1>Pricing</h1>
+        <p>Send email from a compatible third-party account in Axichat. Your free <span class="font-mono">@axi.im</span> account can already send to anyone. Receiving email from linked accounts remains free. Self-hosted users do not need this subscription.</p>
+      </div>
+      <section class="account-notice" aria-labelledby="compatibility-title">
+        <h2 id="compatibility-title">Install a compatible client before buying</h2>
+        <p>External sending requires Axichat <strong>v0.9.0 or later</strong>. This version may not yet be available on your platform because app-store reviews can take time. Only buy after you have installed a compatible client.</p>
+        <p>Third-party providers control their own availability and access requirements. Paying for this plan does not guarantee that your provider or account will work with Axichat.</p>
+        <a href="%BASE_URL%downloads/">Check downloads</a>
+      </section>
+      <section aria-labelledby="prices-title">
+        <h2 id="prices-title" class="account-section-heading">Monthly and Annual</h2>
+        <div id="catalog-packages" class="account-grid" aria-live="polite"></div>
+        <template id="catalog-package-template">
+          <article class="passive-card account-panel account-plan"><h3 class="card-title" data-package-name></h3><p class="account-price" data-package-price></p><p data-package-period></p><p class="account-help" data-package-tax></p></article>
+        </template>
+        <p id="catalog-message" role="status">Loading current prices…</p>
+        <button id="catalog-retry" type="button" class="secondary-action">Refresh prices</button>
+        <p class="account-help">Plans renew automatically until cancelled. Cancel at any time in Stripe; your paid access continues until its expiry date. Hosted checkout shows the final taxes, discounts, and total before you pay.</p>
+        <p class="account-help">We may discontinue the plan or its use in future client versions. If the offering ends, we will stop renewals and honor remaining paid access or refund unused prepaid time, as described in the <a href="%BASE_URL%terms/">Terms</a>.</p>
+      </section>
+      <div class="account-columns">
+      <section class="passive-card account-panel" aria-labelledby="billing-title">
+        <h2 id="billing-title" class="account-section-heading">Use your existing Axichat account</h2>
+        <p>New here? <a href="%BASE_URL%register/">Create a free account</a> first. Purchasing never creates another Axichat account.</p>
+        <form id="billing-form" method="post">
+          <fieldset id="billing-controls" class="account-fields" disabled>
+          <label for="billing-username">Username or full account address</label>
+          <input id="billing-username" class="field-control" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          <label for="billing-password">Current account password</label>
+          <input id="billing-password" class="field-control" name="password" type="password" autocomplete="current-password" required />
+          <label class="account-check" for="compatible-client"><input id="compatible-client" type="checkbox" /><span>I have installed Axichat v0.9.0 or later.</span></label>
+          <p class="account-help">Compatibility confirmation is required for a new purchase. You can check paid status or manage an existing subscription without it.</p>
+          <div class="account-actions">
+            <button id="billing-continue" class="primary-action" type="submit">Continue with this account</button>
+            <button id="billing-check" class="secondary-action" type="submit">Check paid status after checkout</button>
+            <button id="billing-cancel" class="secondary-action" type="button" data-cancel>Clear credentials</button>
+          </div>
+          </fieldset>
+        </form>
+        <p id="billing-message" role="status" aria-live="polite"></p>
+        <p id="checkout-return-help" class="account-help" hidden>After checkout, this page only checks payment status. If checkout was abandoned, your free account is unchanged. <a href="%BASE_URL%plans/">Return to plan browsing</a>.</p>
+      </section>
+      <section class="passive-card account-panel" aria-labelledby="manage-title">
+        <h2 id="manage-title" class="account-section-heading">Manage subscription</h2>
+        <p>Use Stripe to cancel, view invoices, update payment details, or switch plans when available. Stripe verifies your billing email separately.</p>
+        <a id="management-link" class="secondary-action" hidden rel="noreferrer">Manage subscription in Stripe</a>
+        <p id="management-message" class="account-help">The portal link will appear when billing configuration loads. If prices are unavailable, enter your credentials above to retrieve the management link.</p>
+        <p class="account-help">Deleting your Axichat account does not cancel its Stripe subscription. Keep access to your billing email and cancel separately through Stripe. <a href="mailto:support@axichat.com">Contact support</a> for billing or refund requests.</p>
+      </section>
+      </div>
+      <p class="account-help"><a href="%BASE_URL%terms/">Terms</a> · <a href="%BASE_URL%privacy/">Privacy policy</a> · <a href="%BASE_URL%recovery/">Account recovery</a></p>
+      <noscript><p class="account-notice">JavaScript is required to load prices, create an account on this website, and authenticate. You can use an existing free account in the app.</p></noscript>
+    </main>
+    <!-- AXICHAT_FOOTER -->
+    <script type="module" src="/src/plans.ts"></script>
+  </body>
+</html>

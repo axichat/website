@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const output = resolve(process.argv[2] || 'dist');
 const base = process.env.VITE_BASE_PATH || '/';
 const routes = ['index.html', '404.html', 'register/index.html', 'downloads/index.html',
-  'donate/index.html', 'privacy/index.html', 'terms/index.html'];
+  'donate/index.html', 'privacy/index.html', 'terms/index.html', 'plans/index.html', 'recovery/index.html'];
 const bannerBytes = await readFile(resolve(output, 'images/brand/axichat_banner.png'));
 const brand = 'https://axi.chat/images/brand/axichat_banner.png?v=' + createHash('sha256').update(bannerBytes).digest('hex').slice(0, 12);
 const logoBytes = await readFile(resolve(output, 'images/brand/app_icon_source.png'));
@@ -97,5 +97,15 @@ for (const [source, sha] of Object.entries(provenance.sha256)) {
     name.startsWith('favicon-') ? name.replace('.png', 'x' + name.match(/\d+/)[0] + '.png') : `images/brand/${name}`;
   const bytes = await readFile(resolve(output, target));
   assert.equal(createHash('sha256').update(bytes).digest('hex'), sha, `brand export differs: ${source}`);
+}
+const plans = await readFile(resolve(output, 'plans/index.html'), 'utf8');
+assert(plans.includes('v0.9.0 or later') && plans.includes('compatible-client'), 'plans: compatibility notice and confirmation');
+assert(plans.includes('app-store reviews') && plans.includes('paid access continues'), 'plans: platform availability and cancellation disclosure');
+const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
+assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
+for (const route of routes) {
+  const html = await readFile(resolve(output, route), 'utf8');
+  assert(html.includes('data-status-badge="https://status.axi.chat/badge"'), `${route}: theme-aware Better Stack widget`);
+  assert(!html.includes('footer-status-link'), `${route}: no redundant status link`);
 }
 console.log(`Verified ${routes.length} pages, shared keyboard navigation, structured-data logos, local assets, ${Object.keys(provenance.exports).length} branding exports, and ordinary/maskable icons.`);

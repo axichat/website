@@ -24,6 +24,7 @@ const brandHead = `<meta name="theme-color" content="#ffffff" media="all" data-t
         ]
       }
     </script>
+    <script src="%BASE_URL%config.js"></script>
     ${siteIconLinks}
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-icon-180x180.png?v=asset" />
     <link rel="manifest" href="%BASE_URL%manifest.json?v=asset" />
@@ -32,6 +33,7 @@ const brandHead = `<meta name="theme-color" content="#ffffff" media="all" data-t
     <link rel="stylesheet" href="%BASE_URL%components.css?v=asset" />
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="stylesheet" href="%BASE_URL%site.css?v=asset" />
+    <link rel="stylesheet" href="%BASE_URL%landing-type.css?v=asset" />
     <!-- AXICHAT_DOWNLOAD_STYLES -->
     <link rel="stylesheet" href="%BASE_URL%dark.css?v=asset" media="not all" data-dark-styles />
     <script src="%BASE_URL%theme.js?v=asset"></script>
@@ -60,7 +62,8 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
           <div class="site-header-row relative flex h-16 items-center justify-between gap-3">
             ${brandLink}
 
-            <nav aria-label="Main navigation" class="hidden items-center gap-5 lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2">
+            <nav aria-label="Main navigation" class="hidden items-center gap-5 xl:absolute xl:left-1/2 xl:flex xl:-translate-x-1/2">
+              <a href="%BASE_URL%plans/" class="text-sm text-black/70 transition hover:text-black">Pricing</a>
               <a href="%BASE_URL%downloads/" class="text-sm text-black/70 transition hover:text-black">Downloads</a>
               <a href="%BASE_URL%#features" class="text-sm text-black/70 transition hover:text-black">Features</a>
               <a href="%BASE_URL%#faq" class="text-sm text-black/70 transition hover:text-black">FAQ</a>
@@ -96,13 +99,13 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
               <a
                 href="%BASE_URL%register/"
                 aria-label="Register an axi.im account"
-                class="account-cta primary-action axi-button-bounce hidden shrink-0 text-[10px] lg:inline-flex lg:text-xs flex-wrap items-center justify-center gap-x-1 px-4 py-2"
+                class="account-cta primary-action axi-button-bounce hidden shrink-0 text-[10px] xl:inline-flex xl:text-xs flex-wrap items-center justify-center gap-x-1 px-4 py-2"
               >
                 <span>Register</span>
                 <span class="username-shimmer">@axi.im</span>
               </a>
 
-              <details id="mobile-navigation" class="relative lg:hidden">
+              <details id="mobile-navigation" class="relative xl:hidden">
                 <summary
                   aria-label="Navigation menu"
                   class="mobile-menu-summary inline-flex h-10 w-10 cursor-pointer items-center justify-center squircle-control text-black transition hover:bg-black/[0.04] focus:outline-none focus:ring-2 focus:ring-black/25"
@@ -115,6 +118,8 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
                 </summary>
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
+                  <a href="%BASE_URL%plans/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Pricing</a>
+                  <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Account recovery</a>
                   <a href="%BASE_URL%downloads/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Downloads</a>
                   <a href="%BASE_URL%#features" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Features</a>
                   <a href="%BASE_URL%#faq" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">FAQ</a>
@@ -156,7 +161,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
           </div>
         </div>
       </header>`;
-function siteFooter(home: boolean) {
+function siteFooter() {
   return `<footer class="site-footer border-t border-black/10 py-12">
         <div class="site-shell">
           <div class="grid w-full gap-8 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-start sm:gap-x-8">
@@ -169,6 +174,8 @@ function siteFooter(home: boolean) {
 
             <div class="space-y-3">
               <div class="flex flex-col gap-2">
+                <a href="%BASE_URL%plans/" class="text-sm text-black/70 transition hover:text-black">Pricing</a>
+                <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Account recovery</a>
                 <a href="%BASE_URL%donate/" class="text-sm text-black/70 transition hover:text-black">Donate</a>
                 <a href="%BASE_URL%terms/" class="text-sm text-black/70 transition hover:text-black">Terms</a>
                 <a href="%BASE_URL%privacy/" class="text-sm text-black/70 transition hover:text-black">Privacy</a>
@@ -215,31 +222,9 @@ function siteFooter(home: boolean) {
             </div>
           </div>
 
-${home ? `          <a
-            href="https://status.axi.chat"
-            target="_blank"
-            rel="noreferrer"
-            class="service-status mt-8 block w-fit px-3 py-2 text-xs text-black/70"
-            aria-labelledby="server-status-title"
-          >
-            <div id="server-status-title" class="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/55">Server Status</div>
-            <div class="mt-2 flex flex-col gap-2">
-              <span class="service-status__service">
-                <span class="service-status__name">Email:</span>
-                <span class="service-status__value">
-                  <span id="email-status-dot" class="status-pulse h-2 w-2 rounded-full bg-amber-400" aria-hidden="true"></span>
-                  <span id="email-status-label">Unknown</span>
-                </span>
-              </span>
-              <span class="service-status__service">
-                <span class="service-status__name">Chat:</span>
-                <span class="service-status__value">
-                  <span id="chat-status-dot" class="status-pulse h-2 w-2 rounded-full bg-amber-400" aria-hidden="true"></span>
-                  <span id="chat-status-label">Unknown</span>
-                </span>
-              </span>
-            </div>
-          </a>` : `<a class="footer-status-link" href="https://status.axi.chat" target="_blank" rel="noreferrer">Service status ↗</a>`}
+          <div class="status-embed">
+            <iframe data-status-badge="https://status.axi.chat/badge" src="https://status.axi.chat/badge?theme=light" title="Axichat service status" width="250" height="30" frameborder="0" scrolling="no" style="color-scheme: normal" loading="lazy"></iframe>
+          </div>
         </div>
       </footer>`;
 }
@@ -252,7 +237,8 @@ export const defaultLandingTypeface = "plex";
 
 export function renderSiteHtml(html: string, requestedTypeface: string = defaultLandingTypeface) {
   const home = /<body\b[^>]*class="[^"]*\bhome-page\b/.test(html);
-  if (home) {
+  const account = /<body\b[^>]*class="[^"]*\baccount-page\b/.test(html);
+  if (home || account) {
     const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;
     html = html.replace(/<html\b/, `<html data-landing-typeface="${typeface}"`);
   }
@@ -266,5 +252,5 @@ export function renderSiteHtml(html: string, requestedTypeface: string = default
     /\bid=/.test(attributes) ? tag : `<main id="${mainId}"${attributes}>`);
   return page.replace('<!-- AXICHAT_BRAND_HEAD -->', brand)
     .replace('<!-- AXICHAT_HEADER -->', `${skipLink}\n${registration ? signupHeader : siteHeader}`)
-    .replace('<!-- AXICHAT_FOOTER -->', siteFooter(home));
+    .replace('<!-- AXICHAT_FOOTER -->', siteFooter());
 }

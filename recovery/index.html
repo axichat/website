@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
+    <title>Account recovery - Axichat</title>
+    <meta name="description" content="Add, replace, or remove Axichat recovery methods using your current account password." />
+    <link rel="canonical" href="https://axi.chat/recovery/" />
+    <meta property="og:title" content="Account recovery - Axichat" />
+    <meta property="og:description" content="Manage recovery email and authenticator recovery methods." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://axi.chat/recovery/" />
+  </head>
+  <body class="account-page">
+    <!-- AXICHAT_HEADER -->
+    <main id="main-content" class="site-shell account-shell account-shell--narrow">
+      <p id="deployment-notice" class="account-notice" hidden>Sandbox preview — use a coordinated test account.</p>
+      <div class="page-heading">
+        <h1>Account recovery</h1>
+        <p>Add, replace, or remove a recovery method at any time using your current account password. Recovery setup is optional.</p>
+      </div>
+      <p class="account-help">These controls require your current password. TOTP is an account-recovery method, not login two-factor authentication.</p>
+      <p id="capabilities-message" role="status">Loading supported recovery methods…</p>
+      <button id="capabilities-retry" type="button" class="secondary-action">Refresh recovery options</button>
+      <section class="account-form-section" aria-labelledby="credentials-title">
+        <h2 id="credentials-title" class="account-section-heading">Your account</h2>
+        <form id="recovery-form" method="post">
+          <fieldset id="recovery-controls" class="account-fields" disabled>
+          <label for="recovery-username">Username or full account address</label>
+          <input id="recovery-username" class="field-control" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          <label for="recovery-password">Current account password</label>
+          <input id="recovery-password" class="field-control" name="password" type="password" autocomplete="current-password" required />
+          <label for="recovery-action">Action</label>
+          <select id="recovery-action" class="field-control" name="action">
+            <option value="status">Check existing recovery methods</option>
+            <option value="email-start" data-method="email" hidden disabled>Set up or replace recovery email</option>
+            <option value="email-remove" data-method="email" hidden disabled>Remove recovery email</option>
+            <option value="totp-start" data-method="totp" hidden disabled>Set up or replace TOTP recovery</option>
+            <option value="totp-remove" data-method="totp" hidden disabled>Remove TOTP recovery</option>
+          </select>
+          <div id="recovery-email-wrap" hidden>
+            <label for="recovery-email">New recovery email</label>
+            <input id="recovery-email" class="field-control" name="recovery_email" type="email" autocomplete="off" data-secret />
+            <p class="account-help">Use an external address you control. An existing recovery address stays active until the replacement is confirmed.</p>
+          </div>
+          <label id="removal-wrap" class="account-check" hidden><input id="removal-confirm" type="checkbox" /><span>I confirm I want to remove this recovery method.</span></label>
+          <div class="account-actions"><button class="primary-action" type="submit">Continue</button></div>
+          </fieldset>
+        </form>
+      </section>
+      <section id="recovery-status" class="passive-card account-panel" hidden aria-labelledby="status-title">
+        <h2 id="status-title" class="account-section-heading">Existing recovery methods</h2>
+        <p id="status-email"></p><p id="status-totp"></p>
+      </section>
+      <section id="challenge-panel" class="passive-card account-panel" hidden aria-labelledby="challenge-title">
+        <h2 id="challenge-title" class="account-section-heading">Confirm recovery method</h2>
+        <p id="challenge-description"></p>
+        <div id="totp-setup" hidden><div id="totp-qr" class="account-qr" role="img" aria-label="Authenticator setup QR code"></div><p>Manual setup secret:</p><code id="totp-secret" class="account-secret"></code></div>
+        <p id="challenge-timer" role="timer" aria-live="off"></p>
+        <form id="challenge-form" method="post">
+          <fieldset id="challenge-controls" class="account-fields" disabled>
+          <label for="verification-code">Six-digit verification code</label>
+          <input id="verification-code" class="field-control account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required />
+          <div class="account-actions"><button type="submit" class="primary-action">Confirm recovery method</button></div>
+          </fieldset>
+        </form>
+        <p class="account-help">Your previous method remains active until confirmation succeeds. If this challenge expires, enter your credentials above to start again.</p>
+      </section>
+      <p id="recovery-message" role="status" aria-live="polite"></p>
+      <button id="recovery-cancel" type="button" class="secondary-action">Cancel and clear credentials</button>
+      <p class="account-help"><a href="%BASE_URL%plans/">Pricing</a> · <a href="%BASE_URL%register/">Create a free account</a></p>
+      <noscript><p class="account-notice">JavaScript is required to manage recovery settings.</p></noscript>
+    </main>
+    <!-- AXICHAT_FOOTER -->
+    <script type="module" src="/src/recovery.ts"></script>
+  </body>
+</html>

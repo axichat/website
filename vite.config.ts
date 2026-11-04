@@ -2,7 +2,7 @@ import { dirname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Connect, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import { downloadGridTemplate } from "./src/download-grid";
 import { defaultLandingTypeface, landingTypefaces, renderSiteHtml, siteIconLinks } from "./src/site-template";
 
@@ -10,10 +10,8 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 const repositoryName = process.env.GITHUB_REPOSITORY?.split("/")[1];
 const githubActionsBase = repositoryName ? `/${repositoryName}/` : "/";
 const base = process.env.VITE_BASE_PATH ?? (process.env.GITHUB_ACTIONS ? githubActionsBase : "/");
-const axiBackendProxyPath = "/__axi_backend";
-const axiServiceStatusProxyPath = "/__axi_service_status";
 const downloadGridPlaceholder = "<!-- AXICHAT_DOWNLOAD_GRID -->";
-const routeDirectories = ["/downloads", "/register", "/donate", "/terms", "/privacy"];
+const routeDirectories = ["/downloads", "/register", "/donate", "/terms", "/privacy", "/plans", "/recovery"];
 const basePrefix = base === "/" ? "" : base.replace(/\/$/, "");
 
 function fingerprintPublicAssets(html: string) {
@@ -76,10 +74,42 @@ function typographyPreviewPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = { ...loadEnv(mode, projectRoot, "VITE_AXI_"), ...process.env };
+  const source = readFileSync(resolve(projectRoot, "public/config.js"), "utf8");
+  const defaults = JSON.parse(source.slice(source.indexOf("=") + 1).replace(/;\s*$/, ""));
+  const config = {
+    backendBaseUrl: env.VITE_AXI_BACKEND_BASE_URL || (mode === "staging" ? "https://stage.axi.im" : defaults.backendBaseUrl),
+    accountDomain: env.VITE_AXI_ACCOUNT_DOMAIN || defaults.accountDomain,
+    environment: mode === "staging" ? "sandbox" : "production",
+    turnstileSiteKey: mode === "staging" ? "0x4AAAAAAF1oCNCYrHJoFdA9" : defaults.turnstileSiteKey,
+    pollBaseUrl: defaults.pollBaseUrl,
+  };
+  const backend = new URL(config.backendBaseUrl);
+  if (mode !== "staging" && (config.environment !== "production" || backend.hostname === "stage.axi.im" || backend.protocol !== "https:")) {
+    throw new Error("Production configuration must not use staging or a non-HTTPS backend.");
+  }
+  if (mode === "staging" && backend.hostname === "axi.im") throw new Error("The sandbox preview must not use the production account backend.");
+  const configJs = `window.AXI_CONFIG = ${JSON.stringify(config)};\n`;
+  const configurationPlugin: Plugin = {
+    name: "axichat-public-deployment-config",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.split("?")[0] !== `${basePrefix}/config.js`) return next();
+        response.setHeader("Content-Type", "application/javascript");
+        response.setHeader("Cache-Control", "no-store");
+        response.end(configJs);
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "config.js", source: configJs });
+    },
+  };
+  return {
   base,
   appType: "mpa",
   plugins: [
+    configurationPlugin,
     cleanRoutePlugin(),
     typographyPreviewPlugin(),
     {
@@ -105,23 +135,10 @@ export default defineConfig({
         donate: resolve(projectRoot, "donate/index.html"),
         privacy: resolve(projectRoot, "privacy/index.html"),
         terms: resolve(projectRoot, "terms/index.html"),
+        plans: resolve(projectRoot, "plans/index.html"),
+        recovery: resolve(projectRoot, "recovery/index.html"),
       },
     },
   },
-  server: {
-    proxy: {
-      [axiBackendProxyPath]: {
-        target: "https://axi.im",
-        changeOrigin: true,
-        secure: true,
-        rewrite: (path) => path.replace(new RegExp(`^${axiBackendProxyPath}`), ""),
-      },
-      [axiServiceStatusProxyPath]: {
-        target: "https://axi.im:8443",
-        changeOrigin: true,
-        secure: true,
-        rewrite: () => "/status",
-      },
-    },
-  },
+  };
 });

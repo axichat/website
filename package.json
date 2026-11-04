@@ -8,8 +8,11 @@
     "build": "vite build",
     "check:site": "node scripts/check-site.mjs",
     "preview": "vite preview",
-    "test": "node --import tsx --test test/maintenance.test.ts test/registration-gate.test.ts test/registration-monitor.test.ts",
-    "test:contract": "tsx --test test/status.contract.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:contract": "AXI_LIVE_CONTRACT_TESTS=1 node --import tsx --test test/status.contract.test.ts",
+    "dev:staging": "vite --mode staging --host 127.0.0.1 --port 5173 --strictPort",
+    "build:staging": "vite build --mode staging",
+    "test:browser": "node test/browser-check.mjs"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.19",

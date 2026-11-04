@@ -5,6 +5,7 @@ type AxiPublicConfig = {
   accountDomain: string;
   turnstileSiteKey: string;
   pollBaseUrl?: string;
+  environment?: "production" | "sandbox";
 };
 
 type TurnstileRenderOptions = {

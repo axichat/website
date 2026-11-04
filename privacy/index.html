@@ -25,13 +25,13 @@
       <h1>Axichat Privacy Policy</h1>
       <p class="intro">This page publishes the Axichat privacy policy as HTML text. A matching PDF is also available.</p>
       <div class="actions">
-        <a class="button" href="../axichat_privacy.pdf">Open PDF</a>
+        <a class="button" href="%BASE_URL%axichat_privacy.pdf?v=asset">Open PDF</a>
         <a class="link" href="../">Back to main site</a>
       </div>
       <article class="paper">
         <div class="meta">
           <div>Axichat Privacy Policy</div>
-          <div>Effective date: July 01, 2026</div>
+          <div>Effective date: November 05, 2026</div>
           <div>Axichat LLC ("Axichat", "we", "us")</div>
           <div>Contact: support@axichat.com</div>
         </div>
@@ -47,6 +47,8 @@
           <h2>2. Information We Collect</h2>
           <h3>2.1 Account and profile information</h3>
           <p>If you use Axichat-hosted services, we collect account information such as username, password or authentication secret in protected form, account settings, recovery methods, display name, avatar/profile picture, status message, and contact/roster information you create or manage.</p>
+          <p>A username beginning with + followed by digits is not a verified telephone number. We do not use it to verify phone ownership or provide SMS recovery.</p>
+          <p>Website billing and account-recovery operations send your current account credentials over HTTPS to our account backend for verification. We process recovery email addresses and recovery verification information needed to maintain your chosen methods. Website passwords, recovery codes, and setup secrets are held temporarily for the active operation and cleared when it finishes, is cancelled, or reaches its background timeout. They are not saved in browser storage or sent to analytics or error reporting. This temporary browser handling is separate from the recovery information retained by our service.</p>
 
           <h3>2.2 Communications and user content</h3>
           <p>We process content you send, receive, upload, or store using the Services. This may include XMPP messages, group chat messages, email messages, mailboxes, attachments, voice notes, images, videos, documents, message archives, and related metadata such as sender, recipient, timestamps, message IDs, delivery status, headers, and routing information.</p>
@@ -63,11 +65,14 @@
           <h3>2.6 Push notifications</h3>
           <p>If you enable push notifications, we process push tokens and related metadata needed to route notifications. On iOS, this includes Apple Push Notification service (APNs) tokens. On other platforms, this may include notification distributor or platform tokens. Depending on your device settings and platform behavior, notifications may display previews such as sender names, subject lines, or message snippets.</p>
 
-          <h3>2.7 Purchases and app stores</h3>
-          <p>If you buy or download Axichat through an app store or other third-party platform, that platform may process your payment and purchase information under its own terms and privacy policy. Axichat may receive limited purchase, receipt, entitlement, storefront, refund, or tax-related information from the platform if needed to provide support, verify access, prevent fraud, or maintain records. We do not receive your full payment card number from app stores.</p>
+          <h3>2.7 Subscriptions, purchases, and app stores</h3>
+          <p>Website subscriptions use RevenueCat's hosted checkout with Stripe billing and Stripe's subscription portal. Our service links a stable account-related customer identifier to purchase, subscription, and entitlement records. Axichat, RevenueCat, and Stripe process the billing contact information, payment and subscription status, renewal and expiry information, refunds, and related transaction data needed to operate billing, provide access, prevent fraud, and maintain required records. Their hosted pages may also process device, network, security, and cookie data under their own policies. We do not send your Axichat account password, third-party mail credentials, or message content to either billing provider, and we do not receive your full payment-card number. See the <a href="https://www.revenuecat.com/privacy">RevenueCat privacy policy</a> and <a href="https://stripe.com/privacy">Stripe privacy policy</a>.</p>
+          <p>App-store download purchases are separate. The platform processes payment under its own terms and privacy policy. We may receive limited purchase, receipt, entitlement, refund, or tax-related information needed to provide access, support, fraud prevention, or required records. We do not receive your full payment card number from app stores.</p>
 
           <h3>2.8 Support and website data</h3>
-          <p>If you contact support, we process the content of your request and information you choose to provide. If you visit our website, we and our hosting providers may process standard web server logs such as IP address, browser type, pages requested, and timestamps. We may use strictly necessary cookies or similar technologies to operate the site, support security, or remember basic preferences. We do not use third-party advertising cookies or cross-site behavioral advertising trackers on the Axichat website.</p>
+          <p>If you contact support, we process the information you provide. Our website and hosting providers may process standard request information such as IP address, browser information, requested pages, and timestamps.</p>
+          <p>We use Cloudflare Turnstile for signup verification. It receives the technical information needed for that security check. The password-breach check sends a short prefix of a password hash to Pwned Passwords; it does not send your complete password or complete hash. Better Stack serves the embedded status badge and public maintenance information, so pages containing the badge can make requests to Better Stack. Release information and downloads may involve GitHub; the displayed star count is retrieved through our backend.</p>
+          <p>If you answer the optional discovery question during signup, your selected source is sent after successful signup to our aggregate poll service without your username, email, password, or signup identifier. Standard network information may still be processed when making that request. We use local browser storage for preferences and cached public information, such as theme and release data. We do not create a persistent website login or authentication cookie, and do not save account passwords or recovery secrets in browser storage or URLs. Hosted checkout and other third-party pages have their own privacy and cookie practices. We do not use advertising cookies or cross-site behavioral advertising trackers on the Axichat website.</p>
 
           <h2>3. How We Use Information</h2>
           <p>We use information to:</p>
@@ -103,7 +108,7 @@
 
           <h2>6. Your Choices and Permissions</h2>
           <ul>
-            <li>You can update certain account settings within the Axichat client where supported by your server.</li>
+            <li>You can add, replace, or remove supported recovery email and TOTP recovery methods on our website using your current account password. An existing method remains active until its replacement is confirmed. Other account settings can be managed in the client where supported.</li>
             <li>You can deny or revoke device permissions, such as contacts or notifications, in your device settings. Some optional features may not work without the related permission.</li>
             <li>You can disable push notifications in your device settings and, where supported, inside the app.</li>
             <li>You can request access to, correction of, deletion of, or export of certain information we hold about you by contacting support@axichat.com. We may ask you to verify your identity before fulfilling requests.</li>
@@ -120,6 +125,7 @@
             <li>Purchase and transaction records may be retained as needed for accounting, tax, fraud-prevention, platform compliance, support, and legal purposes.</li>
           </ul>
           <p>Deleting your account or deleting messages from your device does not necessarily delete copies already delivered to other users, third-party servers, mail systems, backups, or devices outside Axichat's control. Deleted data may persist in backups until those backups are cycled out.</p>
+          <p>Deleting your Axichat account does not cancel a Stripe subscription. Cancel separately through the subscription portal, using a billing email you can still access. Necessary billing and transaction records may remain with Axichat and its billing providers after account deletion for accounting, tax, fraud-prevention, dispute-resolution, and other legal purposes.</p>
 
           <h2>8. Security and Encryption</h2>
           <p>We use administrative, technical, and physical safeguards designed to protect information. Security measures may include access controls, logging, rate limits, transport encryption, and encryption at rest where supported and configured.</p>
@@ -138,9 +144,10 @@
 
           <h2>12. Third-Party Services</h2>
           <p>If you connect Axichat to third-party services, those services may process your information under their own terms and privacy policies. For example, third-party email providers, XMPP servers, app stores, operating systems, push notification services, and websites may independently collect or process information. Axichat is not responsible for the privacy practices of third parties that are not acting on our behalf.</p>
+          <p>Direct connections between your client and a linked third-party mailbox are separate from Axichat-hosted account and billing services. Content you choose to forward, share, or store through Axichat-hosted features is processed as described in this Policy.</p>
 
           <h2>13. Changes to This Policy</h2>
-          <p>We may update this Privacy Policy from time to time. We will post the updated version at axichat.com and update the effective date. If changes are material, we may provide additional notice through the Services or by email.</p>
+          <p>We may update this Policy. We will publish the updated version at <a href="https://axi.chat/privacy/">axi.chat/privacy/</a> and update its effective date. We will provide additional notice and obtain consent where applicable law requires.</p>
 
           <h2>14. Contact Us</h2>
           <p>If you have questions, requests, or complaints about this Privacy Policy or our privacy practices, contact:</p>

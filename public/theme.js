@@ -47,6 +47,15 @@
     }
   }
 
+  function updateStatusBadges(theme) {
+    var badges = supportsSelectors ? document.querySelectorAll("iframe[data-status-badge]") : [];
+    for (var index = 0; index < badges.length; index += 1) {
+      var badge = badges[index];
+      var url = badge.getAttribute("data-status-badge") + "?theme=" + theme;
+      if (badge.getAttribute("src") !== url) badge.setAttribute("src", url);
+    }
+  }
+
   function applyTheme(theme, revealControls) {
     root.setAttribute("data-theme", theme);
     root.style.colorScheme = theme;
@@ -60,6 +69,7 @@
       themeColor.setAttribute("media", themeColor.getAttribute("data-theme-color") === theme ? "all" : "not all");
     }
     updateControls(theme, revealControls);
+    updateStatusBadges(theme);
   }
 
   function toggleTheme() {
@@ -72,6 +82,7 @@
     var controls = supportsSelectors ? document.querySelectorAll("[data-theme-toggle]") : [];
     var index;
     updateControls(root.getAttribute("data-theme"), true);
+    updateStatusBadges(root.getAttribute("data-theme"));
     for (index = 0; index < controls.length; index += 1) {
       if (typeof controls[index].addEventListener === "function") {
         controls[index].addEventListener("click", toggleTheme);

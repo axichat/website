@@ -53,6 +53,7 @@
                 class="mb-5 border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900"
               >
                 Server is down for scheduled maintenance.
+                <span id="maintenance-detail" class="block" role="timer" aria-live="off"></span>
                 <a href="https://status.axi.chat" target="_blank" rel="noreferrer" class="font-semibold underline underline-offset-4">
                   View current status
                 </a>
@@ -78,7 +79,7 @@
                   autocomplete="username"
                   minlength="4"
                   maxlength="20"
-                  pattern="[a-z][a-z0-9_\-]*(?:\.[a-z0-9_\-]+)*"
+                  pattern="(?:[a-z][a-z0-9_\-]*(?:\.[a-z0-9_\-]+)*|\+[0-9]+)"
                   required
                   disabled
                   class="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-black outline-none disabled:bg-black/[0.03]"
@@ -87,7 +88,7 @@
                   <span class="username-shimmer" id="signup-domain">@axi.im</span>
                 </span>
               </div>
-              <p id="signup-localpart-hint" class="mt-2 text-xs text-black/55">Case insensitive</p>
+              <p id="signup-localpart-hint" class="mt-2 text-xs text-black/55">Case insensitive. Use 4–20 characters: an ordinary name starting with a letter, or + followed only by digits. Plus names are unverified usernames; no SMS is involved.</p>
               <p id="signup-localpart-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
 
               <label class="mt-5 block text-sm font-semibold text-black" for="signup-password">Password</label>
@@ -351,11 +352,23 @@
           </div>
 
           <div id="alt-view" hidden></div>
+          <template id="signup-complete-template">
+            <p class="text-center">Your free account is ready. Payment and recovery setup are optional.</p>
+            <div class="account-actions account-actions--centered">
+              <button type="button" class="primary-action" data-continue-free>Continue free</button>
+              <a class="secondary-action" href="%BASE_URL%recovery/">Account recovery</a>
+              <a class="secondary-action" href="%BASE_URL%plans/">External sending</a>
+            </div>
+            <p class="account-help text-center">Account recovery and external sending will ask for your credentials again. You can return to either page at any time.</p>
+            <div data-completion-downloads hidden>
+              <p class="mt-5 text-center">Download the app</p>
+              <!-- AXICHAT_DOWNLOAD_GRID -->
+            </div>
+          </template>
         </div>
       </div>
     </main>
     <!-- AXICHAT_FOOTER -->
-    <script src="%BASE_URL%config.js"></script>
     <script>
       window.addEventListener("load", function () {
         if (!document.documentElement.hasAttribute("data-registration-ready")) {

@@ -25,13 +25,13 @@
       <h1>Axichat Terms</h1>
       <p class="intro">This page publishes the Axichat terms as HTML text. A matching PDF is also available.</p>
       <div class="actions">
-        <a class="button" href="../axichat_terms.pdf">Open PDF</a>
+        <a class="button" href="%BASE_URL%axichat_terms.pdf?v=asset">Open PDF</a>
         <a class="link" href="../">Back to main site</a>
       </div>
       <article class="paper">
         <div class="meta">
           <div>Axichat Terms of Service</div>
-          <div>Effective date: July 01, 2026</div>
+          <div>Effective date: November 05, 2026</div>
           <div>Axichat LLC ("Axichat", "we", "us")</div>
           <div>Contact: support@axichat.com</div>
         </div>
@@ -45,8 +45,9 @@
           <h2>3. Accounts and Security</h2>
           <ul>
             <li>You are responsible for maintaining the confidentiality of your login credentials and for all activity under your account.</li>
-            <li>You agree to provide accurate information when creating an account and to keep it up to date.</li>
-            <li>You can change your password and manage available account settings using the controls we provide.</li>
+            <li>Usernames beginning with + followed by digits are literal, unverified usernames. They do not establish ownership of a telephone number or provide phone or SMS services.</li>
+            <li>You may add, replace, or remove supported account-recovery methods on our website using your current account password. Recovery setup is optional. TOTP recovery is an account-recovery method, not login two-factor authentication. Keep access to your chosen recovery methods; we cannot guarantee recovery if you lose the credentials and methods needed to verify your account.</li>
+            <li>You can manage other available account settings using the controls we provide.</li>
             <li>If you believe your account has been compromised, notify us at support@axichat.com. We may require reasonable security steps, such as rotating passwords, and may suspend access if we believe your account is compromised.</li>
           </ul>
 
@@ -59,16 +60,31 @@
             <li>Attachment upload and retrieval to support message and email delivery.</li>
             <li>Push notifications and account recovery features where supported.</li>
           </ul>
-          <p>We may add, remove, limit, or change features over time. We may offer beta or experimental features that may be unstable. We may impose reasonable usage, storage, message size, sending, or rate limits to protect the Services and other users.</p>
+          <p>We may add, remove, limit, or change features over time. Changes affecting paid subscriptions are also subject to Section 6. We may offer beta or experimental features that may be unstable. We may impose reasonable usage, storage, message size, sending, or rate limits to protect the Services and other users.</p>
 
           <h2>5. Reliability, Backups, and Critical Use</h2>
           <p>Axichat is a general-purpose chat, email, calendar, and reminder service. We work to keep the Services reliable, but delivery, timing, storage, retrieval, spam filtering, notifications, reminders, calendar events, attachments, account recovery, and third-party routing are not guaranteed. Messages, emails, reminders, and notifications may be delayed, dropped, misrouted, filtered, duplicated, corrupted, deleted, or not delivered.</p>
           <p>Do not rely on the Services as your only system for emergencies, legal deadlines, financial deadlines, medical needs, safety-critical notices, or other critical communications. You are responsible for keeping your own backups of important information and independently confirming important messages, appointments, deadlines, and reminders.</p>
 
-          <h2>6. Fees, App Stores, and Purchases</h2>
-          <p>Some Axichat builds or services may be free, and some may require payment. Pricing, included features, and platform availability may differ by operating system, app store, package repository, website, hosted plan, or promotion.</p>
-          <p>If you buy or download Axichat through an app store or other third-party platform, that platform may handle payment processing, taxes, refunds, family sharing, device eligibility, and app licensing under its own terms. For example, Apple handles purchases, taxes, and refund requests for paid downloads made through the Apple App Store. Deleting your Axichat account does not automatically refund a platform purchase or cancel a platform-managed subscription, if any.</p>
-          <p>Unless a separate written agreement says otherwise, purchasing or downloading an official client build does not create a service-level agreement, guarantee uninterrupted hosted service, or give you a right to use Axichat-hosted services in violation of these Terms.</p>
+          <h2>6. Fees, Subscriptions, and Purchases</h2>
+          <h3>Subscriptions and compatible clients</h3>
+          <p>Creating an axi.im account is free and does not require a subscription. Your axi.im account can send email to any recipient. Receiving email, including from linked third-party accounts, remains free. The external-sending subscription enables hosted axi.im users to send from compatible third-party email accounts in supported Axichat clients. Self-hosted users do not need this subscription.</p>
+          <p>Subscription functionality requires a compatible Axichat client starting with v0.9.0. Earlier releases do not use the subscription. A compatible release may not yet be available on your platform because distribution and app-store review schedules differ. Only purchase after you have installed a compatible client. Purchasing does not add functionality to an older or unsupported release. Choosing not to install an available compatible client does not, by itself, create an additional contractual refund entitlement. Your mandatory consumer rights remain unaffected.</p>
+          <p>Third-party email providers control their own availability, account eligibility, authentication requirements, and access policies. Paying Axichat does not guarantee that a particular provider or account will work with the client. This does not exclude remedies required by law for Axichat's own obligations.</p>
+
+          <h3>Billing and cancellation</h3>
+          <p>Current Monthly and Annual prices and billing periods are displayed before purchase. Annual pricing is charged for the annual term, not in monthly instalments. Hosted checkout shows the currency, applicable taxes, discounts, and final amount before you confirm payment. Subscriptions renew automatically for the selected billing period until cancelled. By confirming your purchase, you authorize the recurring charges disclosed at checkout. Paid access depends on confirmation of payment and entitlement by our service.</p>
+          <p>You may cancel renewal at any time through the Stripe subscription portal linked from our <a href="%BASE_URL%plans/">Pricing page</a>. Ordinary cancellation of renewal leaves your paid access active until the end of the paid period. Cancelling renewal does not automatically refund the unused part of that period, except where required by law. When paid access expires, the paid external-sending feature ends; your free account is not suspended solely because your subscription expired. Manage an existing subscription through the portal, including payment problems or supported plan changes, rather than purchasing a second subscription.</p>
+          <p>Deleting your Axichat account does not cancel its Stripe subscription. Cancel billing separately, using a billing email you can still access. Account deletion remains available independently of payment-provider availability. If you cannot access the portal or need billing assistance, contact support@axichat.com.</p>
+
+          <h3>Changes and discontinuation</h3>
+          <p>We may change prices for future renewals, with the notice, cancellation rights, and consent required by applicable law. A price change does not retroactively change the price of an already-paid term.</p>
+          <p>We may change supported functionality, decline renewal, or discontinue an offering for legitimate business, operational, security, or legal reasons. We do not promise that every future client version will use the subscription or include the same subscription-dependent features. We will provide reasonable advance notice of material changes or discontinuation, except where urgent security, serious abuse, or legal grounds require immediate action.</p>
+          <p>If we end the paid offering because our supported software no longer uses the subscription, we will stop new sales and cancel affected subscriptions so they do not renew. On discontinuation, we will honor the remaining paid term or refund the unused prepaid portion, together with any other remedies required by law. We will explain how remaining paid access and refunds will be handled.</p>
+
+          <h3>Refunds and other purchases</h3>
+          <p>We review refund requests and billing errors through support@axichat.com. We do not offer a general satisfaction refund guarantee. This does not limit statutory cancellation or withdrawal rights, refunds, price reductions, or other remedies required by applicable law. Cancelling future renewal is separate from requesting a refund or exercising a statutory withdrawal right; contact support to exercise those rights.</p>
+          <p>Website subscriptions use RevenueCat and Stripe for checkout, billing, and subscription verification. We do not send your Axichat account password to either provider. App-store download purchases are separate from the website subscription. The platform may handle its own pricing, payment processing, taxes, refunds, device eligibility, and licensing under its terms. Unless a separate written agreement says otherwise, purchasing or downloading an official client build does not create a service-level agreement, guarantee uninterrupted hosted service, or authorize violations of these Terms.</p>
 
           <h2>7. User Content and Communications</h2>
           <p>"Content" means information you upload, submit, store, send, or receive through the Services, including messages, emails, attachments, calendar entries, reminders, avatars, and profile information. You retain ownership of your Content. To provide the Services, you grant Axichat a limited, worldwide, non-exclusive, royalty-free license to host, store, reproduce, transmit, display, and process your Content solely to operate, maintain, secure, support, and improve the Services and to deliver your Content to your intended recipients.</p>
@@ -105,8 +121,8 @@
 
           <h2>12. Account Deletion, Suspension, and Termination</h2>
           <p>You may stop using the Services at any time. You may delete your Axichat-hosted account using in-app controls. If you cannot access the app, contact support@axichat.com for help with deletion. We may require reasonable verification before deleting an account. Account deletion removes or anonymizes account data within a reasonable period, subject to legal, security, fraud-prevention, backup, and operational requirements described in our Privacy Policy.</p>
-          <p>Deleting your account does not necessarily delete copies of messages, emails, or files already delivered to recipients, third-party servers, mail systems, backups, or devices outside Axichat's control. If an app store or platform handled your purchase, use that platform's tools for purchase history, refunds, subscription management, or billing questions.</p>
-          <p>We may suspend or terminate your access to the Services, with or without notice, if we reasonably believe you violated these Terms or applicable law, your account poses a security or abuse risk, we must do so to comply with legal requirements, or we discontinue the Services.</p>
+          <p>Deleting your account does not necessarily delete copies of messages, emails, or files already delivered to recipients, third-party servers, mail systems, backups, or devices outside Axichat's control. Deletion does not cancel Stripe billing; cancel separately as described in Section 6. If an app store or platform handled a download purchase, use its tools for purchase history, refunds, and billing questions.</p>
+          <p>We may suspend or terminate access where we reasonably believe there is a material breach of these Terms, a serious abuse or security risk, a legal requirement, or discontinuation of the relevant Services. We will give reasonable notice unless urgent security, serious abuse, or legal grounds require immediate action. Treatment of paid subscriptions, prepaid access, and required refunds follows Section 6 and applicable law.</p>
 
           <h2>13. Intellectual Property and Open Source</h2>
           <p>Axichat and its licensors retain all rights, title, and interest in the Services, including our trademarks, logos, and service marks. Except as expressly allowed, you may not use Axichat branding without our permission. Nothing in these Terms restricts your rights under applicable open source licenses for any Axichat client software code we distribute.</p>
@@ -141,7 +157,7 @@
           </ul>
 
           <h2>21. Changes to These Terms</h2>
-          <p>We may update these Terms from time to time. We will post the updated Terms at axichat.com and update the effective date. If changes are material, we may provide additional notice through the Services or by email. Your continued use of the Services after changes become effective means you accept the updated Terms.</p>
+          <p>We may update these Terms. We will publish the updated version at <a href="https://axi.chat/terms/">axi.chat/terms/</a> and update its effective date. We will provide notice of material changes and obtain consent where applicable law requires. Continued use after changes become effective constitutes acceptance only to the extent permitted by law. Changes do not remove mandatory consumer rights.</p>
 
           <h2>22. Contact</h2>
           <p>Questions about these Terms? Contact:</p>

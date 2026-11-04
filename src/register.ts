@@ -1,17 +1,15 @@
-import { renderDownloadGridHtml } from "./download-grid";
 import { setUpDownloadGrid } from "./downloads";
 import { fetchMaintenanceWindows } from "./maintenance";
-import { createQrSvg } from "./qr";
 import {
   completeRegistrationPreflight,
   registrationGate,
-  type ServiceAvailability,
 } from "./registration-gate";
 import {
   RegistrationStatusMonitor,
   type RegistrationStatusSnapshot,
 } from "./registration-monitor";
-import { fetchServiceStatus } from "./service-status";
+import { signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./account-api";
+import { OperationScope } from "./account-ui";
 
 type PublicAxiConfig = {
   backendBaseUrl: string;
@@ -36,21 +34,7 @@ type ApiFailure = {
 
 type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 
-type SignupSuccess = {
-  email: string;
-  username: string;
-  ok?: boolean;
-  recovery_setup_token: string;
-  recovery_setup_expires_in_seconds: number;
-};
-
-type SignupSession = {
-  email: string;
-  username: string;
-  password: string;
-  recoverySetupToken: string;
-  recoverySetupExpiresAt: number;
-};
+type SignupSuccess = { email: string; username: string };
 
 type SignupAttempt = {
   key: string;
@@ -58,29 +42,6 @@ type SignupAttempt = {
   password: string;
   captchaVerified: boolean;
   turnstileToken: string;
-};
-
-type RecoveryCapabilities = {
-  email?: boolean;
-  totp?: boolean;
-};
-
-type RecoveryEmailStart = {
-  ok?: boolean;
-  challenge_id: string;
-  email_masked?: string;
-};
-
-type RecoveryEmailConfirm = {
-  ok?: boolean;
-  email_masked?: string;
-};
-
-type TotpStart = {
-  ok?: boolean;
-  challenge_id: string;
-  secret: string;
-  otpauth_uri: string;
 };
 
 const discoveryPollOptions = [
@@ -105,10 +66,8 @@ type DiscoveryPollStandings = {
 type SignupFieldName = "localpart" | "password" | "passwordConfirmation" | "turnstile";
 type SignupFieldErrors = Partial<Record<SignupFieldName, string>>;
 
-const localpartPattern = /^(?=.{4,20}$)[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*$/;
-const localpartErrorMessage =
-  "Use 4-20 lowercase letters, numbers, underscores, hyphens, or periods. Start with a letter, and place periods only between other characters.";
-const otpCodeLength = 6;
+const localpartPattern = signupUsernamePattern;
+const localpartErrorMessage = signupUsernameMessage;
 const passwordMaxLength = 64;
 const weakEntropyBits = 50;
 const strongerEntropyBits = 80;
@@ -119,7 +78,6 @@ const signupTemporaryErrors = new Set([
   "xmpp_service_unavailable",
 ]);
 const captchaErrors = new Set(["captcha_required", "captcha_invalid", "captcha_failed", "captcha_unavailable"]);
-const axiBackendDevProxyPath = "/__axi_backend";
 const spinnerHtml =
   '<span aria-hidden="true" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"></span>';
 
@@ -274,9 +232,6 @@ function createIdempotencyKey() {
 }
 
 function apiBaseUrl(config: PublicAxiConfig) {
-  if (import.meta.env.DEV && config.backendBaseUrl === "https://axi.im") {
-    return axiBackendDevProxyPath;
-  }
   return config.backendBaseUrl;
 }
 
@@ -301,7 +256,6 @@ async function apiRequest<T>(
     baseUrl?: string;
     body?: unknown;
     idempotencyKey?: string;
-    recoverySetupToken?: string;
     timeoutMs?: number;
   }
 ): Promise<ApiResult<T>> {
@@ -316,14 +270,13 @@ async function apiRequest<T>(
   if (options.idempotencyKey) {
     headers.set("Idempotency-Key", options.idempotencyKey);
   }
-  if (options.recoverySetupToken) {
-    headers.set("X-Recovery-Setup-Token", options.recoverySetupToken);
-  }
 
   try {
     const request = fetch(`${options.baseUrl ?? apiBaseUrl(config)}${path}`, {
       method: options.method,
       credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: controller?.signal,
@@ -475,193 +428,6 @@ function signupServerFieldErrors(code: string, turnstileEnabled: boolean): Signu
   }
 }
 
-function validateRecoveryEmail(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return "Enter a recovery email.";
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-    return "Enter a valid email address.";
-  }
-  return "";
-}
-
-function validateOtpCode(value: string): string {
-  if (value.trim().length < otpCodeLength) {
-    return "Enter the 6-digit code.";
-  }
-  return "";
-}
-
-function recoveryErrorMessage(code: string) {
-  switch (code) {
-    case "recovery_setup_unauthorized":
-      return "The recovery setup window expired or is no longer valid. Use the app for account recovery settings.";
-    case "auth_failed":
-      return "The password was not accepted. Try again while this setup window is open.";
-    case "invalid_recovery_email":
-      return "Enter a valid recovery email address.";
-    case "recovery_email_unavailable":
-      return "The recovery email could not be sent. Try again.";
-    case "invalid_code":
-      return "That code was not accepted.";
-    case "challenge_expired":
-      return "That challenge expired. Start this recovery method again.";
-    case "challenge_failed":
-      return "Too many wrong attempts. Start this recovery method again.";
-    case "rate_limited":
-      return "Too many attempts. Wait before trying again.";
-    case "recovery_not_configured":
-      return "This recovery method is not available right now.";
-    case "recovery_service_unavailable":
-    case "mail_service_unavailable":
-      return "Recovery setup is temporarily unavailable. Try again.";
-    case "request_timeout":
-      return "The request timed out. Try again.";
-    case "network_error":
-      return "Could not reach the registration service. Check your connection and try again.";
-    default:
-      return "Recovery setup failed. Try again.";
-  }
-}
-
-function formatCountdown(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
-}
-
-const primaryButtonClass =
-  "primary-action axi-button-bounce inline-flex items-center gap-2 px-4 py-2 text-sm";
-const secondaryButtonClass =
-  "secondary-action axi-button-bounce inline-flex px-4 py-2 text-sm";
-
-type OtpInput = {
-  root: HTMLDivElement;
-  getValue: () => string;
-  reset: () => void;
-  setDisabled: (disabled: boolean) => void;
-  setInvalid: (invalid: boolean, describedBy?: string) => void;
-  onInput: (callback: () => void) => void;
-};
-
-function createOtpInput(id: string, label: string): OtpInput {
-  const root = document.createElement("div");
-  root.className = "mt-2 grid grid-cols-6 gap-2";
-  root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
-  let value = "";
-  let inputCallback: () => void = () => undefined;
-  const inputs: HTMLInputElement[] = [];
-
-  const digits = () => Array.from({ length: otpCodeLength }, (_, index) => value[index] ?? "");
-
-  const paint = () => {
-    const current = digits();
-    inputs.forEach((input, index) => {
-      input.value = current[index] ?? "";
-    });
-  };
-
-  const focusDigit = (index: number) => {
-    window.requestAnimationFrame(() => {
-      inputs[Math.max(0, Math.min(otpCodeLength - 1, index))]?.focus();
-    });
-  };
-
-  const setValue = (next: string) => {
-    value = next.replace(/\D/g, "").slice(0, otpCodeLength);
-    paint();
-    inputCallback();
-  };
-
-  const replaceDigits = (startIndex: number, rawValue: string) => {
-    const incoming = rawValue.replace(/\D/g, "");
-    if (!incoming) {
-      return;
-    }
-    const next = digits();
-    incoming
-      .slice(0, otpCodeLength - startIndex)
-      .split("")
-      .forEach((digit, offset) => {
-        next[startIndex + offset] = digit;
-      });
-    setValue(next.join(""));
-    focusDigit(Math.min(startIndex + incoming.length, otpCodeLength - 1));
-  };
-
-  const clearDigit = (index: number) => {
-    const next = digits();
-    next[index] = "";
-    setValue(next.join(""));
-  };
-
-  for (let index = 0; index < otpCodeLength; index += 1) {
-    const input = document.createElement("input");
-    if (index === 0) {
-      input.id = id;
-    }
-    input.type = "text";
-    input.inputMode = "numeric";
-    input.pattern = "[0-9]*";
-    input.autocomplete = index === 0 ? "one-time-code" : "off";
-    input.setAttribute("aria-label", `${label} digit ${index + 1}`);
-    input.className =
-      "field-control field-control-sm h-10 min-w-0 text-center font-mono text-lg font-semibold";
-    input.addEventListener("input", () => {
-      const incoming = input.value;
-      if (incoming === "") {
-        clearDigit(index);
-        return;
-      }
-      replaceDigits(index, incoming);
-    });
-    input.addEventListener("focus", () => input.select());
-    input.addEventListener("paste", (event) => {
-      event.preventDefault();
-      replaceDigits(index, event.clipboardData?.getData("text") ?? "");
-    });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Backspace" && !digits()[index] && index > 0) {
-        event.preventDefault();
-        clearDigit(index - 1);
-        focusDigit(index - 1);
-      } else if (event.key === "ArrowLeft" && index > 0) {
-        event.preventDefault();
-        focusDigit(index - 1);
-      } else if (event.key === "ArrowRight" && index < otpCodeLength - 1) {
-        event.preventDefault();
-        focusDigit(index + 1);
-      } else if (event.key === "Delete") {
-        clearDigit(index);
-      }
-    });
-    inputs.push(input);
-    root.appendChild(input);
-  }
-
-  return {
-    root,
-    getValue: () => value,
-    reset: () => setValue(""),
-    setDisabled: (disabled: boolean) => inputs.forEach((input) => (input.disabled = disabled)),
-    setInvalid: (invalid: boolean, describedBy?: string) =>
-      inputs.forEach((input, index) => {
-        input.setAttribute("aria-invalid", String(invalid));
-        input.classList.toggle("field-control-invalid", invalid);
-        if (index === 0 && describedBy && invalid) {
-          input.setAttribute("aria-describedby", describedBy);
-        } else {
-          input.removeAttribute("aria-describedby");
-        }
-      }),
-    onInput: (callback: () => void) => {
-      inputCallback = callback;
-    },
-  };
-}
-
 const { config, error: configError } = readConfig();
 const registrationDisabled = Boolean(configError);
 const turnstileEnabled = config.turnstileSiteKey !== "";
@@ -732,23 +498,39 @@ let turnstileLoadError = "";
 let pwnedCheck: { password: string; pwned: boolean } | null = null;
 let riskError = "";
 let weakSubmittedPassword = "";
-let session: SignupSession | null = null;
-let completedMethods: string[] = [];
-let countdownInterval = 0;
-let serviceAvailability: ServiceAvailability = "checking";
-let maintenanceReady = false;
+let signupGeneration = 0;
 let maintenanceActive = false;
+let activeMaintenanceWindows: RegistrationStatusSnapshot["windows"] = [];
+let maintenanceCountdown = 0;
 
 function receiveRegistrationStatus(snapshot: RegistrationStatusSnapshot) {
-  serviceAvailability = snapshot.serviceAvailability;
-  maintenanceReady = snapshot.maintenanceReady;
+  if (snapshot.maintenanceActive && !maintenanceActive) {
+    clearSensitiveSession();
+    if (turnstileWidgetId && window.turnstile) window.turnstile.remove(turnstileWidgetId);
+    turnstileWidgetId = null;
+    turnstileWrap.hidden = true;
+  }
+  if (!snapshot.maintenanceActive && maintenanceActive) { maintenanceActive = false; setUpTurnstile(); }
   maintenanceActive = snapshot.maintenanceActive;
+  activeMaintenanceWindows = snapshot.windows;
+  if (maintenanceCountdown) window.clearInterval(maintenanceCountdown);
+  const paintWindow = () => {
+    const now = Date.now();
+    const active = activeMaintenanceWindows.filter(w => w.startsAt <= now && now < w.endsAt);
+    const detail = document.getElementById("maintenance-detail");
+    if (!detail || !active.length) { if (detail) detail.textContent = ""; return; }
+    const start = Math.min(...active.map(w => w.startsAt));
+    const end = Math.max(...active.map(w => w.endsAt));
+    const format = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+    const remaining = Math.max(0, Math.ceil((end - now) / 1000));
+    detail.textContent = `${format.format(start)} – ${format.format(end)}. Expected return in ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}.`;
+  };
+  paintWindow();
+  if (maintenanceActive) maintenanceCountdown = window.setInterval(paintWindow, 1000);
   syncRegistrationAvailability();
 }
 
 const registrationStatusMonitor = new RegistrationStatusMonitor({
-  readServiceAvailability: async (signal) =>
-    (await fetchServiceStatus({ signal })).registrationAvailable,
   readMaintenanceWindows: (signal) => fetchMaintenanceWindows({ signal }),
   onChange: receiveRegistrationStatus,
 });
@@ -846,16 +628,14 @@ function paintSignupError(message: string) {
 function currentRegistrationGate() {
   return registrationGate({
     configError: registrationDisabled,
-    maintenanceReady,
     maintenanceActive,
-    serviceAvailability,
   });
 }
 
 function paintRegistrationAvailability() {
   const notice = currentRegistrationGate().notice;
   maintenanceNotice.hidden = notice !== "maintenance";
-  registrationUnavailableNotice.hidden = notice !== "unavailable";
+  registrationUnavailableNotice.hidden = true;
 }
 
 function renderDiscoveryStandings(standings: DiscoveryPollStandings | null, unavailable = false) {
@@ -990,7 +770,7 @@ function resetTurnstile() {
 }
 
 function renderTurnstile() {
-  if (!window.turnstile || turnstileWidgetId) {
+  if (!window.turnstile || turnstileWidgetId || maintenanceActive) {
     return;
   }
   turnstileWidgetId = window.turnstile.render(turnstileContainer, {
@@ -1015,6 +795,7 @@ function renderTurnstile() {
 }
 
 function setUpTurnstile() {
+  if (maintenanceActive) return;
   if (!turnstileEnabled || registrationDisabled) {
     return;
   }
@@ -1042,24 +823,15 @@ function setUpTurnstile() {
 }
 
 function clearSensitiveSession() {
-  session = null;
+  signupGeneration++;
   passwordInput.value = "";
   confirmInput.value = "";
   attempt = null;
   turnstileToken = "";
-  completedMethods = [];
   pwnedCheck = null;
   riskCheckbox.checked = false;
   riskError = "";
   weakSubmittedPassword = "";
-  if (countdownInterval) {
-    window.clearInterval(countdownInterval);
-    countdownInterval = 0;
-  }
-}
-
-function secondsRemaining() {
-  return session ? Math.max(0, Math.ceil((session.recoverySetupExpiresAt - Date.now()) / 1000)) : 0;
 }
 
 function showHeading(title: string, descriptionHtml: string, centered = false, compact = false) {
@@ -1083,535 +855,17 @@ function showAltView(html: string, wide: boolean) {
   shell.classList.toggle("max-w-md", !wide);
 }
 
-function downloadSectionHtml(spacingClass: "mt-5" | "mt-16" = "mt-5") {
-  return `
-    <div class="${spacingClass} text-center">
-      <p class="mx-auto max-w-xl text-sm leading-relaxed text-black/60">Download the app</p>
-      ${renderDownloadGridHtml(import.meta.env.BASE_URL)}
-    </div>
-  `;
-}
-
-function showDownloadGrid(content = "") {
-  showAltView(`${content}${downloadSectionHtml(content ? "mt-16" : "mt-5")}`, true);
-  setUpDownloadGrid(altView);
-}
-
-function showExpired() {
+function showCompleted(account: SignupSuccess) {
   clearSensitiveSession();
-  showHeading("Recovery setup expired", "Website recovery setup is only available immediately after signup.");
-  showDownloadGrid();
-}
-
-function showCompleted(account: { email: string; recoveryMethods: string[] }) {
   showHeading("Account ready", `${escapeHtml(account.email)} is ready. Use the Axichat app to sign in.`, true, true);
-  const recoveryLine =
-    account.recoveryMethods.length > 0
-      ? `<p class="text-center text-sm text-black/70">Recovery enabled: ${escapeHtml(account.recoveryMethods.join(", "))}.</p>`
-      : `<p class="text-center text-sm text-amber-800">No recovery method was added on the website.</p>`;
-  showDownloadGrid(recoveryLine);
-}
-
-function setButtonBusy(button: HTMLButtonElement, busyNow: boolean, busyText: string, idleText: string) {
-  button.innerHTML = busyNow ? `${spinnerHtml}${busyText}` : idleText;
-}
-
-function panelErrorParagraph() {
-  const paragraph = document.createElement("p");
-  paragraph.className = "mt-2 text-sm text-rose-700";
-  paragraph.dataset.panelError = "true";
-  paragraph.hidden = true;
-  return paragraph;
-}
-
-function setParagraph(paragraph: HTMLParagraphElement, message: string) {
-  paragraph.textContent = message;
-  paragraph.hidden = !message;
-}
-
-type PanelContext = {
-  sessionData: SignupSession;
-  isDisabled: () => boolean;
-  onCompleted: (label: string) => void;
-  onUnauthorized: () => void;
-};
-
-function renderRecoveryEmailPanel(container: HTMLElement, context: PanelContext) {
-  const article = document.createElement("article");
-  article.className = "passive-card p-5";
-  container.appendChild(article);
-  let completed = false;
-
-  const render = (challengeId: string, emailMasked: string) => {
-    article.innerHTML = `
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h2 class="font-display text-xl font-semibold text-black">Recovery email</h2>
-          <p class="mt-1 text-sm leading-relaxed text-black/65">Use an outside email address for recovery codes.</p>
-        </div>
-        ${completed ? '<span class="status-badge bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">Done</span>' : ""}
-      </div>
-    `;
-    const panelError = panelErrorParagraph();
-
-    if (completed) {
-      article.appendChild(panelError);
-      return;
-    }
-
-    if (!challengeId) {
-      const startForm = document.createElement("form");
-      startForm.className = "mt-5";
-      startForm.noValidate = true;
-      startForm.innerHTML = `
-        <label class="block text-sm font-semibold text-black" for="recovery-email">Recovery email</label>
-        <input id="recovery-email" type="email" required
-          class="field-control mt-2 w-full px-3 py-2.5 text-sm" />
-        <p id="recovery-email-error" hidden class="mt-2 text-sm text-rose-700"></p>
-        <button type="submit" class="mt-4 ${primaryButtonClass}">Send code</button>
-      `;
-      article.appendChild(startForm);
-      article.appendChild(panelError);
-
-      const emailInput = startForm.querySelector<HTMLInputElement>("#recovery-email")!;
-      const emailError = startForm.querySelector<HTMLParagraphElement>("#recovery-email-error")!;
-      const sendButton = startForm.querySelector<HTMLButtonElement>("button[type=submit]")!;
-      let touched = false;
-      let panelBusy = false;
-
-      const paintEmailError = (serverMessage?: string) => {
-        const message = serverMessage ?? (touched ? validateRecoveryEmail(emailInput.value) : "");
-        paintFieldError(emailInput, emailError, message);
-      };
-      emailInput.addEventListener("input", () => {
-        setParagraph(panelError, "");
-        paintEmailError();
-      });
-      emailInput.addEventListener("blur", () => {
-        touched = true;
-        paintEmailError();
-      });
-
-      startForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (context.isDisabled() || panelBusy || completed) {
-          return;
-        }
-        touched = true;
-        if (validateRecoveryEmail(emailInput.value)) {
-          paintEmailError();
-          return;
-        }
-        panelBusy = true;
-        emailInput.disabled = true;
-        sendButton.disabled = true;
-        setButtonBusy(sendButton, true, "Sending...", "Send code");
-        setParagraph(panelError, "");
-        const result = await apiRequest<RecoveryEmailStart>(config, "/api/recovery/email/start", {
-          method: "POST",
-          recoverySetupToken: context.sessionData.recoverySetupToken,
-          body: {
-            username: context.sessionData.username,
-            password: context.sessionData.password,
-            recovery_email: emailInput.value.trim(),
-          },
-        });
-        panelBusy = false;
-        emailInput.disabled = false;
-        sendButton.disabled = false;
-        setButtonBusy(sendButton, false, "Sending...", "Send code");
-        if (!result.ok) {
-          if (result.error === "recovery_setup_unauthorized") {
-            context.onUnauthorized();
-            return;
-          }
-          if (result.error === "invalid_recovery_email") {
-            paintEmailError(recoveryErrorMessage(result.error));
-            return;
-          }
-          setParagraph(panelError, recoveryErrorMessage(result.error));
-          return;
-        }
-        if (!result.payload.challenge_id) {
-          setParagraph(panelError, recoveryErrorMessage("internal_error"));
-          return;
-        }
-        render(result.payload.challenge_id, result.payload.email_masked ?? emailInput.value.trim());
-      });
-      return;
-    }
-
-    const confirmForm = document.createElement("form");
-    confirmForm.className = "mt-5";
-    confirmForm.noValidate = true;
-    confirmForm.innerHTML = `
-      <p class="text-sm text-black/65">Enter the code sent to ${escapeHtml(emailMasked || "your recovery email")}.</p>
-      <label class="mt-4 block text-sm font-semibold text-black" for="recovery-email-code">6-digit code</label>
-    `;
-    const otp = createOtpInput("recovery-email-code", "Recovery email confirmation code");
-    confirmForm.appendChild(otp.root);
-    const codeError = panelErrorParagraph();
-    codeError.id = "recovery-email-code-error";
-    confirmForm.appendChild(codeError);
-    const buttonRow = document.createElement("div");
-    buttonRow.className = "mt-4 flex flex-wrap gap-3";
-    buttonRow.innerHTML = `
-      <button type="submit" class="${primaryButtonClass}">Confirm email</button>
-      <button type="button" data-cancel class="${secondaryButtonClass}">Cancel</button>
-    `;
-    confirmForm.appendChild(buttonRow);
-    article.appendChild(confirmForm);
-    article.appendChild(panelError);
-
-    const confirmButton = buttonRow.querySelector<HTMLButtonElement>("button[type=submit]")!;
-    const cancelButton = buttonRow.querySelector<HTMLButtonElement>("button[data-cancel]")!;
-    let touched = false;
-    let panelBusy = false;
-
-    const paintCodeError = (serverMessage?: string) => {
-      const message = serverMessage ?? (touched ? validateOtpCode(otp.getValue()) : "");
-      setParagraph(codeError, message);
-      otp.setInvalid(Boolean(message), "recovery-email-code-error");
-    };
-    otp.onInput(() => {
-      setParagraph(panelError, "");
-      paintCodeError();
-    });
-
-    cancelButton.addEventListener("click", () => {
-      if (!panelBusy) {
-        render("", "");
-      }
-    });
-
-    confirmForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (context.isDisabled() || panelBusy || completed) {
-        return;
-      }
-      touched = true;
-      if (validateOtpCode(otp.getValue())) {
-        paintCodeError();
-        return;
-      }
-      panelBusy = true;
-      otp.setDisabled(true);
-      confirmButton.disabled = true;
-      cancelButton.disabled = true;
-      setButtonBusy(confirmButton, true, "Confirming...", "Confirm email");
-      setParagraph(panelError, "");
-      const result = await apiRequest<RecoveryEmailConfirm>(config, "/api/recovery/email/confirm", {
-        method: "POST",
-        recoverySetupToken: context.sessionData.recoverySetupToken,
-        body: {
-          username: context.sessionData.username,
-          password: context.sessionData.password,
-          challenge_id: challengeId,
-          code: otp.getValue().trim(),
-        },
-      });
-      panelBusy = false;
-      otp.setDisabled(false);
-      confirmButton.disabled = false;
-      cancelButton.disabled = false;
-      setButtonBusy(confirmButton, false, "Confirming...", "Confirm email");
-      if (!result.ok) {
-        if (result.error === "recovery_setup_unauthorized") {
-          context.onUnauthorized();
-          return;
-        }
-        if (result.error === "invalid_code") {
-          paintCodeError(recoveryErrorMessage(result.error));
-          return;
-        }
-        if (result.error === "challenge_expired" || result.error === "challenge_failed") {
-          render("", "");
-        }
-        setParagraph(panelError, recoveryErrorMessage(result.error));
-        return;
-      }
-      completed = true;
-      render("", "");
-      context.onCompleted("Recovery email");
-    });
-  };
-
-  render("", "");
-}
-
-function renderTotpPanel(container: HTMLElement, context: PanelContext) {
-  const article = document.createElement("article");
-  article.className = "passive-card p-5";
-  container.appendChild(article);
-  let completed = false;
-
-  const render = (challengeId: string, secret: string, qrSvg: string) => {
-    article.innerHTML = `
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h2 class="font-display text-xl font-semibold text-black">Authenticator app</h2>
-          <p class="mt-1 text-sm leading-relaxed text-black/65">Add a time-based code from your authenticator.</p>
-        </div>
-        ${completed ? '<span class="status-badge bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">Done</span>' : ""}
-      </div>
-    `;
-    const panelError = panelErrorParagraph();
-
-    if (completed) {
-      article.appendChild(panelError);
-      return;
-    }
-
-    if (!challengeId) {
-      const startButton = document.createElement("button");
-      startButton.type = "button";
-      startButton.className = `mt-5 ${primaryButtonClass}`;
-      startButton.textContent = "Set up authenticator";
-      article.appendChild(startButton);
-      article.appendChild(panelError);
-
-      startButton.addEventListener("click", async () => {
-        if (context.isDisabled() || completed) {
-          return;
-        }
-        startButton.disabled = true;
-        setButtonBusy(startButton, true, "Starting...", "Set up authenticator");
-        setParagraph(panelError, "");
-        const result = await apiRequest<TotpStart>(config, "/api/recovery/totp/start", {
-          method: "POST",
-          recoverySetupToken: context.sessionData.recoverySetupToken,
-          body: {
-            username: context.sessionData.username,
-            password: context.sessionData.password,
-          },
-        });
-        startButton.disabled = false;
-        setButtonBusy(startButton, false, "Starting...", "Set up authenticator");
-        if (!result.ok) {
-          if (result.error === "recovery_setup_unauthorized") {
-            context.onUnauthorized();
-            return;
-          }
-          setParagraph(panelError, recoveryErrorMessage(result.error));
-          return;
-        }
-        if (!result.payload.challenge_id || !result.payload.secret || !result.payload.otpauth_uri) {
-          setParagraph(panelError, recoveryErrorMessage("internal_error"));
-          return;
-        }
-        let svg = "";
-        try {
-          svg = createQrSvg(result.payload.otpauth_uri);
-        } catch {
-          svg = "";
-        }
-        render(result.payload.challenge_id, result.payload.secret, svg);
-        if (!svg) {
-          const errorTarget = article.querySelector<HTMLParagraphElement>(":scope > p[data-panel-error]");
-          if (errorTarget) {
-            setParagraph(errorTarget, "The QR code could not be generated for this setup URI. Use the manual key below.");
-          }
-        }
-      });
-      return;
-    }
-
-    const confirmForm = document.createElement("form");
-    confirmForm.className = "mt-5";
-    confirmForm.noValidate = true;
-    const qrBlock = qrSvg
-      ? `<div class="passive-card w-full max-w-[14rem] overflow-hidden p-3">${qrSvg}</div>`
-      : "";
-    confirmForm.innerHTML = `
-      ${qrBlock}
-      <div class="passive-card muted-panel mt-4 px-4 py-3">
-        <div class="text-xs font-semibold uppercase tracking-[0.16em] text-black/50">Manual key</div>
-        <div class="mt-2 break-all font-mono text-sm text-black">${escapeHtml(secret)}</div>
-      </div>
-      <label class="mt-4 block text-sm font-semibold text-black" for="totp-code">6-digit code</label>
-    `;
-    const otp = createOtpInput("totp-code", "Authenticator code");
-    confirmForm.appendChild(otp.root);
-    const codeError = panelErrorParagraph();
-    codeError.id = "totp-code-error";
-    confirmForm.appendChild(codeError);
-    const buttonRow = document.createElement("div");
-    buttonRow.className = "mt-4 flex flex-wrap gap-3";
-    buttonRow.innerHTML = `
-      <button type="submit" class="${primaryButtonClass}">Confirm authenticator</button>
-      <button type="button" data-cancel class="${secondaryButtonClass}">Cancel</button>
-    `;
-    confirmForm.appendChild(buttonRow);
-    article.appendChild(confirmForm);
-    article.appendChild(panelError);
-
-    const confirmButton = buttonRow.querySelector<HTMLButtonElement>("button[type=submit]")!;
-    const cancelButton = buttonRow.querySelector<HTMLButtonElement>("button[data-cancel]")!;
-    let touched = false;
-    let panelBusy = false;
-
-    const paintCodeError = (serverMessage?: string) => {
-      const message = serverMessage ?? (touched ? validateOtpCode(otp.getValue()) : "");
-      setParagraph(codeError, message);
-      otp.setInvalid(Boolean(message), "totp-code-error");
-    };
-    otp.onInput(() => {
-      setParagraph(panelError, "");
-      paintCodeError();
-    });
-
-    cancelButton.addEventListener("click", () => {
-      if (!panelBusy) {
-        render("", "", "");
-      }
-    });
-
-    confirmForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (context.isDisabled() || panelBusy || completed) {
-        return;
-      }
-      touched = true;
-      if (validateOtpCode(otp.getValue())) {
-        paintCodeError();
-        return;
-      }
-      panelBusy = true;
-      otp.setDisabled(true);
-      confirmButton.disabled = true;
-      cancelButton.disabled = true;
-      setButtonBusy(confirmButton, true, "Confirming...", "Confirm authenticator");
-      setParagraph(panelError, "");
-      const result = await apiRequest<{ ok?: boolean }>(config, "/api/recovery/totp/confirm", {
-        method: "POST",
-        recoverySetupToken: context.sessionData.recoverySetupToken,
-        body: {
-          username: context.sessionData.username,
-          password: context.sessionData.password,
-          challenge_id: challengeId,
-          code: otp.getValue().trim(),
-        },
-      });
-      panelBusy = false;
-      otp.setDisabled(false);
-      confirmButton.disabled = false;
-      cancelButton.disabled = false;
-      setButtonBusy(confirmButton, false, "Confirming...", "Confirm authenticator");
-      if (!result.ok) {
-        if (result.error === "recovery_setup_unauthorized") {
-          context.onUnauthorized();
-          return;
-        }
-        if (result.error === "invalid_code") {
-          paintCodeError(recoveryErrorMessage(result.error));
-          return;
-        }
-        if (result.error === "challenge_expired" || result.error === "challenge_failed") {
-          render("", "", "");
-        }
-        setParagraph(panelError, recoveryErrorMessage(result.error));
-        return;
-      }
-      completed = true;
-      render("", "", "");
-      context.onCompleted("Authenticator app");
-    });
-  };
-
-  render("", "", "");
-}
-
-function showSession() {
-  if (!session) {
-    return;
-  }
-  const sessionData = session;
-  showHeading(
-    "Set up account recovery (recommended)",
-    `<span class="break-all">${escapeHtml(sessionData.email)}</span><span class="mt-2 block font-mono font-semibold text-black">Expires in <span id="session-countdown">${formatCountdown(secondsRemaining())}</span></span>`
-  );
-  showAltView('<div id="session-content" class="space-y-4"><div id="session-panels" class="space-y-4"></div></div>', true);
-  const content = byId<HTMLDivElement>("session-content");
-  const panels = byId<HTMLDivElement>("session-panels");
-  panels.innerHTML = '<div class="passive-card px-4 py-3 text-sm text-black/65">Loading recovery options...</div>';
-
-  const buttonRow = document.createElement("div");
-  buttonRow.className = "flex flex-wrap items-center gap-3";
-  buttonRow.innerHTML = `
-    <button type="button" id="finish-button" disabled class="primary-action axi-button-bounce inline-flex px-4 py-2 text-sm">Finish setup</button>
-    <button type="button" id="skip-button" class="${secondaryButtonClass}">Skip</button>
-    <span id="finish-hint" class="text-sm text-amber-800">Recovery can be added later in the app.</span>
-  `;
-  content.appendChild(buttonRow);
-
-  const finish = () => {
-    if (!session) {
-      return;
-    }
-    const account = { email: session.email, recoveryMethods: completedMethods };
-    clearSensitiveSession();
-    showCompleted(account);
-  };
-  byId<HTMLButtonElement>("finish-button").addEventListener("click", finish);
-  byId<HTMLButtonElement>("skip-button").addEventListener("click", finish);
-
-  countdownInterval = window.setInterval(() => {
-    const countdownEl = document.getElementById("session-countdown");
-    if (countdownEl) {
-      countdownEl.textContent = formatCountdown(secondsRemaining());
-    }
-    if (secondsRemaining() <= 0) {
-      showExpired();
-    }
-  }, 1000);
-
-  const context: PanelContext = {
-    sessionData,
-    isDisabled: () => secondsRemaining() <= 0,
-    onCompleted: (label: string) => {
-      if (!completedMethods.includes(label)) {
-        completedMethods = [...completedMethods, label];
-      }
-      const finishButton = document.getElementById("finish-button") as HTMLButtonElement | null;
-      const finishHint = document.getElementById("finish-hint");
-      if (finishButton) {
-        finishButton.disabled = false;
-      }
-      if (finishHint) {
-        finishHint.hidden = true;
-      }
-    },
-    onUnauthorized: () => showExpired(),
-  };
-
-  void (async () => {
-    const result = await apiRequest<RecoveryCapabilities>(config, "/api/recovery/capabilities", { method: "GET" });
-    if (!session) {
-      return;
-    }
-    panels.innerHTML = "";
-    if (!result.ok) {
-      const errorBox = document.createElement("div");
-      errorBox.className = "border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900";
-      errorBox.textContent = recoveryErrorMessage(result.error);
-      panels.appendChild(errorBox);
-      return;
-    }
-    const emailSupported = result.payload.email === true;
-    const totpSupported = result.payload.totp === true;
-    if (emailSupported) {
-      renderRecoveryEmailPanel(panels, context);
-    }
-    if (totpSupported) {
-      renderTotpPanel(panels, context);
-    }
-    if (!emailSupported && !totpSupported) {
-      const none = document.createElement("div");
-      none.className = "passive-card px-4 py-3 text-sm text-black/65";
-      none.textContent = "No recovery methods are available right now.";
-      panels.appendChild(none);
-    }
-  })();
+  showAltView("", true);
+  const template = byId<HTMLTemplateElement>("signup-complete-template");
+  altView.append(template.content.cloneNode(true));
+  altView.querySelector<HTMLButtonElement>("[data-continue-free]")!.addEventListener("click", event => {
+    altView.querySelector<HTMLElement>("[data-completion-downloads]")!.hidden = false;
+    (event.currentTarget as HTMLButtonElement).hidden = true;
+  });
+  setUpDownloadGrid(altView);
 }
 
 async function handleSignup(event: Event) {
@@ -1620,6 +874,7 @@ async function handleSignup(event: Event) {
     return;
   }
   signupInFlight = true;
+  const generation = signupGeneration;
   signupSubmitted = true;
   signupTouched.localpart = true;
   signupTouched.password = true;
@@ -1728,6 +983,13 @@ async function handleSignup(event: Event) {
   syncDisabled();
   paintSubmit();
 
+  if (generation !== signupGeneration) {
+    clearSensitiveSession();
+    resetTurnstile();
+    paintSignupError("Credentials were cleared while the request was in progress. Account creation may have succeeded; try signing in before creating another account.");
+    return;
+  }
+
   if (!result.ok) {
     const fieldErrors = signupServerFieldErrors(result.error, turnstileEnabled);
     if (Object.values(fieldErrors).some(Boolean)) {
@@ -1752,27 +1014,16 @@ async function handleSignup(event: Event) {
     return;
   }
 
-  if (
-    !result.payload.email ||
-    !result.payload.username ||
-    !result.payload.recovery_setup_token ||
-    !Number.isFinite(result.payload.recovery_setup_expires_in_seconds) ||
-    result.payload.recovery_setup_expires_in_seconds <= 0
-  ) {
+  let account: SignupSuccess;
+  try { account = signupIdentity(result.payload); }
+  catch {
+    clearSensitiveSession();
     paintSignupError(signupErrorMessage("internal_error"));
-    attempt = null;
     resetTurnstile();
     return;
   }
-
-  session = {
-    email: result.payload.email,
-    username: result.payload.username,
-    password,
-    recoverySetupToken: result.payload.recovery_setup_token,
-    recoverySetupExpiresAt: Date.now() + result.payload.recovery_setup_expires_in_seconds * 1000,
-  };
-  completedMethods = [];
+  // Never retain the signup password or legacy recovery setup token.
+  clearSensitiveSession();
   localpartInput.value = result.payload.username;
   passwordInput.value = "";
   confirmInput.value = "";
@@ -1791,7 +1042,8 @@ async function handleSignup(event: Event) {
   if (discoverySource && pollEnabled) {
     void submitDiscoveryPoll(discoverySource);
   }
-  showSession();
+  resetTurnstile();
+  showCompleted(account);
 }
 
 function setUpSignupForm() {
@@ -1841,6 +1093,7 @@ function setUpSignupForm() {
     if (localpartInput.value !== lowered) {
       localpartInput.value = lowered;
     }
+    if (attempt && attempt.localpart !== canonicalLocalpart()) attempt = null;
     signupServerErrors = { ...signupServerErrors, localpart: "" };
     paintSignupError("");
     paintSignupErrors();
@@ -1851,6 +1104,8 @@ function setUpSignupForm() {
   });
 
   passwordInput.addEventListener("input", () => {
+    if (attempt && attempt.password !== passwordInput.value) attempt = null;
+    if (pwnedCheck && pwnedCheck.password !== passwordInput.value) pwnedCheck = null;
     riskCheckbox.checked = false;
     riskError = "";
     signupServerErrors = { ...signupServerErrors, password: "" };
@@ -1887,6 +1142,8 @@ function setUpSignupForm() {
     privacyNote.hidden = open;
   });
 
+  const secretScope = new OperationScope(() => { clearSensitiveSession(); resetTurnstile(); paintSignupErrors(); });
+  secretScope.bind();
   document.addEventListener("visibilitychange", syncRegistrationStatusPolling);
   window.addEventListener("online", refreshRegistrationStatus);
   window.addEventListener("pageshow", (event) => {
