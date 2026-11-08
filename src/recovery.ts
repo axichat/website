@@ -139,7 +139,7 @@ form.addEventListener("submit", async event => {
   try {
     if (selected === "status") {
       await refreshStatus(credentials, operation.signal, operation.current);
-      if (operation.current()) message(notice, "Account recovery loaded. Enter your password again for another action.");
+      if (operation.current()) message(notice, "Recovery settings loaded. Enter your password again for another action.");
     } else if (selected.endsWith("-remove")) {
       const response = await api.removeRecovery(method, credentials, operation.signal);
       if (!response?.ok) throw new ApiError("invalid_response");

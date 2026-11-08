@@ -99,13 +99,19 @@ for (const [source, sha] of Object.entries(provenance.sha256)) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), sha, `brand export differs: ${source}`);
 }
 const plans = await readFile(resolve(output, 'plans/index.html'), 'utf8');
-assert(plans.includes('v0.9.0 or later') && plans.includes('compatible-client'), 'plans: compatibility notice and confirmation');
-assert(plans.includes('app-store reviews') && plans.includes('paid access continues'), 'plans: platform availability and cancellation disclosure');
+assert(plans.includes('catalog-packages') && plans.includes(`href="${base}billing/"`), 'plans: public catalog and upgrade destination');
+assert(!plans.includes('billing-form') && !plans.includes('name="password"'), 'plans: browsing does not require credentials');
+assert(plans.includes('paid access continues'), 'plans: renewal and cancellation disclosure');
+const billing = await readFile(resolve(output, 'billing/index.html'), 'utf8');
+assert(billing.includes('v0.9.0 or later') && billing.includes('compatible-client'), 'billing: compatibility notice and confirmation');
+assert(billing.includes('app-store reviews') && billing.includes('paid access continues'), 'billing: platform availability and cancellation disclosure');
+assert(billing.includes('billing-form') && billing.includes('management-link'), 'billing: account verification and subscription management');
 const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
 assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
   assert(html.includes('data-status-badge="https://status.axi.chat/badge"'), `${route}: theme-aware Better Stack widget`);
   assert(!html.includes('footer-status-link'), `${route}: no redundant status link`);
+  assert(html.includes('class="footer-navigation"') && html.includes(`href="${base}billing/"`), `${route}: grouped footer with billing access`);
 }
 console.log(`Verified ${routes.length} pages, shared keyboard navigation, structured-data logos, local assets, ${Object.keys(provenance.exports).length} branding exports, and ordinary/maskable icons.`);

@@ -31,12 +31,21 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .theme-toggle__track { position: absolute; top: 50%; left: 0; width: 100%; height: 1.75rem; border-radius: inherit; background: var(--theme-toggle-background); transform: translateY(-50%); corner-shape: inherit; }
 .theme-toggle:hover .theme-toggle__track { background: var(--theme-toggle-hover); }
 .theme-toggle > .theme-toggle__thumb { position: relative; }
-.site-header details nav { border-radius: var(--passive-radius); background: var(--surface); box-shadow: var(--shadow-media); }
+.site-header details nav { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); overflow-y: auto; border-radius: var(--passive-radius); background: var(--surface); box-shadow: var(--shadow-media); }
 .site-header details nav a { min-height: 2.75rem; display: flex; align-items: center; }
 .site-footer { padding-block: var(--space-16) var(--space-8); border-top: 1px solid var(--line); background: var(--surface-quiet); }
 .footer-brand { margin-bottom: var(--space-4); }
 .site-footer a:not(.axi-title):not(.primary-action):not(.service-status) { width: fit-content; }
 .site-footer a:hover { text-decoration: underline; }
+.footer-layout { display: grid; align-items: start; gap: var(--space-12); }
+.footer-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); }
+.footer-heading { margin: 0 0 var(--space-3); font-family: var(--font-interface); font-size: var(--type-small); font-weight: var(--weight-heading); line-height: 1.5; letter-spacing: 0; }
+.footer-links { display: flex; flex-direction: column; gap: var(--space-1); }
+.footer-links > a:not(.primary-action) { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; max-width: 100%; color: var(--ink-muted); font-size: var(--type-small); line-height: 1.5; }
+.footer-links > a:not(.primary-action):hover { color: var(--ink); }
+.site-header nav > .mobile-account-link { margin-top: var(--space-2); border-top: 1px solid var(--line); }
+@media (min-width: 768px) { .footer-navigation { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .footer-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
 .hero-section { padding-block: clamp(3.5rem, 6vw, 5.5rem) var(--space-16); }
 .hero-copy { max-width: 58rem; margin-inline: auto; text-align: center; }
 .hero-release { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-8); color: var(--text-faint); font-size: var(--type-label); }
@@ -248,7 +257,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .page-layout .page-heading h1 { font-size: var(--type-page-title); line-height: 1.1; text-wrap: balance; }
 .page-layout .page-heading > p { margin-block: var(--space-4) 0; }
 .page-layout > .page-heading--centered { max-width: 48rem; margin-inline: auto; text-align: center; }
-.page-layout .page-heading > .page-summary { max-width: 65ch; margin: var(--space-4) auto 0; color: var(--text-faint); font-size: var(--type-small); line-height: 1.65; }
+.page-layout .page-heading > .page-summary { max-width: 65ch; margin: var(--space-4) 0 0; color: var(--text-faint); font-size: var(--type-small); line-height: 1.65; }
+.page-layout .page-heading--centered > .page-summary { margin-inline: auto; }
 .page-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-6); border-top: 1px solid var(--line); }
 .page-links a { display: inline-flex; min-height: 2.75rem; align-items: center; }
 .account-section { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: start; gap: var(--space-16); padding-block: var(--space-12); border-top: 1px solid var(--line); }
@@ -263,11 +273,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .deployment-notice { width: fit-content; max-width: 100%; margin: 0 0 var(--space-6); padding: var(--space-2) var(--space-3); border: 1px dashed var(--line-control); border-radius: var(--control-radius-sm); color: var(--text-faint); font-size: var(--type-label); line-height: 1.6; }
 .pricing-page > .deployment-notice { margin-inline: auto; }
 .pricing-catalog { max-width: 60rem; margin: 0 auto var(--space-12); }
-.pricing-catalog > .account-section-heading { color: var(--ink-muted); font-size: var(--type-small); font-weight: 500; text-align: center; }
 .price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
 .price-grid:empty { display: none; }
 .price-card { min-width: 0; padding: var(--space-8); border: 1px solid var(--line); border-radius: var(--passive-radius); background: var(--surface-quiet); }
-.price-card h3 { margin: 0; font-size: var(--type-panel-title); font-weight: 500; line-height: 1.4; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.price-card__name { margin: 0; font-size: var(--type-panel-title); font-weight: 500; line-height: 1.4; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .account-price { margin: var(--space-6) 0 var(--space-2); font-size: var(--type-price); font-weight: var(--weight-heading); line-height: 1.1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .price-card__period { margin: 0; color: var(--ink-muted); font-size: var(--type-small); }
 .price-card__tax { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); color: var(--text-faint); font-size: var(--type-label); line-height: 1.6; }
@@ -278,6 +287,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .inline-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); }
 .inline-status > p { flex: 1 1 18rem; margin: 0; }
 .pricing-catalog > .inline-status { margin-top: var(--space-3); }
+.pricing-actions { width: fit-content; max-width: 100%; margin: var(--space-8) auto; text-align: center; }
+.pricing-actions .primary-action { min-width: 12rem; }
 .pricing-catalog[data-state="error"] > .inline-status, .pricing-catalog[data-state="stale"] > .inline-status { padding: var(--space-3) var(--space-4); border: 1px solid var(--warning-border); border-radius: var(--control-radius-sm); background: var(--warning-surface); }
 .pricing-catalog[data-state="error"] #catalog-message, .pricing-catalog[data-state="stale"] #catalog-message { color: var(--warning-ink); }
 .pricing-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
@@ -313,12 +324,13 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 @media (max-width: 539px) {
   .price-grid { grid-template-columns: 1fr; gap: var(--space-3); }
   .price-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-6); }
-  .price-card h3 { font-size: 1.125rem; }
-  .account-price { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 2.25rem; }
-  .price-card__period { grid-column: 1; grid-row: 2; font-size: var(--type-label); }
+  .price-card__name { grid-column: 1 / -1; font-size: 1.125rem; }
+  .account-price { grid-column: 1; grid-row: 2; margin: 0; font-size: 2.25rem; }
+  .price-card__period { grid-column: 2; grid-row: 2; font-size: var(--type-label); text-align: right; }
   .price-card__tax { grid-column: 1 / -1; margin-top: var(--space-2); padding-top: var(--space-3); }
   .price-card--loading { display: grid; min-height: 9rem; }
-  .price-card--loading span:nth-child(2) { grid-column: 2; width: 6rem; height: 2.5rem; }
+  .price-card--loading span:first-child { grid-column: 1 / -1; }
+  .price-card--loading span:nth-child(2) { grid-column: 1; grid-row: 2; width: 6rem; height: 2.5rem; }
   .price-card--loading span:nth-child(3) { grid-column: 1 / -1; }
   .form-actions__secondary { justify-content: flex-start; column-gap: var(--space-6); }
 }

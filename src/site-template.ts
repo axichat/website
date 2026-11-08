@@ -119,12 +119,13 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   <a href="%BASE_URL%plans/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Pricing</a>
-                  <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Account recovery</a>
                   <a href="%BASE_URL%downloads/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Downloads</a>
                   <a href="%BASE_URL%#features" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Features</a>
                   <a href="%BASE_URL%#faq" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">FAQ</a>
                   <a href="%BASE_URL%#about" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Roadmap</a>
                   <a href="%BASE_URL%#contact" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Contact</a>
+                  <a href="%BASE_URL%billing/" class="mobile-account-link squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Billing</a>
+                  <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
                   <button
                     type="button"
                     class="theme-toggle-menu inline-flex w-full items-center gap-3 squircle-control px-3 py-2 text-left text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black sm:hidden"
@@ -164,7 +165,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 function siteFooter() {
   return `<footer class="site-footer border-t border-black/10 py-12">
         <div class="site-shell">
-          <div class="grid w-full gap-8 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-start sm:gap-x-8">
+          <div class="footer-layout">
             <div class="flex max-w-sm flex-col gap-2">
               <a class="axi-title footer-brand" href="%BASE_URL%"><span class="axi-title__logo-frame" aria-hidden="true"><img class="axi-title__logo" src="%BASE_URL%images/brand/app_icon_foreground.svg?v=asset" alt="" /></span><span class="axi-title__text">Axichat</span></a>
               <div class="text-sm leading-relaxed text-black/65">Open-source chat, email, and calendar software from Axichat LLC.</div>
@@ -172,19 +173,28 @@ function siteFooter() {
               <a href="%BASE_URL%LICENSE.txt" class="text-xs text-black/60 transition hover:text-black">AGPL-3.0</a>
             </div>
 
-            <div class="space-y-3">
-              <div class="flex flex-col gap-2">
+            <nav class="footer-navigation" aria-label="Footer">
+            <div>
+              <h2 class="footer-heading">Product</h2>
+              <div class="footer-links">
                 <a href="%BASE_URL%plans/" class="text-sm text-black/70 transition hover:text-black">Pricing</a>
-                <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Account recovery</a>
-                <a href="%BASE_URL%donate/" class="text-sm text-black/70 transition hover:text-black">Donate</a>
-                <a href="%BASE_URL%terms/" class="text-sm text-black/70 transition hover:text-black">Terms</a>
-                <a href="%BASE_URL%privacy/" class="text-sm text-black/70 transition hover:text-black">Privacy</a>
-                <a href="%BASE_URL%LICENSE.txt" class="text-sm text-black/70 transition hover:text-black">License</a>
+                <a href="%BASE_URL%downloads/" class="text-sm text-black/70 transition hover:text-black">Downloads</a>
               </div>
             </div>
 
-            <div class="space-y-3">
-              <div class="flex flex-col gap-2">
+            <div>
+              <h2 class="footer-heading">Account</h2>
+              <div class="footer-links">
+                <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="account-cta primary-action axi-button-bounce w-fit px-4 py-2 text-[11px] sm:text-xs inline-flex flex-wrap items-center justify-center gap-x-1"><span>Register</span><span class="username-shimmer">@axi.im</span></a>
+                <a href="%BASE_URL%billing/" class="text-sm text-black/70 transition hover:text-black">Billing</a>
+                <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
+              </div>
+            </div>
+
+            <div>
+              <h2 class="footer-heading">Project</h2>
+              <div class="footer-links">
+                <a href="%BASE_URL%donate/" class="text-sm text-black/70 transition hover:text-black">Donate</a>
                 <a href="https://github.com/axichat/axichat" target="_blank" rel="noreferrer" class="inline-flex items-center gap-2 text-sm text-black/70 transition hover:text-black">
                     <svg viewBox="0 0 24 24" fill="none" class="h-4 w-4" aria-hidden="true">
                       <path
@@ -210,16 +220,15 @@ function siteFooter() {
               </div>
             </div>
 
-            <div class="space-y-3">
-              <a
-                href="%BASE_URL%register/"
-                aria-label="Register an axi.im account"
-                class="account-cta primary-action axi-button-bounce w-fit px-4 py-2 text-[11px] sm:text-xs inline-flex flex-wrap items-center justify-center gap-x-1"
-              >
-                <span>Register</span>
-                <span class="username-shimmer">@axi.im</span>
-              </a>
+            <div>
+              <h2 class="footer-heading">Legal</h2>
+              <div class="footer-links">
+                <a href="%BASE_URL%terms/" class="text-sm text-black/70 transition hover:text-black">Terms</a>
+                <a href="%BASE_URL%privacy/" class="text-sm text-black/70 transition hover:text-black">Privacy</a>
+                <a href="%BASE_URL%LICENSE.txt" class="text-sm text-black/70 transition hover:text-black">License</a>
+              </div>
             </div>
+            </nav>
           </div>
 
           <div class="status-embed">
@@ -233,7 +242,7 @@ export const landingTypefaces = {
   plex: { name: "IBM Plex Sans", description: "More distinctive, open letterforms" },
   source: { name: "Source Sans 3", description: "Softer, narrower letterforms" },
 } as const;
-export const defaultLandingTypeface = "plex";
+export const defaultLandingTypeface = "inter";
 
 export function renderSiteHtml(html: string, requestedTypeface: string = defaultLandingTypeface) {
   const home = /<body\b[^>]*class="[^"]*\bhome-page\b/.test(html);

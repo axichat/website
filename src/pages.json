@@ -7,5 +7,6 @@
   { "id": "privacy", "file": "privacy/index.html", "route": "/privacy/", "layout": "article" },
   { "id": "terms", "file": "terms/index.html", "route": "/terms/", "layout": "article" },
   { "id": "plans", "file": "plans/index.html", "route": "/plans/", "layout": "pricing" },
-  { "id": "recovery", "file": "recovery/index.html", "route": "/recovery/", "layout": "form" }
+  { "id": "recovery", "file": "recovery/index.html", "route": "/recovery/", "layout": "form" },
+  { "id": "billing", "file": "billing/index.html", "route": "/billing/", "layout": "form" }
 ]

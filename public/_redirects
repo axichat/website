@@ -12,4 +12,6 @@
 /plans/      /plans/index.html 200
 /recovery    /recovery/index.html 200
 /recovery/   /recovery/index.html 200
+/billing /billing/index.html 200
+/billing/ /billing/index.html 200
 /*           /index.html          200
