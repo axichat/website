@@ -143,7 +143,10 @@ export default defineConfig(({ mode }) => {
           const typeface = context.server
             ? new URL(context.originalUrl || context.path, "http://vite.local").searchParams.get("type") || defaultLandingTypeface
             : defaultLandingTypeface;
-          return fingerprintPublicAssets(renderSiteHtml(html.replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
+          const sections = html
+            .replace(/<!-- AXICHAT_PRICING -->/g, () => readFileSync(resolve(projectRoot, "src/pricing-section.html"), "utf8").trim())
+            .replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim());
+          return fingerprintPublicAssets(renderSiteHtml(sections.replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
         },
       },
     },

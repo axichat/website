@@ -166,11 +166,9 @@ function siteFooter() {
   return `<footer class="site-footer border-t border-black/10 py-12">
         <div class="site-shell">
           <div class="footer-layout">
-            <div class="flex max-w-sm flex-col gap-2">
+            <div class="footer-intro">
               <a class="axi-title footer-brand" href="%BASE_URL%"><span class="axi-title__logo-frame" aria-hidden="true"><img class="axi-title__logo" src="%BASE_URL%images/brand/app_icon_foreground.svg?v=asset" alt="" /></span><span class="axi-title__text">Axichat</span></a>
-              <div class="text-sm leading-relaxed text-black/65">Open-source chat, email, and calendar software from Axichat LLC.</div>
-              <div class="mt-2 text-xs text-black/60">© <span id="footer-year">2026</span> Axichat LLC</div>
-              <a href="%BASE_URL%LICENSE.txt" class="text-xs text-black/60 transition hover:text-black">AGPL-3.0</a>
+              <div class="footer-description">Open-source chat, email, and calendar software from Axichat LLC.</div>
             </div>
 
             <nav class="footer-navigation" aria-label="Footer">
@@ -185,7 +183,7 @@ function siteFooter() {
             <div>
               <h2 class="footer-heading">Account</h2>
               <div class="footer-links">
-                <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="account-cta primary-action axi-button-bounce w-fit px-4 py-2 text-[11px] sm:text-xs inline-flex flex-wrap items-center justify-center gap-x-1"><span>Register</span><span class="username-shimmer">@axi.im</span></a>
+                <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="footer-register axi-button-bounce"><span>Register</span> <span class="username-shimmer">@axi.im</span></a>
                 <a href="%BASE_URL%billing/" class="text-sm text-black/70 transition hover:text-black">Billing</a>
                 <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
               </div>
@@ -231,8 +229,14 @@ function siteFooter() {
             </nav>
           </div>
 
-          <div class="status-embed">
-            <iframe data-status-badge="https://status.axi.chat/badge" src="https://status.axi.chat/badge?theme=light" title="Axichat service status" width="250" height="30" frameborder="0" scrolling="no" style="color-scheme: normal" loading="lazy"></iframe>
+          <div class="footer-meta">
+            <div class="footer-fineprint">
+              <span>© <span id="footer-year">2026</span> Axichat LLC</span>
+              <a href="%BASE_URL%LICENSE.txt">AGPL-3.0</a>
+            </div>
+            <div class="status-embed">
+              <iframe data-status-badge="https://status.axi.chat/badge" src="https://status.axi.chat/badge?theme=light" title="Axichat service status" width="250" height="30" frameborder="0" scrolling="no" style="color-scheme: normal" loading="lazy"></iframe>
+            </div>
           </div>
         </div>
       </footer>`;

@@ -28,7 +28,12 @@ for (const page of pages) {
   const expectedRoute = page.file === 'index.html' ? '/' : page.file === '404.html' ? '/404.html' : '/' + page.file.replace(/index\.html$/, '');
   assert.equal(page.route, expectedRoute, `${page.file}: route must match its source file`);
   files.add(page.file); routes.add(page.route); ids.add(page.id);
-  const html = await readFile(resolve(root, page.file), 'utf8');
+  const source = await readFile(resolve(root, page.file), 'utf8');
+  if (['plans/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_PRICING -->'), `${page.file}: reuse the shared pricing section`);
+  if (['recovery/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_RECOVERY -->'), `${page.file}: reuse the shared recovery section`);
+  const html = source
+    .replace(/<!-- AXICHAT_PRICING -->/g, await readFile(resolve(root, 'src/pricing-section.html'), 'utf8'))
+    .replace(/<!-- AXICHAT_RECOVERY -->/g, await readFile(resolve(root, 'src/recovery-section.html'), 'utf8'));
   for (const partial of ['AXICHAT_BRAND_HEAD', 'AXICHAT_HEADER', 'AXICHAT_FOOTER']) {
     assert.equal(html.split(`<!-- ${partial} -->`).length, 2, `${page.file}: exactly one shared ${partial}`);
   }

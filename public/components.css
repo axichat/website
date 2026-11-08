@@ -133,7 +133,7 @@
   --type-section: clamp(2rem, 3.8vw, 3.25rem);
   --type-page-title: clamp(2.25rem, 4.5vw, 3.5rem);
   --type-panel-title: 1.25rem;
-  --type-price: clamp(2.75rem, 5vw, 3.5rem);
+  --type-price: 1.5rem;
   --content-width: 72rem;
   --form-width: 34rem;
   --section-space: clamp(4rem, 7vw, 7rem);
@@ -317,12 +317,15 @@
   gap: var(--space-2);
 }
 
-.form-field > label {
+.form-field > label, .form-field > legend {
   color: var(--ink);
   font-size: var(--type-control);
   font-weight: var(--weight-label);
   line-height: 1.4;
 }
+
+.choice-list { margin: 0; padding: 0; border: 0; }
+.choice-list > legend { padding: 0; margin-bottom: var(--space-2); }
 
 .form-field > p, .form-field > div > p {
   margin: 0;

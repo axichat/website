@@ -5,12 +5,14 @@ export async function startFixtures(origin) {
   const calls = [];
   const states = new Map();
   let catalogMode = 'fresh';
+  let taxMode = 'exclusive';
   const packageNames = {
     monthly: 'Send email from your linked email accounts. Billed monthly.',
     annual: 'Send email from your linked email accounts. Billed annually.',
   };
   let recoveryStatusRetryAfter = null;
   let recoveryCapabilitiesRetryAfter = null;
+  let recoveryMethods = { email: true, totp: true };
   let heldSignup = '';
   let releaseSignup = () => {};
   let signupReceived = () => {};
@@ -28,8 +30,8 @@ export async function startFixtures(origin) {
     if (path === '/api/billing/catalog') {
       if (catalogMode === 'unavailable') { response.setHeader('Retry-After', '300'); send({ error: 'billing_catalog_unavailable' }, 503); return; }
       send({ environment: 'sandbox', entitlement: 'external_sending', offering_id: 'fixture',
-        packages: [{ package_id: 'monthly', display_name: packageNames.monthly, amount: '7.63', currency: 'USD', interval: 'month', interval_count: 1, tax_behavior: 'exclusive' },
-          { package_id: 'annual', display_name: packageNames.annual, amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: 'exclusive' }],
+        packages: [{ package_id: 'annual', display_name: packageNames.annual, amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'inclusive' : taxMode },
+          { package_id: 'monthly', display_name: packageNames.monthly, amount: '7.63', currency: 'USD', interval: 'month', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'exclusive' : taxMode }],
         checkout: { identified_purchase_link: 'https://checkout.example.invalid/fixture' }, management: { url: 'https://portal.example.invalid/fixture' }, stale: catalogMode === 'stale', refreshed_at: '2026-11-04T12:00:00Z' }); return;
     }
     if (path === '/api/recovery/capabilities') {
@@ -37,7 +39,7 @@ export async function startFixtures(origin) {
         response.setHeader('Retry-After', recoveryCapabilitiesRetryAfter); recoveryCapabilitiesRetryAfter = null;
         send({ error: 'rate_limited' }, 429); return;
       }
-      send({ email: true, totp: true, phone: false, login_2fa: false }); return;
+      send({ ...recoveryMethods, phone: false, login_2fa: false }); return;
     }
     if (path === '/api/github/stars') { send({ stars: 1234, stale: false }); return; }
     let body = '';
@@ -92,7 +94,8 @@ export async function startFixtures(origin) {
     releaseSignup: () => releaseSignup(),
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },
     failNextRecoveryCapabilities: (seconds = 2) => { recoveryCapabilitiesRetryAfter = String(seconds); },
-    setCatalogMode: mode => { catalogMode = mode; }, close: () => {
+    setRecoveryMethods: methods => { recoveryMethods = methods; },
+    setCatalogMode: mode => { catalogMode = mode; }, setTaxMode: mode => { taxMode = mode; }, close: () => {
       releaseSignup(); server.closeAllConnections(); return new Promise(resolve => server.close(resolve));
     } };
 }

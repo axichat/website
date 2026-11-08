@@ -100,9 +100,15 @@ for (const [source, sha] of Object.entries(provenance.sha256)) {
 }
 const plans = await readFile(resolve(output, 'plans/index.html'), 'utf8');
 assert(plans.includes('catalog-packages') && plans.includes(`href="${base}billing/"`), 'plans: public catalog and upgrade destination');
+assert(plans.indexOf('id="catalog-description"') < plans.indexOf('id="catalog-packages"'), 'plans: shared offer description precedes billing frequencies');
+assert(plans.includes('data-package-label') && plans.indexOf('data-package-price') < plans.indexOf('data-package-name'), 'plans: billing labels and prices precede offer text');
+assert(plans.includes('Upgrade to Axichat Pro') && plans.indexOf('pricing-actions') < plans.indexOf('pricing-disclosures'), 'plans: one Pro upgrade action precedes shared disclosures');
 assert(!plans.includes('billing-form') && !plans.includes('name="password"'), 'plans: browsing does not require credentials');
 assert(plans.includes('paid access continues'), 'plans: renewal and cancellation disclosure');
 const billing = await readFile(resolve(output, 'billing/index.html'), 'utf8');
+const signup = await readFile(resolve(output, 'register/index.html'), 'utf8');
+assert(signup.includes('catalog-packages') && signup.includes('recovery-form') && signup.includes('hero-downloads'), 'signup: shared pricing, recovery, and downloads are included');
+assert(!signup.includes('data-continue-free') && !/data-completion-downloads\s+hidden/.test(signup), 'signup: downloads do not require a separate free-account action');
 assert(billing.includes('v0.9.0 or later') && billing.includes('compatible-client'), 'billing: compatibility notice and confirmation');
 assert(billing.includes('app-store reviews') && billing.includes('paid access continues'), 'billing: platform availability and cancellation disclosure');
 assert(billing.includes('billing-form') && billing.includes('management-link'), 'billing: account verification and subscription management');

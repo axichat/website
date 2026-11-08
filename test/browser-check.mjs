@@ -53,7 +53,7 @@ async function go(path, scriptsEnabled = true, expectedPath = new URL(path, orig
   await cdp('Page.navigate', { url: `${origin}${path}` });
   await wait(`location.pathname === ${JSON.stringify(expectedPath)} && document.readyState !== "loading" && ${scriptsEnabled ? "document.querySelector('[data-theme-toggle]')?.hasAttribute('hidden') === false" : "true"}`);
 }
-async function choose(value) { await evaluate(`{const e=document.querySelector('#recovery-action');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}));}`); }
+async function choose(value) { await click(`#recovery-action input[value="${value}"]`); }
 await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
 await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
 events.set('Network.loadingFailed', failure => networkFailures.push({ error: failure.errorText, cors: failure.corsErrorStatus }));
@@ -117,14 +117,26 @@ try {
   await go('/plans/'); await wait('document.querySelector("[data-package-price]")?.textContent === "$7.63"');
   await assertPage('document.querySelector("h1").textContent === "Pricing"');
   await assertPage('document.querySelector(".page-heading").textContent.trim() === "Pricing"');
-  await assertPage('document.querySelector("#pricing-compatibility").innerText.includes("v0.9.0 or later") && document.querySelector("#pricing-compatibility").innerText.includes("app-store reviews") && document.querySelector("#pricing-compatibility").getBoundingClientRect().bottom <= document.querySelector(".pricing-actions").getBoundingClientRect().top');
-  await assertPage(`document.querySelector('[data-package-name]').textContent === ${JSON.stringify(fixtures.packageNames.monthly)}`);
+  await assertPage('Array.from(document.querySelectorAll("[data-package-label]")).map(label => label.textContent).join(",") === "Monthly,Annual"');
+  await assertPage('document.querySelector("#pro-title").textContent === "Axichat Pro" && document.querySelector(".pricing-actions .primary-action").textContent === "Upgrade to Axichat Pro"');
+  await assertPage('document.querySelector("#catalog-description").textContent === "Send email from your linked email accounts." && Array.from(document.querySelectorAll("[data-package-name]")).every(offer => offer.hidden)');
+  await assertPage('!document.querySelector("#pricing-catalog").innerText.includes("Billed monthly.") && !document.querySelector("#pricing-catalog").innerText.includes("Billed annually.")');
+  await assertPage('document.querySelector("#pro-title").getBoundingClientRect().bottom <= document.querySelector("#catalog-description").getBoundingClientRect().top && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top && document.querySelector("#catalog-packages").getBoundingClientRect().bottom <= document.querySelector(".pricing-actions").getBoundingClientRect().top && document.querySelector(".pricing-actions").getBoundingClientRect().bottom <= document.querySelector(".pricing-disclosures").getBoundingClientRect().top');
+  await assertPage('document.querySelector("#catalog-message").hidden && !document.querySelector("#catalog-tax").hidden && Array.from(document.querySelectorAll("[data-package-tax]")).every(note => note.hidden)');
+  fixtures.setTaxMode('mixed'); await click('#catalog-retry');
+  await wait('Array.from(document.querySelectorAll("[data-package-tax]")).every(note => !note.hidden)');
+  await assertPage('document.querySelector("[data-package-id=monthly] [data-package-tax]").textContent.includes("added") && document.querySelector("[data-package-id=annual] [data-package-tax]").textContent.includes("Includes")');
+  fixtures.setTaxMode('unspecified'); await click('#catalog-retry');
+  await wait('document.querySelector("#catalog-tax").hidden && Array.from(document.querySelectorAll("[data-package-tax]")).every(note => note.hidden)');
+  await assertPage('!document.querySelector("#pricing-catalog").innerText.includes("Final taxes are shown at checkout.") && document.querySelector(".pricing-terms").innerText.includes("Hosted checkout shows the final taxes")');
+  fixtures.setTaxMode('exclusive'); await click('#catalog-retry'); await wait('!document.querySelector("#catalog-tax").hidden');
+  await assertPage('document.querySelector("#pricing-compatibility").innerText.includes("v0.9.0 or later") && document.querySelector("#pricing-compatibility").innerText.includes("app-store reviews")');
   const originalName = fixtures.packageNames.monthly;
   fixtures.packageNames.monthly = 'A different catalog offer with <em>literal text</em>.';
   await click('#catalog-retry'); await wait(`document.querySelector('[data-package-name]').textContent === ${JSON.stringify(fixtures.packageNames.monthly)}`);
-  await assertPage('!document.querySelector("#catalog-packages em")');
+  await assertPage('document.querySelector("#catalog-description").hidden && !document.querySelector("[data-package-name]").hidden && !document.querySelector("#catalog-packages em")');
   fixtures.packageNames.monthly = originalName;
-  await click('#catalog-retry'); await wait(`document.querySelector('[data-package-name]').textContent === ${JSON.stringify(originalName)}`);
+  await click('#catalog-retry'); await wait('!document.querySelector("#catalog-description").hidden && document.querySelector("[data-package-name]").hidden');
   await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
   await assertPage('document.querySelector("#catalog-packages").getAttribute("aria-busy") === "false"');
   await assertPage('!document.querySelector("#billing-form") && !document.querySelector("input[type=password]") && !document.querySelector("#management-link")');
@@ -189,7 +201,7 @@ try {
   await wait('location.hostname === "checkout.example.invalid"');
   await assertPage('location.pathname === "/fixture/axi_fixture" && !location.search && !location.hash');
 
-  await go('/recovery/'); await wait('document.querySelector("#recovery-action").options.length === 5');
+  await go('/recovery/'); await wait('document.querySelector(\'#recovery-action input[value="email-start"]\')?.disabled === false');
   await assertPage('document.querySelector("h1").textContent === "Recovery settings"');
   await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
   fixtures.failNextRecoveryCapabilities(); await click('#capabilities-retry');
@@ -200,6 +212,21 @@ try {
   await assertPage('document.querySelector("#capabilities-retry").matches(":disabled")');
   await wait('!document.querySelector("#capabilities-retry").matches(":disabled")');
   await click('#capabilities-retry'); await wait('document.querySelector("#capabilities-message").textContent.includes("Choose a supported method")');
+  await evaluate('document.querySelector(\'#recovery-action input[value="status"]\').focus()');
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  await assertPage('document.querySelector(\'#recovery-action input[value="email-start"]\').checked && !document.querySelector("#recovery-email-wrap").hidden');
+  fixtures.setRecoveryMethods({ email: false, totp: true }); await click('#capabilities-retry');
+  await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').disabled');
+  await assertPage('document.querySelector(\'#recovery-action input[value="status"]\').checked && document.querySelector("#recovery-email-wrap").hidden && document.querySelector(\'#recovery-action input[value="email-start"]\').closest("label").hidden');
+  await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]');
+  await wait('document.querySelector("#recovery-password").value === "" && document.querySelector("#recovery-form").getAttribute("aria-busy") === "false"');
+  await assertPage('document.querySelector(\'#recovery-action input[value="email-start"]\').disabled');
+  fixtures.setRecoveryMethods({ email: false, totp: false }); await click('#capabilities-retry');
+  await wait('document.querySelector("#capabilities-message").textContent.includes("No recovery methods")');
+  await assertPage('document.querySelectorAll("#recovery-action label:not([hidden])").length === 1');
+  fixtures.setRecoveryMethods({ email: true, totp: true }); await click('#capabilities-retry');
+  await wait('!document.querySelector(\'#recovery-action input[value="email-start"]\').disabled');
   await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('!document.querySelector("#recovery-status").hidden');
   await assertPage('document.querySelector("#status-email").textContent.includes("o***") && document.querySelector("#recovery-password").value === ""');
   await fill('#recovery-username', 'another');
@@ -212,10 +239,15 @@ try {
   await assertPage('document.querySelector("#status-email").textContent.includes("o***") && !document.querySelector("#challenge-panel").hidden');
   await fill('#verification-code', '000123'); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("n***")');
   await assertPage('document.querySelector("#challenge-panel").hidden && document.querySelector("#verification-code").value === ""');
+  await assertPage('document.activeElement.id === "status-title" && document.querySelector("#recovery-message").textContent.includes("shown below")');
   await choose('totp-start'); await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#totp-qr svg")');
+  await assertPage('document.activeElement.id === "challenge-title" && !document.querySelector("#challenge-cancel").matches(":disabled") && document.querySelector("#recovery-message").hidden');
   await assertPage('document.querySelector("#totp-secret").textContent === "JBSWY3DPEHPK3PXP"');
   await fill('#verification-code', '000123'); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-totp").textContent.includes("enabled")');
   await assertPage('document.querySelector("#totp-secret").textContent === "" && !document.querySelector("#totp-qr svg")');
+  await choose('totp-start'); await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#totp-qr svg")');
+  await click('#challenge-cancel');
+  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#verification-code").value && document.activeElement.id === "recovery-password"');
   await choose('email-remove'); await credentials('+00123@axi.im', 'recovery');
   await click('#removal-confirm'); await choose('totp-remove');
   await assertPage('!document.querySelector("#removal-confirm").checked');
@@ -231,7 +263,7 @@ try {
 
   for (const mutation of ['confirm', 'remove']) {
     await go('/recovery/');
-    await wait('!document.querySelector(\'option[value="email-start"]\').disabled');
+    await wait('document.querySelector(\'#recovery-action input[value="email-start"]\')?.disabled === false');
     await choose(mutation === 'confirm' ? 'email-start' : 'email-remove');
     await credentials(`status-retry-${mutation}`, 'recovery');
     if (mutation === 'confirm') {
@@ -260,15 +292,37 @@ try {
   await go('/register/'); await wait('document.documentElement.hasAttribute("data-registration-ready")');
   await fill('#signup-localpart', '+000123'); await fill('#signup-password', fixtures.fixturePassword); await fill('#signup-password-confirm', fixtures.fixturePassword);
   await click('#signup-submit'); await wait('document.querySelector("#signup-error").textContent.includes("temporarily unavailable")');
-  await click('#signup-submit'); await wait('document.querySelector("[data-continue-free]")');
+  await click('#signup-submit'); await wait('document.querySelector("[data-completion-downloads]")');
   const signups = fixtures.calls.filter(call => call.path === '/api/signup'); assert.equal(signups.length, 2); assert.equal(signups[0].key, signups[1].key);
   await assertPage('document.querySelector("#signup-password").value === "" && document.querySelector("#signup-password-confirm").value === "" && !document.body.textContent.includes("Expires in")');
-  await assertPage('document.querySelector("#alt-view").textContent.includes("Recovery settings") && document.querySelector("#alt-view").textContent.includes("External sending")');
-  await assertPage('document.querySelector("#alt-view a[href=\\"/billing/\\"]").textContent === "External sending"');
+  await wait('document.querySelector("#pricing-catalog").dataset.state === "ready" && document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
+  await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 3');
+  await assertPage('document.querySelector("#recovery-username").value === "+000123@axi.im" && document.querySelector("#recovery-password").value === "" && !document.querySelector("#recovery-email-wrap").hidden');
+  await assertPage('document.querySelector("#recovery-form button[type=submit]").textContent === "Send verification email"');
+  await assertPage('document.querySelector("#alt-view").textContent.includes("Always check your spam or junk folder") && document.querySelector("#alt-view").textContent.includes("other emails from Axichat")');
+  await assertPage('Array.from(document.querySelectorAll("[data-package-label]")).map(e=>e.textContent).join(",") === "Monthly,Annual" && document.querySelector("#catalog-description").textContent === "Send email from your linked email accounts."');
+  await assertPage('document.querySelector("#alt-view a[href=\\"/billing/\\"]").textContent === "Upgrade to Axichat Pro"');
+  await assertPage('document.querySelector("#recovery-form").getBoundingClientRect().width > 0 && document.querySelector("#pricing-catalog").getBoundingClientRect().width > 0');
+  for (const [width, theme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1440, 'light'], [1440, 'dark']]) {
+    await cdp('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:width<500});
+    await evaluate(`if(document.documentElement.dataset.theme!==${JSON.stringify(theme)})document.querySelector('[data-theme-toggle]').click()`);
+    await new Promise(resolve=>setTimeout(resolve,400));
+    await assertPage('document.documentElement.scrollWidth <= innerWidth && document.querySelector("[data-completion-downloads]").getBoundingClientRect().width <= 672');
+    await assertPage('Array.from(document.querySelectorAll(".signup-completion > section")).every(section=>section.getBoundingClientRect().height > 0)');
+    await evaluate('window.scrollTo({top:0,behavior:"instant"})');
+    const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+    await writeFile(`.ui-review/signup-fixture-${width}-${theme}.png`,Buffer.from(shot.data,'base64'));
+  }
+  await fill('#recovery-password', fixtures.fixturePassword); await fill('#recovery-email', 'signup@example.net'); await click('#recovery-form button[type=submit]');
+  await wait('!document.querySelector("#challenge-panel").hidden');
+  await assertPage('document.querySelector("#challenge-description").textContent.includes("spam or junk") && document.querySelector("#recovery-password").value === ""');
+  await fill('#verification-code', '000123'); await click('#challenge-form button[type=submit]');
+  await wait('document.querySelector("#challenge-panel").hidden && document.querySelector("#status-email").textContent.includes("n***")');
+  await assertPage('!document.querySelector("[data-completion-downloads]").hidden && document.querySelector("#pricing-catalog").dataset.state === "ready" && document.querySelector("#recovery-password").value === ""');
   await go('/register/'); await wait('document.documentElement.hasAttribute("data-registration-ready")');
   await fill('#signup-localpart', '+000456'); await fill('#signup-password', fixtures.fixturePassword); await fill('#signup-password-confirm', fixtures.fixturePassword);
   await click('#signup-submit'); await wait('document.querySelector("#signup-error").textContent.includes("temporarily unavailable")');
-  await fill('#signup-localpart', '+000789'); await click('#signup-submit'); await wait('document.querySelector("[data-continue-free]")');
+  await fill('#signup-localpart', '+000789'); await click('#signup-submit'); await wait('document.querySelector("[data-completion-downloads]")');
   const changed = fixtures.calls.filter(call => call.path === '/api/signup').slice(-2);
   assert.notEqual(changed[0].key, changed[1].key);
   const received = fixtures.holdSignup('+000999');
@@ -283,7 +337,7 @@ try {
   maintenanceActive = false; await evaluate('window.dispatchEvent(new Event("online"))');
   await wait('document.querySelector("#maintenance-notice").hidden');
   await fill('#signup-password', fixtures.fixturePassword); await fill('#signup-password-confirm', fixtures.fixturePassword); await click('#signup-submit');
-  await wait('document.querySelector("[data-continue-free]")');
+  await wait('document.querySelector("[data-completion-downloads]")');
   const maintenanceAttempts = fixtures.calls.filter(call => call.path === '/api/signup' && call.data.localpart === '+000999');
   assert.equal(maintenanceAttempts.length, 2); assert.notEqual(maintenanceAttempts[0].key, maintenanceAttempts[1].key);
   const protectedCalls = fixtures.calls.filter(call => call.path !== '/api/signup');
@@ -300,6 +354,33 @@ try {
     await new Promise(resolve => setTimeout(resolve, 400));
     await assertPage('parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) >= 30');
     await assertPage('document.documentElement.scrollWidth <= innerWidth');
+    if (page === 'plans') {
+      await assertPage(`Array.from(document.querySelectorAll('.price-card')).every(card => {
+        const benefit = getComputedStyle(card.querySelector('.price-card__benefit').hidden ? document.querySelector('#catalog-description') : card.querySelector('.price-card__benefit'));
+        const price = getComputedStyle(card.querySelector('.account-price'));
+        const region = getComputedStyle(card.querySelector('.price-card__price'));
+        return parseFloat(price.fontSize) <= parseFloat(benefit.fontSize) * 1.25
+          && benefit.color === getComputedStyle(document.body).color
+          && region.backgroundColor === 'rgba(0, 0, 0, 0)';
+      })`);
+      await assertPage('document.querySelector("[data-package-label]").textContent === "Monthly" && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top');
+      await assertPage('document.querySelector("#pricing-compatibility").getBoundingClientRect().width === document.querySelector(".pricing-terms").getBoundingClientRect().width && document.querySelector("#pricing-compatibility").getBoundingClientRect().bottom <= document.querySelector(".pricing-terms").getBoundingClientRect().top');
+      await assertPage(`(() => {
+        const links = [...document.querySelectorAll('.footer-links > a')];
+        const height = links[0].getBoundingClientRect().height;
+        return links.every(link => Math.abs(link.getBoundingClientRect().height - height) < 1);
+      })()`);
+      await assertPage(`(() => {
+        const words = [...document.querySelector('.footer-register').children];
+        return words.every(word => Math.abs(word.getBoundingClientRect().top - words[0].getBoundingClientRect().top) < 1);
+      })()`);
+      await assertPage(`(() => {
+        const footer = document.querySelector('.site-footer');
+        const metadata = footer.querySelector('.footer-meta');
+        return metadata.getBoundingClientRect().top >= footer.querySelector('.footer-layout').getBoundingClientRect().bottom
+          && metadata.contains(footer.querySelector('#footer-year')) && metadata.contains(footer.querySelector('iframe[data-status-badge]'));
+      })()`);
+    }
     const screenshot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(`.ui-review/${page}-${width}-${theme}.png`, Buffer.from(screenshot.data, 'base64'));
   }

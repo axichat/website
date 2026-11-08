@@ -12,7 +12,7 @@ async function fixture(context: TestContext) {
   const root = await mkdtemp(resolve(scratch, "design-system-test-"));
   context.after(() => rm(root, { recursive: true, force: true }));
   const pages = JSON.parse(await readFile(resolve(repository, "src/pages.json"), "utf8"));
-  for (const file of ["src/pages.json", "public/sitemap.xml", "public/_redirects", "design/page-template.html", "design/components.html", "scripts/new-page.mjs", "scripts/check-design.mjs", ...pages.map((page: { file: string }) => page.file)]) {
+  for (const file of ["src/pages.json", "src/pricing-section.html", "src/recovery-section.html", "public/sitemap.xml", "public/_redirects", "design/page-template.html", "design/components.html", "scripts/new-page.mjs", "scripts/check-design.mjs", ...pages.map((page: { file: string }) => page.file)]) {
     await mkdir(dirname(resolve(root, file)), { recursive: true });
     await copyFile(resolve(repository, file), resolve(root, file));
   }
@@ -92,4 +92,12 @@ test("new pages cannot bypass shared typography and action roles", async context
   pages.find((page: { id: string }) => page.id === "example").layout = "landing";
   await writeFile(registry, JSON.stringify(pages));
   assert.match(check(root).stderr, /instead of inline styles/);
+});
+
+test("shared account sections are validated wherever they are embedded", async context => {
+  const root = await fixture(context);
+  const path = resolve(root, "src/recovery-section.html");
+  const source = await readFile(path, "utf8");
+  await writeFile(path, source.replace('class="field-control"', 'class="private-field"'));
+  assert.match(check(root).stderr, /field must use the shared field-control/);
 });

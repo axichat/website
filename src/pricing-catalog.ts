@@ -1,0 +1,67 @@
+import { AccountApi, ApiError, errorMessage, readPublicConfig } from "./account-api";
+import { byId as elementById, message, retryControl } from "./account-ui";
+import { BillingCatalog } from "./billing-catalog";
+import { pricingView } from "./pricing-view";
+
+export function setUpPricingCatalog(root: HTMLElement) {
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
+  const notice = byId("catalog-message");
+  const retry = byId<HTMLButtonElement>("catalog-retry");
+  const section = byId("pricing-catalog");
+  const packages = byId("catalog-packages");
+  const description = byId("catalog-description");
+  const tax = byId("catalog-tax");
+  let cancelCooldown = () => {};
+
+  try {
+    const api = new AccountApi(readPublicConfig());
+    const catalog = new BillingCatalog(api);
+    const deploymentNotice = root.querySelector<HTMLElement>("#deployment-notice");
+    if (deploymentNotice) deploymentNotice.hidden = api.config.environment !== "sandbox";
+
+    async function loadCatalog() {
+      if (catalog.pending || Date.now() < catalog.retryAt) return;
+      cancelCooldown();
+      retry.disabled = true;
+      packages.setAttribute("aria-busy", "true");
+      section.dataset.state = catalog.current ? "refreshing" : "loading";
+      const next = await catalog.load();
+      if (next) {
+        packages.replaceChildren();
+        const view = pricingView(next.packages);
+        for (const option of view.options) {
+          const card = byId<HTMLTemplateElement>("catalog-package-template").content.cloneNode(true) as DocumentFragment;
+          card.querySelector<HTMLElement>(".price-card")!.dataset.packageId = option.item.package_id;
+          card.querySelector("[data-package-label]")!.textContent = option.label;
+          message(card.querySelector<HTMLElement>("[data-package-name]")!, view.description ? "" : option.description);
+          card.querySelector("[data-package-price]")!.textContent = option.price;
+          const cardTax = card.querySelector<HTMLElement>("[data-package-tax]")!;
+          message(cardTax, option.tax);
+          packages.append(card);
+        }
+        message(description, view.description);
+        message(tax, view.tax);
+        section.dataset.state = next.stale ? "stale" : "ready";
+        message(notice, next.stale ? "These cached prices may be outdated. New purchases are paused until fresh prices are available." : "");
+      } else {
+        if (!catalog.current) { packages.replaceChildren(); message(tax, ""); message(description, ""); }
+        section.dataset.state = catalog.current ? "stale" : "error";
+        message(notice, `${errorMessage(catalog.error)}${catalog.current ? " Displayed prices may be outdated; new purchases are paused." : ""}`);
+      }
+      packages.setAttribute("aria-busy", "false");
+      retry.disabled = false;
+      cancelCooldown = retryControl(retry, new ApiError("rate_limited", 429, catalog.retryAt));
+    }
+
+    retry.addEventListener("click", () => { void loadCatalog(); });
+    void loadCatalog();
+  } catch (error) {
+    retry.disabled = true;
+    section.dataset.state = "error";
+    packages.replaceChildren();
+    message(tax, "");
+    message(description, "");
+    packages.setAttribute("aria-busy", "false");
+    message(notice, errorMessage(error));
+  }
+}

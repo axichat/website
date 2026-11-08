@@ -1,0 +1,38 @@
+<section id="pricing-catalog" class="pricing-catalog" aria-labelledby="pro-title" data-state="loading">
+        <div class="pricing-offer-heading">
+          <h2 id="pro-title" class="pricing-product">Axichat Pro</h2>
+          <button id="catalog-retry" type="button" class="text-action">Refresh prices</button>
+        </div>
+        <p id="catalog-description" class="pricing-description price-card__benefit" hidden></p>
+        <div id="catalog-packages" class="price-grid" aria-live="polite" aria-busy="true">
+          <div class="price-card price-card--loading" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="price-card price-card--loading" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <template id="catalog-package-template">
+          <article class="price-card">
+            <div class="price-card__price">
+              <h3 class="price-card__label" data-package-label></h3>
+              <p class="account-price" data-package-price></p>
+            </div>
+            <div class="price-card__details">
+              <p class="price-card__name price-card__benefit" data-package-name hidden></p>
+              <p class="price-card__tax" data-package-tax hidden></p>
+            </div>
+          </article>
+        </template>
+        <p id="catalog-tax" class="pricing-tax account-help" hidden></p>
+        <div class="inline-status">
+          <p id="catalog-message" class="account-help" role="status">Loading current prices…</p>
+        </div>
+        <div class="pricing-actions">
+          <a class="primary-action" href="%BASE_URL%billing/">Upgrade to Axichat Pro</a>
+          <p class="account-help">Choose your billing frequency in checkout.</p>
+          <a class="text-action" href="%BASE_URL%billing/#manage-title">Manage subscription</a>
+        </div>
+        <div class="pricing-disclosures">
+          <p class="account-notice" id="pricing-compatibility">External sending requires Axichat <strong>v0.9.0 or later</strong>. This version may not yet be available on your platform because app-store reviews can take time. Only buy after you have installed a compatible client.</p>
+          <div class="pricing-terms">
+            <p class="account-help">Plans renew automatically until cancelled. Cancel at any time in Stripe; your paid access continues until its expiry date. Hosted checkout shows the final taxes, discounts, and total before you pay.</p>
+          </div>
+        </div>
+      </section>

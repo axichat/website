@@ -19,28 +19,7 @@
       <div class="page-heading page-heading--centered">
         <h1 id="pricing-title">Pricing</h1>
       </div>
-      <section id="pricing-catalog" class="pricing-catalog" aria-labelledby="pricing-title" data-state="loading">
-        <div id="catalog-packages" class="price-grid" aria-live="polite" aria-busy="true">
-          <div class="price-card price-card--loading" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="price-card price-card--loading" aria-hidden="true"><span></span><span></span><span></span></div>
-        </div>
-        <template id="catalog-package-template">
-          <article class="price-card"><h2 class="price-card__name" data-package-name></h2><p class="account-price" data-package-price></p><p class="price-card__period" data-package-period></p><p class="price-card__tax" data-package-tax></p></article>
-        </template>
-        <div class="inline-status">
-          <p id="catalog-message" class="account-help" role="status">Loading current prices…</p>
-          <button id="catalog-retry" type="button" class="text-action">Refresh prices</button>
-        </div>
-        <p class="account-notice" id="pricing-compatibility">External sending requires Axichat <strong>v0.9.0 or later</strong>. This version may not yet be available on your platform because app-store reviews can take time. Only buy after you have installed a compatible client.</p>
-        <div class="form-actions pricing-actions">
-          <a class="primary-action" href="%BASE_URL%billing/">Upgrade</a>
-          <a class="text-action" href="%BASE_URL%billing/#manage-title">Manage subscription</a>
-        </div>
-        <div class="pricing-terms">
-          <p class="account-help">Plans renew automatically until cancelled. Cancel at any time in Stripe; your paid access continues until its expiry date. Hosted checkout shows the final taxes, discounts, and total before you pay.</p>
-          <p class="account-help">We may discontinue the plan or its use in future client versions. If the offering ends, we will stop renewals and honor remaining paid access or refund unused prepaid time, as described in the <a href="%BASE_URL%terms/">Terms</a>.</p>
-        </div>
-      </section>
+      <!-- AXICHAT_PRICING -->
       <p class="page-links account-help"><a href="%BASE_URL%terms/">Terms</a> · <a href="%BASE_URL%privacy/">Privacy policy</a></p>
       <noscript><p class="account-notice">JavaScript is required to load current prices.</p></noscript>
     </main>

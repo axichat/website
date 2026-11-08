@@ -1,7 +1,7 @@
 import { ApiError, type Credentials } from "./account-api";
 
-export function byId<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
+export function byId<T extends HTMLElement>(id: string, root: ParentNode = document): T {
+  const element = root.querySelector(`#${id}`);
   if (!element) throw new Error(`Missing interface element: ${id}`);
   return element as T;
 }

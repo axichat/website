@@ -49,6 +49,7 @@
           <div class="form-field"><label for="example-username">Username or full account address</label><input id="example-username" class="field-control" type="text" autocomplete="off" aria-describedby="example-help" /><p id="example-help" class="account-help">An explanation belongs directly beside its field.</p></div>
           <div class="form-field"><label for="example-password">Current account password</label><input id="example-password" class="field-control" type="password" autocomplete="off" /></div>
           <div class="form-field"><label for="example-disabled">Disabled field</label><input id="example-disabled" class="field-control" type="text" disabled /></div>
+          <fieldset class="form-field choice-list"><legend>Action</legend><label class="account-check"><input type="radio" name="example-action" checked /><span>Check existing recovery methods</span></label><label class="account-check"><input type="radio" name="example-action" /><span>Set up or replace recovery email</span></label></fieldset>
           <pre class="component-code"><code>&lt;fieldset class="form-stack"&gt;
   &lt;div class="form-field"&gt;
     &lt;label for="account"&gt;Your account&lt;/label&gt;
@@ -66,9 +67,12 @@
         </div>
       </section>
       <section id="prices" class="account-section" aria-labelledby="prices-title">
-        <div class="account-section__heading"><h2 id="prices-title" class="account-section-heading">Prices</h2><p class="account-help">Price cards describe billing options. They are not buttons. Real prices must come from the catalog; these values are examples for this development page.</p></div>
+        <div class="account-section__heading"><h2 id="prices-title" class="account-section-heading">Prices</h2><p class="account-help">Axichat Pro is one offering with monthly and annual billing. Use one shared upgrade action. Real prices and benefits come from the catalog; these values are examples for this development page.</p></div>
         <div class="account-section__body">
-          <article class="price-card"><h3 class="price-card__name">Send email from your linked email accounts. Billed monthly.</h3><p class="account-price">$7.63</p><p class="price-card__period">Billed every month.</p><p class="price-card__tax">Applicable taxes are added at checkout.</p></article>
+          <div class="pricing-offer-heading"><h3 class="pricing-product">Axichat Pro</h3></div>
+          <p class="pricing-description price-card__benefit">Send email from your linked email accounts.</p>
+          <div class="price-grid"><article class="price-card"><div class="price-card__price"><h4 class="price-card__label">Monthly</h4><p class="account-price">$7.63</p></div></article><article class="price-card"><div class="price-card__price"><h4 class="price-card__label">Annual</h4><p class="account-price">$65.12</p></div></article></div>
+          <div class="pricing-actions"><a class="primary-action" href="%BASE_URL%billing/">Upgrade to Axichat Pro</a><p class="account-help">Choose your billing frequency in checkout.</p></div>
         </div>
       </section>
       <section id="new-page" class="account-section" aria-labelledby="new-page-title">

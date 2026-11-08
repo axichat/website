@@ -10,6 +10,8 @@ import {
 } from "./registration-monitor";
 import { signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./account-api";
 import { OperationScope } from "./account-ui";
+import { setUpPricingCatalog } from "./pricing-catalog";
+import { setUpRecoverySettings } from "./recovery-settings";
 
 type PublicAxiConfig = {
   backendBaseUrl: string;
@@ -861,11 +863,12 @@ function showCompleted(account: SignupSuccess) {
   showAltView("", true);
   const template = byId<HTMLTemplateElement>("signup-complete-template");
   altView.append(template.content.cloneNode(true));
-  altView.querySelector<HTMLButtonElement>("[data-continue-free]")!.addEventListener("click", event => {
-    altView.querySelector<HTMLElement>("[data-completion-downloads]")!.hidden = false;
-    (event.currentTarget as HTMLButtonElement).hidden = true;
-  });
+  shell.dataset.registerView = "complete";
+  shell.classList.remove("max-w-2xl", "max-w-md");
+  altView.classList.add("signup-completion");
   setUpDownloadGrid(altView);
+  setUpRecoverySettings(altView, { username: account.email, preferSetup: true });
+  setUpPricingCatalog(altView);
 }
 
 async function handleSignup(event: Event) {
@@ -1155,4 +1158,9 @@ function setUpSignupForm() {
   document.documentElement.setAttribute("data-registration-ready", "");
 }
 
-setUpSignupForm();
+if (import.meta.env.DEV && new URLSearchParams(location.search).get("preview") === "signup-success") {
+  document.documentElement.setAttribute("data-registration-ready", "");
+  showCompleted({ username: "previewuser", email: `previewuser@${config.accountDomain}` });
+} else {
+  setUpSignupForm();
+}
