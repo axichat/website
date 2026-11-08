@@ -8,6 +8,8 @@ const retry = byId<HTMLButtonElement>("catalog-retry");
 const check = byId<HTMLButtonElement>("billing-check");
 const compatible = byId<HTMLInputElement>("compatible-client");
 const portal = byId<HTMLAnchorElement>("management-link");
+const catalogSection = byId("pricing-catalog");
+const packages = byId("catalog-packages");
 let accountUsername = byId<HTMLInputElement>("billing-username").value.trim();
 let api: AccountApi;
 let catalog: Catalog | null = null;
@@ -48,11 +50,13 @@ async function loadCatalog(): Promise<Catalog | null> {
   if (catalogPending || Date.now() < catalogRetryAt) return null;
   cancelCatalogCooldown();
   catalogPending = true; retry.disabled = true;
+  packages.setAttribute("aria-busy", "true");
+  catalogSection.dataset.state = catalog ? "refreshing" : "loading";
   try {
     const next = await api.catalog();
     if (next.environment !== (api.config.environment ?? "production")) throw new ApiError("configuration_error");
     catalog = next;
-    const root = byId("catalog-packages"); root.replaceChildren();
+    const root = packages; root.replaceChildren();
     for (const item of next.packages) {
       const formatted = formatPackage(item);
       const card = byId<HTMLTemplateElement>("catalog-package-template").content.cloneNode(true) as DocumentFragment;
@@ -63,6 +67,7 @@ async function loadCatalog(): Promise<Catalog | null> {
       root.append(card);
     }
     showPortal(next.management.url);
+    catalogSection.dataset.state = next.stale ? "stale" : "ready";
     message(catalogNotice, next.stale ? "These cached prices may be outdated. New purchases are paused until fresh prices are available." : "Current prices. Choose Monthly or Annual in hosted checkout.");
     return next;
   } catch (error) {
@@ -70,10 +75,13 @@ async function loadCatalog(): Promise<Catalog | null> {
     if (error instanceof ApiError && error.code === "rate_limited" && !catalogRetryAt) catalogRetryAt = Date.now() + 60000;
     if (error instanceof ApiError && error.code === "billing_catalog_unavailable" && !catalogRetryAt) catalogRetryAt = Date.now() + 300000;
     if (catalog) catalog = { ...catalog, stale: true };
+    else packages.replaceChildren();
+    catalogSection.dataset.state = catalog ? "stale" : "error";
     message(catalogNotice, `${errorMessage(error)}${catalog ? " Displayed prices may be outdated; new purchases are paused." : ""}`);
     return null;
   } finally {
     catalogPending = false; retry.disabled = false;
+    packages.setAttribute("aria-busy", "false");
     if (catalogRetryAt > Date.now()) cancelCatalogCooldown = retryControl(retry, new ApiError("rate_limited", 429, catalogRetryAt));
   }
 }
@@ -121,7 +129,7 @@ form.addEventListener("submit", async event => {
     if (!operation.current()) return;
     billingRetryAt = error instanceof ApiError ? error.retryAt : 0;
     if (error instanceof ApiError && error.code === "rate_limited" && !billingRetryAt) billingRetryAt = Date.now() + 60000;
-    message(notice, errorMessage(error));
+    message(notice, errorMessage(error), "error");
   } finally {
     credentials.password = "";
     if (inFlightCredentials === credentials) inFlightCredentials = null;
@@ -150,4 +158,10 @@ try {
     message(notice, "After checkout, enter your credentials again to check whether payment has been confirmed.");
   }
   void loadCatalog();
-} catch (error) { configurationError = true; syncForm(); retry.disabled = true; message(notice, errorMessage(error)); }
+} catch (error) {
+  configurationError = true; syncForm(); retry.disabled = true;
+  catalogSection.dataset.state = "error";
+  packages.replaceChildren(); packages.setAttribute("aria-busy", "false");
+  message(catalogNotice, errorMessage(error));
+  message(notice, errorMessage(error), "error");
+}

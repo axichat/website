@@ -1,5 +1,5 @@
 import { AccountApi, ApiError, errorMessage, readPublicConfig, type Capabilities, type Challenge, type Credentials } from "./account-api";
-import { busy, byId, clearFields, credentialsFrom, message, OperationScope, retryControl } from "./account-ui";
+import { busy, byId, clearFields, credentialsFrom, message, OperationScope } from "./account-ui";
 import { createQrSvg } from "./qr";
 
 const form = byId<HTMLFormElement>("recovery-form");
@@ -19,7 +19,8 @@ let countdown: ReturnType<typeof setInterval> | undefined;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let retryAt = 0;
 let capabilitiesRetryAt = 0;
-let cancelCapabilitiesCooldown = () => {};
+let capabilitiesPending = false;
+let capabilitiesRetryTimer: ReturnType<typeof setTimeout> | undefined;
 const scope = new OperationScope(() => {
   if (active) active.credentials.password = "";
   if (inFlightCredentials) inFlightCredentials.password = "";
@@ -35,8 +36,15 @@ const scope = new OperationScope(() => {
 scope.bind();
 
 function syncForms() {
+  const feedback = byId(active ? "challenge-feedback" : "recovery-feedback");
+  if (notice.parentElement !== feedback) feedback.append(notice);
   busy(form, pending || configurationError);
   busy(challengeForm, pending || configurationError || !active);
+  if (capabilitiesRetryTimer) clearTimeout(capabilitiesRetryTimer);
+  retry.disabled = pending || configurationError || capabilitiesPending || Date.now() < capabilitiesRetryAt;
+  if (Date.now() < capabilitiesRetryAt) {
+    capabilitiesRetryTimer = setTimeout(syncForms, Math.min(capabilitiesRetryAt - Date.now(), 2147483647));
+  }
   if (retryTimer) clearTimeout(retryTimer);
   if (Date.now() < retryAt) {
     for (const root of [form, challengeForm]) root.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = true;
@@ -59,9 +67,9 @@ function rateLimit(error: unknown) {
 }
 
 async function loadCapabilities() {
-  if (Date.now() < capabilitiesRetryAt) return;
-  cancelCapabilitiesCooldown();
-  retry.disabled = true;
+  if (capabilitiesPending || Date.now() < capabilitiesRetryAt) return;
+  capabilitiesPending = true;
+  syncForms();
   try {
     const p = await api.request<Capabilities>("/api/recovery/capabilities");
     if (typeof p?.email !== "boolean" || typeof p?.totp !== "boolean") throw new ApiError("invalid_response");
@@ -75,10 +83,11 @@ async function loadCapabilities() {
     message(byId("capabilities-message"), capabilities.email || capabilities.totp ? "Choose a supported method below. Changes require your current account password." : "No recovery methods are currently supported by this deployment.");
   } catch (error) {
     capabilitiesRetryAt = error instanceof ApiError ? error.retryAt : 0;
+    if (error instanceof ApiError && error.code === "rate_limited" && !capabilitiesRetryAt) capabilitiesRetryAt = Date.now() + 60000;
     message(byId("capabilities-message"), errorMessage(error));
   } finally {
-    retry.disabled = false;
-    if (capabilitiesRetryAt > Date.now()) cancelCapabilitiesCooldown = retryControl(retry, new ApiError("rate_limited", 429, capabilitiesRetryAt));
+    capabilitiesPending = false;
+    syncForms();
   }
 }
 
@@ -152,7 +161,7 @@ form.addEventListener("submit", async event => {
       active = { method, credentials, challenge, expiresAt: Date.now() + challenge.expires_in_seconds * 1000 };
       showChallenge(); message(notice, "Complete verification below. Your previous recovery method remains active until confirmation succeeds.");
     }
-  } catch (error) { failure = error; if (operation.current()) message(notice, errorMessage(error)); }
+  } catch (error) { failure = error; if (operation.current()) message(notice, errorMessage(error), "error"); }
   finally {
     if (active?.credentials !== credentials) credentials.password = "";
     if (inFlightCredentials === credentials) inFlightCredentials = null;
@@ -192,7 +201,7 @@ challengeForm.addEventListener("submit", async event => {
     if (!operation.current()) return;
     if (error instanceof ApiError && ["auth_failed", "challenge_expired", "challenge_failed"].includes(error.code)) scope.clear();
     rateLimit(error);
-    message(notice, errorMessage(error));
+    message(notice, errorMessage(error), "error");
   } finally {
     if (inFlightCredentials === context.credentials) inFlightCredentials = null;
     if (operation.current()) { code.value = ""; pending = false; syncForms(); syncAction(); rateLimit(failure); }

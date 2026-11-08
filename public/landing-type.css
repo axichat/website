@@ -14,7 +14,7 @@
   font-display: swap;
 }
 
-:is(.home-page, .account-page) {
+:is(.home-page, .account-page, .content-page) {
   --landing-font: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--landing-font);
   --font-display: var(--landing-font);
@@ -22,15 +22,15 @@
   font-family: var(--landing-font);
 }
 
-html[data-landing-typeface="plex"] :is(.home-page, .account-page) {
+html[data-landing-typeface="plex"] :is(.home-page, .account-page, .content-page) {
   --landing-font: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
-html[data-landing-typeface="source"] :is(.home-page, .account-page) {
+html[data-landing-typeface="source"] :is(.home-page, .account-page, .content-page) {
   --landing-font: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
 }
 
-:is(.home-page, .account-page) :is(h1, h2, h3, h4, .card-title, .faq-item summary, .feature-groups strong) {
+:is(.home-page, .account-page, .content-page) :is(h1, h2, h3, h4, .card-title, .faq-item summary, .feature-groups strong) {
   font-family: var(--landing-font);
 }
 

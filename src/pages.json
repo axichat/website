@@ -1,0 +1,11 @@
+[
+  { "id": "main", "file": "index.html", "route": "/", "layout": "landing" },
+  { "id": "notFound", "file": "404.html", "route": "/404.html", "layout": "centered" },
+  { "id": "register", "file": "register/index.html", "route": "/register/", "layout": "registration" },
+  { "id": "downloads", "file": "downloads/index.html", "route": "/downloads/", "layout": "downloads" },
+  { "id": "donate", "file": "donate/index.html", "route": "/donate/", "layout": "centered" },
+  { "id": "privacy", "file": "privacy/index.html", "route": "/privacy/", "layout": "article" },
+  { "id": "terms", "file": "terms/index.html", "route": "/terms/", "layout": "article" },
+  { "id": "plans", "file": "plans/index.html", "route": "/plans/", "layout": "pricing" },
+  { "id": "recovery", "file": "recovery/index.html", "route": "/recovery/", "layout": "form" }
+]

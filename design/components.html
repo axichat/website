@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
+    <title>Interface patterns - Axichat development</title>
+    <meta name="robots" content="noindex, nofollow" />
+  </head>
+  <body class="content-page">
+    <!-- AXICHAT_HEADER -->
+    <main id="main-content" class="site-shell page-layout component-reference">
+      <div class="page-heading">
+        <h1>Interface patterns</h1>
+        <p>Working examples built from the website’s own components. Use the theme switch to inspect both themes. This page is available only in development.</p>
+      </div>
+      <nav class="component-index" aria-label="Component examples">
+        <a class="text-action" href="#actions">Actions</a>
+        <a class="text-action" href="#fields">Forms</a>
+        <a class="text-action" href="#feedback">Feedback</a>
+        <a class="text-action" href="#prices">Prices</a>
+        <a class="text-action" href="#new-page">New pages</a>
+      </nav>
+      <section id="actions" class="account-section" aria-labelledby="actions-title">
+        <div class="account-section__heading">
+          <h2 id="actions-title" class="account-section-heading">Actions</h2>
+          <p class="account-help">One primary action finishes a task. Use an outline for an alternative destination and a text action for utilities such as refresh or clear.</p>
+        </div>
+        <div class="account-section__body form-stack">
+          <div class="form-actions">
+            <button type="button" class="primary-action">Continue</button>
+            <div class="form-actions__secondary"><button type="button" class="text-action">Refresh prices</button><button type="button" class="text-action">Clear credentials</button></div>
+          </div>
+          <div class="component-actions"><button type="button" class="secondary-action">Manage subscription</button><button type="button" class="primary-action" disabled>Unavailable</button></div>
+          <pre class="component-code"><code>&lt;div class="form-actions"&gt;
+  &lt;button class="primary-action"&gt;Continue&lt;/button&gt;
+  &lt;div class="form-actions__secondary"&gt;
+    &lt;button class="text-action"&gt;Clear credentials&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+        </div>
+      </section>
+      <section id="fields" class="account-section" aria-labelledby="fields-title">
+        <div class="account-section__heading">
+          <h2 id="fields-title" class="account-section-heading">Forms</h2>
+          <p class="account-help">Keep each label, field, and explanation together. Use form-stack between fields and form-field inside each group. Credentials must never be placed in a URL.</p>
+        </div>
+        <div class="account-section__body form-stack">
+          <div class="form-field"><label for="example-username">Username or full account address</label><input id="example-username" class="field-control" type="text" autocomplete="off" aria-describedby="example-help" /><p id="example-help" class="account-help">An explanation belongs directly beside its field.</p></div>
+          <div class="form-field"><label for="example-password">Current account password</label><input id="example-password" class="field-control" type="password" autocomplete="off" /></div>
+          <div class="form-field"><label for="example-disabled">Disabled field</label><input id="example-disabled" class="field-control" type="text" disabled /></div>
+          <pre class="component-code"><code>&lt;fieldset class="form-stack"&gt;
+  &lt;div class="form-field"&gt;
+    &lt;label for="account"&gt;Your account&lt;/label&gt;
+    &lt;input id="account" class="field-control" /&gt;
+  &lt;/div&gt;
+&lt;/fieldset&gt;</code></pre>
+        </div>
+      </section>
+      <section id="feedback" class="account-section" aria-labelledby="feedback-title">
+        <div class="account-section__heading"><h2 id="feedback-title" class="account-section-heading">Feedback</h2><p class="account-help">Put feedback beside the active form. Use warning styling for a limitation that matters before continuing, never as a decorative feature card.</p></div>
+        <div class="account-section__body form-stack">
+          <p class="status-message" role="status">Checking your account…</p>
+          <p class="status-message" data-tone="error" role="status">Something went wrong. Please try again.</p>
+          <aside class="account-notice"><h3>Install a compatible client before buying</h3><p>Only buy after you have installed a compatible client.</p></aside>
+        </div>
+      </section>
+      <section id="prices" class="account-section" aria-labelledby="prices-title">
+        <div class="account-section__heading"><h2 id="prices-title" class="account-section-heading">Prices</h2><p class="account-help">Price cards describe billing options. They are not buttons. Real prices must come from the catalog; these values are examples for this development page.</p></div>
+        <div class="account-section__body">
+          <article class="price-card"><h3>Monthly</h3><p class="account-price">$7.63</p><p class="price-card__period">Billed every month.</p><p class="price-card__tax">Applicable taxes are added at checkout.</p></article>
+        </div>
+      </section>
+      <section id="new-page" class="account-section" aria-labelledby="new-page-title">
+        <div class="account-section__heading"><h2 id="new-page-title" class="account-section-heading">New pages</h2><p class="account-help">Generate the shared shell and register the page automatically. Then fill the content using the patterns above. The build checks that new pages use these shared roles.</p></div>
+        <div class="account-section__body"><pre class="component-code"><code>npm run page:new -- example \
+  --title "Page title" \
+  --description "Page description" \
+  --layout form
+
+npm run check:design
+npm run build</code></pre></div>
+      </section>
+    </main>
+    <!-- AXICHAT_FOOTER -->
+  </body>
+</html>

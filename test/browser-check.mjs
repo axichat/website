@@ -106,6 +106,9 @@ try {
   await assertPage('document.querySelector("h1").textContent === "Pricing"');
   await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
   await assertPage('document.body.textContent.includes("v0.9.0 or later") && document.body.textContent.includes("app-store reviews")');
+  await assertPage('document.querySelector("#catalog-packages").getAttribute("aria-busy") === "false"');
+  await assertPage('document.querySelector("#catalog-packages").getBoundingClientRect().bottom < document.querySelector("#compatibility-title").getBoundingClientRect().top');
+  await assertPage(`Array.from(document.querySelectorAll('.form-field > .field-control')).every(field => parseFloat(getComputedStyle(field).fontSize) >= 16 && field.getBoundingClientRect().height >= 44)`);
   await credentials('free'); await click('#billing-form button[type="submit"]');
   await wait('document.querySelector("#billing-message").textContent.includes("Confirm that")');
   await assertPage('document.querySelector("#billing-password").value === ""');
@@ -118,6 +121,7 @@ try {
   await credentials('free'); await click('#compatible-client'); await click('#billing-form button[type="submit"]');
   await wait('document.querySelector("#billing-message").textContent.includes("fresh prices")');
   fixtures.setCatalogMode('unavailable'); await go('/plans/'); await wait('document.querySelector("#catalog-message").textContent.includes("temporarily unavailable")');
+  await assertPage('document.querySelector("#catalog-packages").children.length === 0 && document.querySelector("#catalog-packages").getAttribute("aria-busy") === "false"');
   await credentials('paused'); await click('#billing-form button[type="submit"]'); await wait('!document.querySelector("#management-link").hidden');
   await assertPage('document.querySelector("#management-link").href === "https://portal.example.invalid/existing"');
   fixtures.setCatalogMode('fresh'); await go('/plans/?checkout=return&customer_id=untrusted&success=true');
@@ -147,6 +151,14 @@ try {
   await go('/recovery/'); await wait('document.querySelector("#recovery-action").options.length === 5');
   await assertPage('document.querySelector("h1").textContent === "Account recovery"');
   await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
+  fixtures.failNextRecoveryCapabilities(); await click('#capabilities-retry');
+  await wait('document.querySelector("#capabilities-message").textContent.includes("Too many requests")');
+  await credentials('+00123@axi.im', 'recovery');
+  await assertPage('document.querySelector("#capabilities-retry").matches(":disabled")');
+  await click('#recovery-form button[type="submit"]'); await wait('!document.querySelector("#recovery-form").matches(\'[aria-busy="true"]\')');
+  await assertPage('document.querySelector("#capabilities-retry").matches(":disabled")');
+  await wait('!document.querySelector("#capabilities-retry").matches(":disabled")');
+  await click('#capabilities-retry'); await wait('document.querySelector("#capabilities-message").textContent.includes("Choose a supported method")');
   await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('!document.querySelector("#recovery-status").hidden');
   await assertPage('document.querySelector("#status-email").textContent.includes("o***") && document.querySelector("#recovery-password").value === ""');
   await fill('#recovery-username', 'another');
@@ -154,6 +166,8 @@ try {
   await choose('email-start'); await credentials('+00123@axi.im', 'recovery'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type="submit"]');
   await wait('!document.querySelector("#challenge-panel").hidden'); await fill('#verification-code', '111111'); await click('#challenge-form button[type="submit"]');
   await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
+  await assertPage('document.querySelector("#challenge-feedback").contains(document.querySelector("#recovery-message")) && document.querySelector("#recovery-message").dataset.tone === "error"');
+  await assertPage('!document.querySelector("#recovery-cancel").matches(":disabled")');
   await assertPage('document.querySelector("#status-email").textContent.includes("o***") && !document.querySelector("#challenge-panel").hidden');
   await fill('#verification-code', '000123'); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("n***")');
   await assertPage('document.querySelector("#challenge-panel").hidden && document.querySelector("#verification-code").value === ""');

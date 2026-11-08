@@ -5,13 +5,14 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import { downloadGridTemplate } from "./src/download-grid";
 import { defaultLandingTypeface, landingTypefaces, renderSiteHtml, siteIconLinks } from "./src/site-template";
+import pages from "./src/pages.json";
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 const repositoryName = process.env.GITHUB_REPOSITORY?.split("/")[1];
 const githubActionsBase = repositoryName ? `/${repositoryName}/` : "/";
 const base = process.env.VITE_BASE_PATH ?? (process.env.GITHUB_ACTIONS ? githubActionsBase : "/");
 const downloadGridPlaceholder = "<!-- AXICHAT_DOWNLOAD_GRID -->";
-const routeDirectories = ["/downloads", "/register", "/donate", "/terms", "/privacy", "/plans", "/recovery"];
+const routeDirectories = pages.filter(page => page.route !== "/" && page.route.endsWith("/")).map(page => page.route.slice(0, -1));
 const basePrefix = base === "/" ? "" : base.replace(/\/$/, "");
 
 function fingerprintPublicAssets(html: string) {
@@ -74,6 +75,27 @@ function typographyPreviewPlugin(): Plugin {
   };
 }
 
+function componentsPreviewPlugin(): Plugin {
+  return {
+    name: "axichat-components-preview",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(async (request, response, next) => {
+        const url = new URL(request.url || "/", "http://vite.local");
+        if (![`${basePrefix}/__design/components`, `${basePrefix}/__design/components/`].includes(url.pathname)) return next();
+        if (request.method !== "GET" && request.method !== "HEAD") return next();
+        try {
+          const source = readFileSync(resolve(projectRoot, "design/components.html"), "utf8");
+          const html = await server.transformIndexHtml(url.pathname, source);
+          response.setHeader("Content-Type", "text/html; charset=utf-8");
+          response.setHeader("Cache-Control", "no-store");
+          response.end(request.method === "HEAD" ? "" : html);
+        } catch (error) { next(error); }
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, projectRoot, "VITE_AXI_"), ...process.env };
   const source = readFileSync(resolve(projectRoot, "public/config.js"), "utf8");
@@ -112,6 +134,7 @@ export default defineConfig(({ mode }) => {
     configurationPlugin,
     cleanRoutePlugin(),
     typographyPreviewPlugin(),
+    componentsPreviewPlugin(),
     {
       name: "axichat-download-grid",
       transformIndexHtml: {
@@ -127,17 +150,7 @@ export default defineConfig(({ mode }) => {
   ],
   build: {
     rollupOptions: {
-      input: {
-        main: resolve(projectRoot, "index.html"),
-        notFound: resolve(projectRoot, "404.html"),
-        register: resolve(projectRoot, "register/index.html"),
-        downloads: resolve(projectRoot, "downloads/index.html"),
-        donate: resolve(projectRoot, "donate/index.html"),
-        privacy: resolve(projectRoot, "privacy/index.html"),
-        terms: resolve(projectRoot, "terms/index.html"),
-        plans: resolve(projectRoot, "plans/index.html"),
-        recovery: resolve(projectRoot, "recovery/index.html"),
-      },
+      input: Object.fromEntries(pages.map(page => [page.id, resolve(projectRoot, page.file)])),
     },
   },
   };

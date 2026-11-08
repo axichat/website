@@ -354,10 +354,12 @@
           <div id="alt-view" hidden></div>
           <template id="signup-complete-template">
             <p class="text-center">Your free account is ready. Payment and recovery setup are optional.</p>
-            <div class="account-actions account-actions--centered">
+            <div class="form-actions completion-actions">
               <button type="button" class="primary-action" data-continue-free>Continue free</button>
-              <a class="secondary-action" href="%BASE_URL%recovery/">Account recovery</a>
-              <a class="secondary-action" href="%BASE_URL%plans/">External sending</a>
+              <div class="form-actions__secondary">
+                <a class="text-action" href="%BASE_URL%recovery/">Account recovery</a>
+                <a class="text-action" href="%BASE_URL%plans/">External sending</a>
+              </div>
             </div>
             <p class="account-help text-center">Account recovery and external sending will ask for your credentials again. You can return to either page at any time.</p>
             <div data-completion-downloads hidden>

@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 
 const output = resolve(process.argv[2] || 'dist');
 const base = process.env.VITE_BASE_PATH || '/';
-const routes = ['index.html', '404.html', 'register/index.html', 'downloads/index.html',
-  'donate/index.html', 'privacy/index.html', 'terms/index.html', 'plans/index.html', 'recovery/index.html'];
+const pages = JSON.parse(await readFile(new URL('../src/pages.json', import.meta.url), 'utf8'));
+const routes = pages.map(page => page.file);
 const bannerBytes = await readFile(resolve(output, 'images/brand/axichat_banner.png'));
 const brand = 'https://axi.chat/images/brand/axichat_banner.png?v=' + createHash('sha256').update(bannerBytes).digest('hex').slice(0, 12);
 const logoBytes = await readFile(resolve(output, 'images/brand/app_icon_source.png'));

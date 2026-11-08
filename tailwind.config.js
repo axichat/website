@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+
+const pages = JSON.parse(readFileSync(new URL("./src/pages.json", import.meta.url), "utf8"));
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./404.html", "./*/index.html", "./src/**/*.ts"],
+  content: [...pages.map(page => `./${page.file}`), "./src/**/*.ts", "./design/components.html"],
   theme: {
     extend: {
       fontFamily: {

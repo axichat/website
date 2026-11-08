@@ -14,7 +14,11 @@ export function clearFields(root: ParentNode) {
   root.querySelectorAll<HTMLInputElement>('input[type="password"], input[data-secret], input[autocomplete="one-time-code"]').forEach(input => { input.value = ""; });
 }
 
-export function message(element: HTMLElement, text: string) { element.textContent = text; element.hidden = !text; }
+export function message(element: HTMLElement, text: string, tone: "neutral" | "error" = "neutral") {
+  element.textContent = text;
+  element.hidden = !text;
+  element.dataset.tone = tone;
+}
 
 export function busy(form: HTMLFormElement, value: boolean) {
   form.setAttribute("aria-busy", String(value));

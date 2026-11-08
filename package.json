@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run check:design && vite build",
+    "check:design": "node scripts/check-design.mjs",
+    "page:new": "node scripts/new-page.mjs",
     "check:site": "node scripts/check-site.mjs",
     "preview": "vite preview",
     "test": "node --import tsx --test test/*.test.ts",
     "test:contract": "AXI_LIVE_CONTRACT_TESTS=1 node --import tsx --test test/status.contract.test.ts",
     "dev:staging": "vite --mode staging --host 127.0.0.1 --port 5173 --strictPort",
-    "build:staging": "vite build --mode staging",
+    "build:staging": "npm run check:design && vite build --mode staging",
     "test:browser": "node test/browser-check.mjs"
   },
   "devDependencies": {

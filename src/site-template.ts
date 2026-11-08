@@ -237,7 +237,7 @@ export const defaultLandingTypeface = "plex";
 
 export function renderSiteHtml(html: string, requestedTypeface: string = defaultLandingTypeface) {
   const home = /<body\b[^>]*class="[^"]*\bhome-page\b/.test(html);
-  const account = /<body\b[^>]*class="[^"]*\baccount-page\b/.test(html);
+  const account = /<body\b[^>]*class="[^"]*\b(?:account-page|content-page)\b/.test(html);
   if (home || account) {
     const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;
     html = html.replace(/<html\b/, `<html data-landing-typeface="${typeface}"`);

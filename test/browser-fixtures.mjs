@@ -6,6 +6,7 @@ export async function startFixtures(origin) {
   const states = new Map();
   let catalogMode = 'fresh';
   let recoveryStatusRetryAfter = null;
+  let recoveryCapabilitiesRetryAfter = null;
   let heldSignup = '';
   let releaseSignup = () => {};
   let signupReceived = () => {};
@@ -27,7 +28,13 @@ export async function startFixtures(origin) {
           { package_id: 'annual', display_name: 'Annual', amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: 'exclusive' }],
         checkout: { identified_purchase_link: 'https://checkout.example.invalid/fixture' }, management: { url: 'https://portal.example.invalid/fixture' }, stale: catalogMode === 'stale', refreshed_at: '2026-11-04T12:00:00Z' }); return;
     }
-    if (path === '/api/recovery/capabilities') { send({ email: true, totp: true, phone: false, login_2fa: false }); return; }
+    if (path === '/api/recovery/capabilities') {
+      if (recoveryCapabilitiesRetryAfter !== null) {
+        response.setHeader('Retry-After', recoveryCapabilitiesRetryAfter); recoveryCapabilitiesRetryAfter = null;
+        send({ error: 'rate_limited' }, 429); return;
+      }
+      send({ email: true, totp: true, phone: false, login_2fa: false }); return;
+    }
     if (path === '/api/github/stars') { send({ stars: 1234, stale: false }); return; }
     let body = '';
     for await (const chunk of request) { body += chunk; if (body.length > 8192) { send({ error: 'bad_json' }, 400); return; } }
@@ -80,6 +87,7 @@ export async function startFixtures(origin) {
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
     releaseSignup: () => releaseSignup(),
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },
+    failNextRecoveryCapabilities: (seconds = 2) => { recoveryCapabilitiesRetryAfter = String(seconds); },
     setCatalogMode: mode => { catalogMode = mode; }, close: () => {
       releaseSignup(); server.closeAllConnections(); return new Promise(resolve => server.close(resolve));
     } };
