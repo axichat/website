@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 export async function startFixtures(origin) {
   const calls = [];
   const states = new Map();
+  const billingOverrides = new Map();
   let catalogMode = 'fresh';
   let taxMode = 'exclusive';
   const packageNames = {
@@ -65,7 +66,7 @@ export async function startFixtures(origin) {
       send({ customer_id: 'axi_fixture', external_sending: data.username === 'paid', entitlements: data.username === 'paid' ? ['external_sending'] : null,
         access_expires_at: data.username === 'paid' ? Math.floor(Date.now() / 1000) + 86400 : 0,
         billing_action: manage ? 'manage' : data.username === 'unsynced' ? 'unavailable' : 'purchase', checkout_ready: !manage && data.username !== 'unsynced',
-        billing_synced: data.username !== 'unsynced', subscription_management_required: manage, management_url: 'https://portal.example.invalid/existing' }); return;
+        billing_synced: data.username !== 'unsynced', subscription_management_required: manage, management_url: 'https://portal.example.invalid/existing', ...billingOverrides.get(data.username) }); return;
     }
     const state = states.get(data.username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
     states.set(data.username, state);
@@ -95,6 +96,7 @@ export async function startFixtures(origin) {
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },
     failNextRecoveryCapabilities: (seconds = 2) => { recoveryCapabilitiesRetryAfter = String(seconds); },
     setRecoveryMethods: methods => { recoveryMethods = methods; },
+    setBillingIdentity: (username, patch) => { if (patch) billingOverrides.set(username, patch); else billingOverrides.delete(username); },
     setCatalogMode: mode => { catalogMode = mode; }, setTaxMode: mode => { taxMode = mode; }, close: () => {
       releaseSignup(); server.closeAllConnections(); return new Promise(resolve => server.close(resolve));
     } };

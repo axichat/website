@@ -279,6 +279,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .account-section { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: start; gap: var(--space-16); padding-block: var(--space-12); border-top: 1px solid var(--line); }
 .account-section__heading { max-width: 26rem; }
 .account-section__heading > .account-help + .account-help { margin-top: var(--space-3); }
+.billing-register { margin-top: var(--space-6); justify-items: start; }
+.billing-register > p { font-size: var(--type-body); }
 .account-section__body { width: 100%; max-width: var(--form-width); min-width: 0; margin-left: auto; }
 .account-section-heading { margin: 0 0 var(--space-4); font-size: var(--type-panel-title); font-weight: var(--weight-heading); line-height: 1.35; letter-spacing: -0.025em; }
 .account-help { color: var(--ink-muted); font-size: var(--type-small); line-height: 1.65; }
@@ -311,6 +313,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .price-card--loading span:nth-child(3) { width: 75%; }
 .inline-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); }
 .inline-status > p { flex: 1 1 18rem; margin: 0; }
+.inline-status:has(> p[hidden]):has(> button[hidden]) { display: none; }
 .pricing-catalog > .inline-status { justify-content: flex-end; margin-top: var(--space-3); }
 .pricing-catalog > .inline-status:has(> p[hidden]) { display: none; }
 .pricing-tax { margin: var(--space-4) 0 0; color: var(--text-faint); }
@@ -327,6 +330,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .account-check input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin-top: .2rem; accent-color: var(--ink); }
 .account-shell button, .account-shell .primary-action, .account-shell .secondary-action { white-space: normal; }
 .account-section__body > .account-help, .account-section__body > div > .account-help { margin-top: var(--space-3); }
+.feedback-slot:empty, .feedback-slot:has(> .status-message[hidden]), .feedback-slot:has(> .status-message:empty) { display: none; }
 .detail-list p { margin: 0; padding-block: var(--space-4); border-bottom: 1px solid var(--line); color: var(--ink-muted); font-size: var(--type-small); }
 .detail-list p:first-child { padding-top: 0; }
 .account-shell [role="status"] { overflow-wrap: anywhere; line-height: 1.65; }

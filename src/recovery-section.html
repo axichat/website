@@ -19,7 +19,7 @@
           <legend>Action</legend>
           <div class="inline-status">
             <p id="capabilities-message" class="account-help" role="status">Loading supported recovery methods…</p>
-            <button id="capabilities-retry" type="button" class="text-action">Refresh recovery options</button>
+            <button id="capabilities-retry" type="button" class="text-action" hidden>Try again</button>
           </div>
           <label class="account-check"><input name="action" type="radio" value="status" checked /><span>Check existing recovery methods</span></label>
           <label class="account-check" hidden><input name="action" type="radio" value="email-start" data-method="email" disabled /><span>Set up or replace recovery email</span></label>
@@ -39,7 +39,7 @@
           </div>
           </fieldset>
         </form>
-        <div id="recovery-feedback"><p id="recovery-message" class="status-message" role="status" aria-live="polite"></p></div>
+        <div id="recovery-feedback" class="feedback-slot"><p id="recovery-message" class="status-message" role="status" aria-live="polite"></p></div>
         </div>
       </section>
       <section id="recovery-status" class="account-section" hidden aria-labelledby="status-title">
@@ -60,7 +60,7 @@
             <label for="verification-code">Six-digit verification code</label>
             <input id="verification-code" class="field-control account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="challenge-description recovery-message" pattern="[0-9]{6}" minlength="6" maxlength="6" required />
           </div>
-          <div id="challenge-feedback"></div>
+          <div id="challenge-feedback" class="feedback-slot"></div>
           <div class="form-actions"><button type="submit" class="primary-action">Confirm recovery method</button><button id="challenge-cancel" type="button" class="text-action" data-cancel>Cancel and clear credentials</button></div>
           </fieldset>
         </form>

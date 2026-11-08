@@ -124,7 +124,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
                   <a href="%BASE_URL%#faq" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">FAQ</a>
                   <a href="%BASE_URL%#about" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Roadmap</a>
                   <a href="%BASE_URL%#contact" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Contact</a>
-                  <a href="%BASE_URL%billing/" class="mobile-account-link squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Billing</a>
+                  <a href="%BASE_URL%billing/" class="mobile-account-link squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Manage billing</a>
                   <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
                   <button
                     type="button"
@@ -184,7 +184,7 @@ function siteFooter() {
               <h2 class="footer-heading">Account</h2>
               <div class="footer-links">
                 <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="footer-register axi-button-bounce"><span>Register</span> <span class="username-shimmer">@axi.im</span></a>
-                <a href="%BASE_URL%billing/" class="text-sm text-black/70 transition hover:text-black">Billing</a>
+                <a href="%BASE_URL%billing/" class="text-sm text-black/70 transition hover:text-black">Manage billing</a>
                 <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
               </div>
             </div>

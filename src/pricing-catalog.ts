@@ -41,9 +41,11 @@ export function setUpPricingCatalog(root: HTMLElement) {
         }
         message(description, view.description);
         message(tax, view.tax);
+        retry.hidden = !next.stale;
         section.dataset.state = next.stale ? "stale" : "ready";
         message(notice, next.stale ? "These cached prices may be outdated. New purchases are paused until fresh prices are available." : "");
       } else {
+        retry.hidden = false;
         if (!catalog.current) { packages.replaceChildren(); message(tax, ""); message(description, ""); }
         section.dataset.state = catalog.current ? "stale" : "error";
         message(notice, `${errorMessage(catalog.error)}${catalog.current ? " Displayed prices may be outdated; new purchases are paused." : ""}`);

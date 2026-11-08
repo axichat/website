@@ -102,9 +102,9 @@ export function parseBillingIdentity(payload: unknown): BillingIdentity {
     management_url: httpsUrl(p.management_url) || undefined };
 }
 
-export function billingDecision(identity: BillingIdentity, catalog: Catalog | null, environment: string, compatible: boolean): "purchase" | "manage" | "unavailable" {
+export function billingDecision(identity: BillingIdentity, catalog: Catalog | null, environment: string, purchaseRequested: boolean): "purchase" | "manage" | "unavailable" {
   if (identity.billing_action === "manage" || identity.subscription_management_required) return "manage";
-  if (identity.billing_action === "purchase" && identity.checkout_ready && identity.billing_synced && identity.customer_id && catalog && !catalog.stale && catalog.environment === environment && compatible) return "purchase";
+  if (identity.billing_action === "purchase" && identity.checkout_ready && identity.billing_synced && identity.customer_id && catalog && !catalog.stale && catalog.environment === environment && purchaseRequested) return "purchase";
   return "unavailable";
 }
 

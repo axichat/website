@@ -21,7 +21,7 @@ describe("public prices and purchase authorization", () => {
     assert.equal(formatPackage({ ...catalog.packages[0], currency: "JPY", amount: "763" }, "en-US").price, "¥763");
     assert.match(formatPackage({ ...catalog.packages[0], currency: "KWD", amount: "7.630" }, "en-US").price, /7\.630/);
   });
-  it("requires affirmative server readiness, fresh environment-matched prices, and a compatible client", () => {
+  it("requires affirmative server readiness, fresh environment-matched prices, and an explicit purchase request", () => {
     const catalog = parseCatalog(catalogFixture()); const identity = parseBillingIdentity(identityFixture());
     assert.equal(billingDecision(identity, catalog, "sandbox", true), "purchase");
     for (const [i, c, env, confirmed] of [

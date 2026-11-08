@@ -96,6 +96,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
       const p = await api.request<Capabilities>("/api/recovery/capabilities");
       if (typeof p?.email !== "boolean" || typeof p?.totp !== "boolean") throw new ApiError("invalid_response");
       capabilities = { email: p.email, totp: p.totp };
+      retry.hidden = true;
       if (preferSetup) {
         const method = p.email ? "email-start" : p.totp ? "totp-start" : "status";
         choices.find(choice => choice.value === method)!.checked = true;
@@ -105,6 +106,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
       syncAction();
       message(byId("capabilities-message"), capabilities.email || capabilities.totp ? "Choose a supported method below. Changes require your current account password." : "No recovery methods are currently supported by this deployment.");
     } catch (error) {
+      retry.hidden = false;
       capabilitiesRetryAt = error instanceof ApiError ? error.retryAt : 0;
       if (error instanceof ApiError && error.code === "rate_limited" && !capabilitiesRetryAt) capabilitiesRetryAt = Date.now() + 60000;
       message(byId("capabilities-message"), errorMessage(error));
