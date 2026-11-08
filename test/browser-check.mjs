@@ -117,6 +117,7 @@ try {
   await go('/plans/'); await wait('document.querySelector("[data-package-price]")?.textContent === "$7.63"');
   await assertPage('document.querySelector("h1").textContent === "Pricing"');
   await assertPage('document.querySelector(".page-heading").textContent.trim() === "Pricing"');
+  await assertPage('document.querySelector("#pricing-compatibility").innerText.includes("v0.9.0 or later") && document.querySelector("#pricing-compatibility").innerText.includes("app-store reviews") && document.querySelector("#pricing-compatibility").getBoundingClientRect().bottom <= document.querySelector(".pricing-actions").getBoundingClientRect().top');
   await assertPage(`document.querySelector('[data-package-name]').textContent === ${JSON.stringify(fixtures.packageNames.monthly)}`);
   const originalName = fixtures.packageNames.monthly;
   fixtures.packageNames.monthly = 'A different catalog offer with <em>literal text</em>.';
