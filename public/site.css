@@ -176,18 +176,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .register-shell [role="alert"], .register-shell .bg-amber-50 { border-radius: var(--control-radius-sm); }
 .register-shell #signup-form > label { color: var(--ink); font-size: var(--type-control); font-weight: var(--weight-label); line-height: 1.4; }
 .register-shell #signup-form > label:not([for="signup-localpart"]) { margin-top: 1.25rem; }
-.register-shell #signup-localpart-group { min-height: 3rem; }
-.register-shell #signup-localpart { padding-inline: var(--space-4); font-size: var(--type-body); }
-.register-shell #signup-domain { font-size: var(--type-small); }
 .register-shell #signup-localpart-hint { color: var(--text-faint); font-size: 0.8125rem; }
-.password-control { position: relative; margin-top: var(--space-2); }
-.password-control input { min-height: 3rem; padding-left: var(--space-4); padding-right: 3.5rem; }
-.password-visibility { position: absolute; right: var(--space-1); top: 50%; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--control-radius-sm); color: var(--text-faint); transform: translateY(-50%); }
-.password-visibility:hover { color: var(--ink); background: var(--surface-muted); }
-.password-visibility svg { width: 1.125rem; height: 1.125rem; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.password-visibility__slash { display: none; }
-.password-visibility[aria-pressed="true"] .password-visibility__slash { display: block; }
-.password-control input:disabled + .password-visibility { visibility: hidden; }
 .password-strength { margin-top: var(--space-2); }
 .password-strength > div:first-child { color: var(--text-faint); font-size: var(--type-label); font-weight: 500; }
 .password-strength > div:last-child { height: 3px; }
@@ -274,8 +263,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .page-layout > .page-heading--centered { max-width: 48rem; margin-inline: auto; text-align: center; }
 .page-layout .page-heading > .page-summary { max-width: 65ch; margin: var(--space-4) 0 0; color: var(--text-faint); font-size: var(--type-small); line-height: 1.65; }
 .page-layout .page-heading--centered > .page-summary { margin-inline: auto; }
-.page-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-6); border-top: 1px solid var(--line); }
-.page-links a { display: inline-flex; min-height: 2.75rem; align-items: center; }
 .account-section { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: start; gap: var(--space-16); padding-block: var(--space-12); border-top: 1px solid var(--line); }
 .account-section__heading { max-width: 26rem; }
 .account-section__heading > .account-help + .account-help { margin-top: var(--space-3); }

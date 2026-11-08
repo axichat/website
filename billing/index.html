@@ -18,11 +18,10 @@
       <p id="deployment-notice" class="deployment-notice" hidden>Sandbox preview — purchases here are test purchases.</p>
       <div class="page-heading">
         <h1>Manage billing</h1>
-        <p class="page-summary"><a href="%BASE_URL%plans/">View current prices</a></p>
       </div>
       <section class="account-section" aria-labelledby="billing-title">
         <div class="account-section__heading">
-          <h2 id="billing-title" class="account-section-heading">Use your existing Axichat account</h2>
+          <h2 id="billing-title" class="account-section-heading">Your account</h2>
           <p class="account-help">Check your account to upgrade, view paid status, or manage an existing subscription.</p>
           <div class="billing-register form-field">
             <p class="account-help">New to Axichat? Register a free <span class="font-mono">@axi.im</span> account before upgrading.</p>
@@ -32,15 +31,8 @@
         <div class="account-section__body">
           <form id="billing-form" method="post" aria-describedby="billing-message">
             <fieldset id="billing-controls" class="form-stack" disabled>
-              <legend class="sr-only">Use your existing Axichat account</legend>
-              <div class="form-field">
-                <label for="billing-username">Username or full account address</label>
-                <input id="billing-username" class="field-control" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-              </div>
-              <div class="form-field">
-                <label for="billing-password">Current account password</label>
-                <input id="billing-password" class="field-control" name="password" type="password" autocomplete="current-password" required />
-              </div>
+              <!-- AXICHAT_USERNAME {"id":"billing-username"} -->
+              <!-- AXICHAT_PASSWORD {"id":"billing-password"} -->
               <div class="form-actions">
                 <button id="billing-continue" class="primary-action" type="submit">Check account</button>
                 <div class="form-actions__secondary">
@@ -71,7 +63,7 @@
       <section class="account-section" aria-labelledby="manage-title">
         <div class="account-section__heading">
           <h2 id="manage-title" class="account-section-heading">Manage subscription</h2>
-          <p class="account-help">Use Stripe to cancel, view invoices, update payment details, or switch plans when available.</p>
+          <p class="account-help">Cancel, view invoices, update payment details, or switch plans when available.</p>
         </div>
         <div class="account-section__body form-stack">
           <div>
@@ -82,10 +74,9 @@
             <p id="catalog-message" class="account-help" role="status">Loading billing configuration…</p>
             <button id="catalog-retry" type="button" class="text-action" hidden>Try again</button>
           </div>
-          <p id="management-conditions" class="account-help">Deleting your Axichat account does not cancel its Stripe subscription. Keep access to your billing email and cancel separately through Stripe. <a href="mailto:support@axichat.com">Contact support</a> for billing or refund requests.</p>
+          <p id="management-conditions" class="account-help">Deleting your Axichat account does not cancel its Stripe subscription. <a href="mailto:support@axichat.com">Contact support</a> for billing or refund requests.</p>
         </div>
       </section>
-      <p class="page-links account-help"><a href="%BASE_URL%terms/">Terms</a> · <a href="%BASE_URL%privacy/">Privacy policy</a> · <a href="%BASE_URL%recovery/">Recovery settings</a></p>
       <noscript><p class="account-notice">JavaScript is required to authenticate and load billing configuration. You can use an existing free account in the app.</p></noscript>
     </main>
     <!-- AXICHAT_FOOTER -->

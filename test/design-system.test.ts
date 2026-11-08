@@ -101,3 +101,14 @@ test("shared account sections are validated wherever they are embedded", async c
   await writeFile(path, source.replace('class="field-control"', 'class="private-field"'));
   assert.match(check(root).stderr, /field must use the shared field-control/);
 });
+
+test("new credential forms must reuse account fields and the shared footer", async context => {
+  const root = await fixture(context);
+  generate(root);
+  const path = resolve(root, "example/index.html");
+  const source = await readFile(path, "utf8");
+  await writeFile(path, source.replace('data-page-content></form>', 'data-page-content><input type="password" class="field-control" /></form>'));
+  assert.match(check(root).stderr, /reuse AXICHAT_USERNAME and AXICHAT_PASSWORD/);
+  await writeFile(path, source.replace('</main>', '<p class="page-links"><a href="/plans/">Pricing</a></p></main>'));
+  assert.match(check(root).stderr, /shared footer instead of a duplicate navigation row/);
+});

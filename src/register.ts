@@ -12,6 +12,7 @@ import { signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./
 import { OperationScope } from "./account-ui";
 import { setUpPricingCatalog } from "./pricing-catalog";
 import { setUpRecoverySettings } from "./recovery-settings";
+import { resetPasswordFields, setUpAccountFields } from "./account-fields";
 
 type PublicAxiConfig = {
   backendBaseUrl: string;
@@ -449,7 +450,6 @@ const registrationUnavailableNotice = byId<HTMLDivElement>("registration-unavail
 const localpartInput = byId<HTMLInputElement>("signup-localpart");
 const localpartGroup = byId<HTMLDivElement>("signup-localpart-group");
 const localpartError = byId<HTMLParagraphElement>("signup-localpart-error");
-const domainLabel = byId<HTMLSpanElement>("signup-domain");
 const passwordInput = byId<HTMLInputElement>("signup-password");
 const passwordError = byId<HTMLParagraphElement>("signup-password-error");
 const confirmInput = byId<HTMLInputElement>("signup-password-confirm");
@@ -826,8 +826,7 @@ function setUpTurnstile() {
 
 function clearSensitiveSession() {
   signupGeneration++;
-  passwordInput.value = "";
-  confirmInput.value = "";
+  resetPasswordFields(form);
   attempt = null;
   turnstileToken = "";
   pwnedCheck = null;
@@ -1055,17 +1054,7 @@ function setUpSignupForm() {
   });
   showHeading("Create your account", "Choose your new @axi.im address.");
   form.noValidate = true;
-  form.querySelectorAll<HTMLButtonElement>("[data-password-toggle]").forEach((button) => {
-    const input = byId<HTMLInputElement>(button.dataset.passwordToggle!);
-    button.addEventListener("click", () => {
-      if (input.disabled) return;
-      const visible = input.type === "password";
-      input.type = visible ? "text" : "password";
-      button.setAttribute("aria-pressed", String(visible));
-      input.focus();
-    });
-  });
-  domainLabel.textContent = `@${config.accountDomain}`;
+  setUpAccountFields(form, config.accountDomain);
   if (configError) {
     configErrorBox.textContent = configError;
     configErrorBox.hidden = false;

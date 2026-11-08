@@ -1,6 +1,7 @@
 import { AccountApi, ApiError, errorMessage, readPublicConfig, type Capabilities, type Challenge, type Credentials } from "./account-api";
 import { busy, byId as elementById, clearFields, credentialsFrom, message, OperationScope } from "./account-ui";
 import { createQrSvg } from "./qr";
+import { setUpAccountFields } from "./account-fields";
 
 export function setUpRecoverySettings(root: HTMLElement, options: { username?: string; preferSetup?: boolean } = {}) {
   const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
@@ -104,7 +105,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
       }
       syncForms();
       syncAction();
-      message(byId("capabilities-message"), capabilities.email || capabilities.totp ? "Choose a supported method below. Changes require your current account password." : "No recovery methods are currently supported by this deployment.");
+      message(byId("capabilities-message"), capabilities.email || capabilities.totp ? "" : "No recovery methods are currently supported by this deployment.");
     } catch (error) {
       retry.hidden = false;
       capabilitiesRetryAt = error instanceof ApiError ? error.retryAt : 0;
@@ -264,6 +265,8 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   retry.addEventListener("click", () => { void loadCapabilities(); });
   try {
     api = new AccountApi(readPublicConfig());
+    setUpAccountFields(form, api.config.accountDomain);
+    accountUsername = byId<HTMLInputElement>("recovery-username").value.trim();
     byId<HTMLFieldSetElement>("recovery-controls").disabled = false;
     byId<HTMLFieldSetElement>("challenge-controls").disabled = false;
     syncForms();

@@ -1,4 +1,5 @@
 import { ApiError, type Credentials } from "./account-api";
+import { resetPasswordFields } from "./account-fields";
 
 export function byId<T extends HTMLElement>(id: string, root: ParentNode = document): T {
   const element = root.querySelector(`#${id}`);
@@ -11,6 +12,7 @@ export function credentialsFrom(form: HTMLFormElement): Credentials {
 }
 
 export function clearFields(root: ParentNode) {
+  resetPasswordFields(root);
   root.querySelectorAll<HTMLInputElement>('input[type="password"], input[data-secret], input[autocomplete="one-time-code"]').forEach(input => { input.value = ""; });
 }
 

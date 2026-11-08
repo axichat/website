@@ -34,6 +34,8 @@ for (const page of pages) {
   const html = source
     .replace(/<!-- AXICHAT_PRICING -->/g, await readFile(resolve(root, 'src/pricing-section.html'), 'utf8'))
     .replace(/<!-- AXICHAT_RECOVERY -->/g, await readFile(resolve(root, 'src/recovery-section.html'), 'utf8'));
+  assert(!/<input\b[^>]*(?:type="password"|name="(?:username|password)"|autocomplete="(?:username|current-password|new-password)")/.test(html), `${page.file}: reuse AXICHAT_USERNAME and AXICHAT_PASSWORD fields`);
+  assert(!/class="[^"]*\bpage-links\b/.test(html), `${page.file}: use the shared footer instead of a duplicate navigation row`);
   for (const partial of ['AXICHAT_BRAND_HEAD', 'AXICHAT_HEADER', 'AXICHAT_FOOTER']) {
     assert.equal(html.split(`<!-- ${partial} -->`).length, 2, `${page.file}: exactly one shared ${partial}`);
   }

@@ -1,20 +1,14 @@
 <section class="account-section" aria-labelledby="credentials-title">
         <div class="account-section__heading">
           <h2 id="credentials-title" class="account-section-heading">Your account</h2>
-          <p class="account-help">These controls require your current password. TOTP is an account-recovery method, not login two-factor authentication.</p>
+          <p class="account-help">TOTP is an account-recovery method, not login two-factor authentication.</p>
           <p class="account-help">Always check your spam or junk folder for recovery emails and other emails from Axichat.</p>
         </div>
         <div class="account-section__body">
         <form id="recovery-form" method="post">
           <fieldset id="recovery-controls" class="form-stack" disabled>
-          <div class="form-field">
-            <label for="recovery-username">Username or full account address</label>
-            <input id="recovery-username" class="field-control" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-          </div>
-          <div class="form-field">
-            <label for="recovery-password">Current account password</label>
-            <input id="recovery-password" class="field-control" name="password" type="password" autocomplete="current-password" required />
-          </div>
+          <!-- AXICHAT_USERNAME {"id":"recovery-username"} -->
+          <!-- AXICHAT_PASSWORD {"id":"recovery-password"} -->
           <fieldset id="recovery-action" class="form-field choice-list" aria-describedby="capabilities-message">
           <legend>Action</legend>
           <div class="inline-status">

@@ -1,6 +1,7 @@
 import { AccountApi, ApiError, billingDecision, checkoutUrl, errorMessage, hasPaidAccess, httpsUrl, readPublicConfig, type Catalog, type Credentials } from "./account-api";
 import { busy, byId, clearFields, credentialsFrom, message, OperationScope, retryControl } from "./account-ui";
 import { BillingCatalog } from "./billing-catalog";
+import { setUpAccountFields } from "./account-fields";
 
 const form = byId<HTMLFormElement>("billing-form");
 const notice = byId("billing-message");
@@ -214,6 +215,7 @@ byId("billing-password").addEventListener("input", () => {
 retry.addEventListener("click", () => { void loadCatalog(); });
 try {
   api = new AccountApi(readPublicConfig());
+  setUpAccountFields(form, api.config.accountDomain);
   catalog = new BillingCatalog(api);
   byId<HTMLFieldSetElement>("billing-controls").disabled = false;
   syncForm();

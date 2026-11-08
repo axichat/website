@@ -46,15 +46,14 @@
           <p class="account-help">Keep each label, field, and explanation together. Use form-stack between fields and form-field inside each group. Credentials must never be placed in a URL.</p>
         </div>
         <div class="account-section__body form-stack">
-          <div class="form-field"><label for="example-username">Username or full account address</label><input id="example-username" class="field-control" type="text" autocomplete="off" aria-describedby="example-help" /><p id="example-help" class="account-help">An explanation belongs directly beside its field.</p></div>
-          <div class="form-field"><label for="example-password">Current account password</label><input id="example-password" class="field-control" type="password" autocomplete="off" /></div>
+          <!-- AXICHAT_USERNAME {"id":"example-username","describedBy":"example-help"} -->
+          <p id="example-help" class="account-help">An explanation belongs directly beside its field.</p>
+          <!-- AXICHAT_PASSWORD {"id":"example-password"} -->
           <div class="form-field"><label for="example-disabled">Disabled field</label><input id="example-disabled" class="field-control" type="text" disabled /></div>
           <fieldset class="form-field choice-list"><legend>Action</legend><label class="account-check"><input type="radio" name="example-action" checked /><span>Check existing recovery methods</span></label><label class="account-check"><input type="radio" name="example-action" /><span>Set up or replace recovery email</span></label></fieldset>
           <pre class="component-code"><code>&lt;fieldset class="form-stack"&gt;
-  &lt;div class="form-field"&gt;
-    &lt;label for="account"&gt;Your account&lt;/label&gt;
-    &lt;input id="account" class="field-control" /&gt;
-  &lt;/div&gt;
+  &lt;!-- AXICHAT_USERNAME {"id":"account-username"} --&gt;
+  &lt;!-- AXICHAT_PASSWORD {"id":"account-password"} --&gt;
 &lt;/fieldset&gt;</code></pre>
         </div>
       </section>
@@ -87,5 +86,9 @@ npm run build</code></pre></div>
       </section>
     </main>
     <!-- AXICHAT_FOOTER -->
+    <script type="module">
+      import { setUpAccountFields } from "/src/account-fields.ts";
+      setUpAccountFields(document.querySelector("#fields"), window.AXI_CONFIG.accountDomain);
+    </script>
   </body>
 </html>

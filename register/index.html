@@ -67,44 +67,11 @@
                 Registration is temporarily unavailable.
               </div>
 
-              <label class="block text-sm font-semibold text-black" for="signup-localpart">Username</label>
-              <div
-                id="signup-localpart-group"
-                class="field-control mt-2 flex overflow-hidden"
-              >
-                <input
-                  id="signup-localpart"
-                  data-field-hint="signup-localpart-hint"
-                  aria-describedby="signup-localpart-hint"
-                  autocomplete="username"
-                  minlength="4"
-                  maxlength="20"
-                  pattern="(?:[a-z][a-z0-9_\-]*(?:\.[a-z0-9_\-]+)*|\+[0-9]+)"
-                  required
-                  disabled
-                  class="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-black outline-none disabled:bg-black/[0.03]"
-                />
-                <span class="flex items-center border-l border-black/10 bg-black/[0.03] px-3 text-sm font-semibold text-black/65">
-                  <span class="username-shimmer" id="signup-domain">@axi.im</span>
-                </span>
-              </div>
+              <!-- AXICHAT_USERNAME {"id":"signup-localpart","name":"localpart","groupId":"signup-localpart-group","domainId":"signup-domain","describedBy":"signup-localpart-hint signup-localpart-error","registration":true} -->
               <p id="signup-localpart-hint" class="mt-2 text-xs text-black/55">Case insensitive. Use 4–20 characters: an ordinary name starting with a letter, or + followed only by digits. Plus names are unverified usernames; no SMS is involved.</p>
               <p id="signup-localpart-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
 
-              <label class="mt-5 block text-sm font-semibold text-black" for="signup-password">Password</label>
-              <div class="password-control">
-              <input
-                id="signup-password"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="64"
-                required
-                disabled
-                class="field-control w-full px-3 py-2.5 text-sm"
-              />
-                <button type="button" class="password-visibility" data-password-toggle="signup-password" aria-label="Show password" aria-pressed="false" aria-controls="signup-password"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-visibility__slash" d="M4 4l16 16"/></svg></button>
-              </div>
+              <!-- AXICHAT_PASSWORD {"id":"signup-password","registration":true,"describedBy":"signup-password-error","class":"mt-5"} -->
               <p id="signup-password-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
 
               <div class="password-strength" data-empty="true">
@@ -161,20 +128,7 @@
                 <p id="signup-risk-error" hidden class="mt-2 text-sm text-rose-700"></p>
               </div>
 
-              <label class="mt-5 block text-sm font-semibold text-black" for="signup-password-confirm">Confirm password</label>
-              <div class="password-control">
-              <input
-                id="signup-password-confirm"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                maxlength="64"
-                required
-                disabled
-                class="field-control w-full px-3 py-2.5 text-sm"
-              />
-                <button type="button" class="password-visibility" data-password-toggle="signup-password-confirm" aria-label="Show password confirmation" aria-pressed="false" aria-controls="signup-password-confirm"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-visibility__slash" d="M4 4l16 16"/></svg></button>
-              </div>
+              <!-- AXICHAT_PASSWORD {"id":"signup-password-confirm","name":"password_confirmation","registration":true,"confirmation":true,"describedBy":"signup-password-confirm-error","class":"mt-5"} -->
               <p id="signup-password-confirm-error" aria-live="polite" hidden class="mt-2 text-sm text-rose-700"></p>
               <section
                 id="discovery-poll"

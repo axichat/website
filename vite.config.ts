@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import { downloadGridTemplate } from "./src/download-grid";
+import { renderAccountFields } from "./src/account-field-template";
 import { defaultLandingTypeface, landingTypefaces, renderSiteHtml, siteIconLinks } from "./src/site-template";
 import pages from "./src/pages.json";
 
@@ -146,7 +147,7 @@ export default defineConfig(({ mode }) => {
           const sections = html
             .replace(/<!-- AXICHAT_PRICING -->/g, () => readFileSync(resolve(projectRoot, "src/pricing-section.html"), "utf8").trim())
             .replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim());
-          return fingerprintPublicAssets(renderSiteHtml(sections.replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
+          return fingerprintPublicAssets(renderSiteHtml(renderAccountFields(sections).replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
         },
       },
     },

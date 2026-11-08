@@ -324,6 +324,20 @@
   line-height: 1.4;
 }
 
+.username-control { display: flex; min-width: 0; overflow: hidden; }
+.username-control > .field-control { flex: 1; width: 0; border: 0; border-radius: 0; background: transparent; }
+.username-control > .field-control:focus { box-shadow: none; }
+.username-domain { display: flex; align-items: center; padding-inline: var(--space-3); border-left: 1px solid var(--line); background: var(--surface-muted); color: var(--ink-muted); font-size: var(--type-small); font-weight: var(--weight-label); }
+.username-control:has(input:disabled) { background: var(--surface-muted); }
+.password-control { position: relative; }
+.password-control input { padding-right: 3.5rem; }
+.password-visibility { position: absolute; right: var(--space-1); top: 50%; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--control-radius-sm); color: var(--text-faint); transform: translateY(-50%); }
+.password-visibility:hover { color: var(--ink); background: var(--surface-muted); }
+.password-visibility svg { width: 1.125rem; height: 1.125rem; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.password-visibility__slash { display: none; }
+.password-visibility[aria-pressed="true"] .password-visibility__slash { display: block; }
+.password-control input:disabled + .password-visibility { visibility: hidden; }
+
 .choice-list { margin: 0; padding: 0; border: 0; }
 .choice-list > legend { padding: 0; margin-bottom: var(--space-2); }
 
