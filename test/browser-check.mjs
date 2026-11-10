@@ -118,10 +118,19 @@ try {
   await assertPage('document.querySelector("h1").textContent === "Pricing"');
   await assertPage('document.querySelector(".page-heading").textContent.trim() === "Pricing"');
   await assertPage('Array.from(document.querySelectorAll("[data-package-label]")).map(label => label.textContent).join(",") === "Monthly,Annual"');
-  await assertPage('document.querySelector("#pro-title").textContent === "Axichat Pro" && document.querySelector(".pricing-actions .primary-action").textContent === "Upgrade to Axichat Pro"');
+  await assertPage('document.querySelector("#pro-title").textContent === "Axichat Pro" && document.querySelector("#pricing-catalog .pricing-actions .primary-action").textContent === "Upgrade to Axichat Pro"');
+  await assertPage('document.querySelector("#free-title").textContent === "Free" && document.querySelector(".pricing-free").textContent.includes("No payment details required") && document.querySelector("#free-register").getAttribute("href") === "/register/" && !document.querySelector("#pricing-catalog #free-register")');
+  await assertPage('document.querySelector(".pricing-free").textContent.includes("Send email only from your @axi.im account.") && document.querySelector(".pricing-free").textContent.includes("Receiving email is always free.") && !document.querySelector(".pricing-options .pricing-disclosures") && document.querySelector(".pricing-comparison-disclosures .text-action").getAttribute("href") === "/billing/#manage-title"');
+  await assertPage('document.querySelectorAll(".pricing-free > ul.pricing-features > li").length === 3 && document.querySelector(".pricing-free > ul > li + li").textContent === "Receiving email is always free." && document.querySelector(".pricing-free > ul > li:last-child").textContent === "Sending from linked XMPP accounts is free." && document.querySelector("#catalog-description").parentElement.tagName === "UL" && !document.querySelector(".pricing-inclusion")');
+  await assertPage('!document.querySelector("[data-free-inheritance]").hidden && document.querySelector("[data-free-inheritance]").textContent === "Everything in Free."');
+  await assertPage('!document.querySelector("[data-pricing-registration]").hidden && document.querySelector("[data-pricing-registration] + span").textContent === "Choose your billing frequency in checkout."');
+  await click('[data-pricing-registration] a'); await wait('location.pathname === "/register/" && document.querySelector("#signup-form")');
+  await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
+  await click('#free-register'); await wait('location.pathname === "/register/" && document.querySelector("#signup-form")');
+  await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
   await assertPage('document.querySelector("#catalog-description").textContent === "Send email from your linked email accounts." && Array.from(document.querySelectorAll("[data-package-name]")).every(offer => offer.hidden)');
   await assertPage('!document.querySelector("#pricing-catalog").innerText.includes("Billed monthly.") && !document.querySelector("#pricing-catalog").innerText.includes("Billed annually.")');
-  await assertPage('document.querySelector("#pro-title").getBoundingClientRect().bottom <= document.querySelector("#catalog-description").getBoundingClientRect().top && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top && document.querySelector("#catalog-packages").getBoundingClientRect().bottom <= document.querySelector(".pricing-actions").getBoundingClientRect().top && document.querySelector(".pricing-actions").getBoundingClientRect().bottom <= document.querySelector(".pricing-disclosures").getBoundingClientRect().top');
+  await assertPage('document.querySelector("#pro-title").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top && document.querySelector("#catalog-packages").getBoundingClientRect().bottom <= document.querySelector("#pricing-catalog > .pricing-features").getBoundingClientRect().top && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#pricing-catalog .pricing-actions").getBoundingClientRect().top && document.querySelector("#pricing-catalog .pricing-actions").getBoundingClientRect().bottom <= document.querySelector(".pricing-disclosures").getBoundingClientRect().top');
   await assertPage('document.querySelector("#catalog-message").hidden && !document.querySelector("#catalog-tax").hidden && Array.from(document.querySelectorAll("[data-package-tax]")).every(note => note.hidden)');
   await assertPage('document.querySelector("#catalog-retry").hidden');
   fixtures.setTaxMode('mixed'); await go('/plans/');
@@ -141,7 +150,7 @@ try {
   await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
   await assertPage('document.querySelector("#catalog-packages").getAttribute("aria-busy") === "false"');
   await assertPage('!document.querySelector("#billing-form") && !document.querySelector("input[type=password]") && !document.querySelector("#management-link")');
-  await assertPage('document.querySelector(".pricing-actions .primary-action").getAttribute("href") === "/billing/"');
+  await assertPage('document.querySelector("#pricing-catalog .pricing-actions .primary-action").getAttribute("href") === "/billing/"');
   await assertPage(`Array.from(document.querySelectorAll('.footer-navigation > div')).some(group => group.querySelector('h2').textContent === 'Account' && group.querySelector('a[href="/billing/"]') && group.querySelector('a[href="/recovery/"]').textContent === 'Recovery settings')`);
   await assertPage(`Array.from(document.querySelectorAll('.footer-navigation > div')).some(group => group.querySelector('h2').textContent === 'Product' && group.querySelector('a[href="/plans/"]') && !group.querySelector('a[href="/recovery/"]'))`);
   assert.equal(fixtures.calls.filter(call => call.path.endsWith('/identity')).length, 0);
@@ -152,8 +161,11 @@ try {
   await assertPage('document.querySelector("#pricing-catalog").dataset.state === "stale" && document.querySelector("[data-package-price]").textContent === "$7.63" && document.querySelector("#catalog-retry").disabled');
   await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "error"');
   await assertPage('document.querySelector("#catalog-packages").children.length === 0 && document.querySelector("#catalog-packages").getAttribute("aria-busy") === "false"');
+  await assertPage('document.querySelector("#free-register").getBoundingClientRect().width > 0 && !document.querySelector("#free-register").hasAttribute("aria-disabled")');
+  await assertPage('document.querySelector("[data-free-inheritance]").hidden && document.querySelector("#catalog-description").hidden && getComputedStyle(document.querySelector("#catalog-description").parentElement).display === "none" && document.querySelector("#catalog-message").textContent.includes("Pro prices and details could not be loaded.")');
+  await assertPage('!document.querySelector("[data-pricing-registration]").hidden && document.querySelector("[data-pricing-registration] a").getAttribute("href") === "/register/"');
   fixtures.setCatalogMode('fresh'); await go('/plans/'); await wait('document.querySelector("[data-package-price]")');
-  await click('.pricing-actions .primary-action'); await wait('location.pathname === "/billing/" && document.querySelector("#billing-form") && !document.querySelector("#management-link").hidden');
+  await click('#pricing-catalog .pricing-actions .primary-action'); await wait('location.pathname === "/billing/" && document.querySelector("#billing-form") && !document.querySelector("#management-link").hidden');
   await assertPage('document.querySelector("h1").textContent === "Manage billing" && !document.querySelector("#catalog-packages")');
   await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
   await assertPage('document.querySelector("#purchase-panel").hidden && !document.querySelector("#compatible-client") && !document.querySelector("#billing-form").textContent.includes("renew automatically")');
@@ -339,6 +351,8 @@ try {
   await assertPage('document.querySelector("#signup-password").value === "" && document.querySelector("#signup-password-confirm").value === "" && !document.body.textContent.includes("Expires in")');
   await assertPage('document.querySelector("#signup-password").type === "password" && document.querySelector(\'[data-password-toggle="signup-password"]\').getAttribute("aria-label") === "Show password"');
   await wait('document.querySelector("#pricing-catalog").dataset.state === "ready" && document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
+  await assertPage('document.querySelector("[data-free-inheritance]").hidden && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top');
+  await assertPage('document.querySelector("[data-pricing-registration]").hidden && !document.querySelector("#pricing-catalog .pricing-actions").innerText.includes("New to Axichat?")');
   await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 3');
   await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title,pro-title" && document.querySelector(".completion-step-note").textContent === "Optional"');
   await assertPage('document.querySelector(".completion-help").textContent.includes("each available recovery method") && document.querySelector(".completion-summary").textContent.includes("Axichat Pro is optional")');
@@ -470,15 +484,32 @@ try {
     await assertPage('parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) >= 30');
     await assertPage('document.documentElement.scrollWidth <= innerWidth');
     if (page === 'plans') {
+      await assertPage(`(() => {
+        const free=document.querySelector('.pricing-free').getBoundingClientRect();
+        const pro=document.querySelector('#pricing-catalog').getBoundingClientRect();
+        const comparison=document.querySelector('.pricing-options').getBoundingClientRect();
+        const heading=document.querySelector('.page-heading').getBoundingClientRect();
+        const freeTitle=document.querySelector('#free-title'),proTitle=document.querySelector('#pro-title');
+        const buttons=[document.querySelector('#free-register'),document.querySelector('#pricing-catalog .primary-action')].map(button=>button.getBoundingClientRect());
+        const features=[document.querySelector('.pricing-free > .pricing-features'),document.querySelector('#pricing-catalog > .pricing-features')].map(list=>list.getBoundingClientRect());
+        return Math.abs(free.width-pro.width)<1
+          && Math.abs(comparison.left+comparison.width/2-heading.left-heading.width/2)<1
+          && getComputedStyle(freeTitle).fontSize===getComputedStyle(proTitle).fontSize
+          && (comparison.width>=896 ? Math.abs(free.top-pro.top)<1 && Math.abs(buttons[0].top-buttons[1].top)<1 && Math.abs(features[0].top-features[1].top)<1 : free.bottom<=pro.top && features[0].top-freeTitle.getBoundingClientRect().bottom<40);
+      })()`);
       await assertPage(`Array.from(document.querySelectorAll('.price-card')).every(card => {
-        const benefit = getComputedStyle(card.querySelector('.price-card__benefit').hidden ? document.querySelector('#catalog-description') : card.querySelector('.price-card__benefit'));
+        const localFeature=card.querySelector('[data-package-name]');
+        const benefit = getComputedStyle(localFeature.hidden ? document.querySelector('#catalog-description') : localFeature);
         const price = getComputedStyle(card.querySelector('.account-price'));
         const region = getComputedStyle(card.querySelector('.price-card__price'));
         return parseFloat(price.fontSize) <= parseFloat(benefit.fontSize) * 1.25
-          && benefit.color === getComputedStyle(document.body).color
+          && parseFloat(benefit.fontSize)<parseFloat(getComputedStyle(document.querySelector('#pro-title')).fontSize)
+          && Number(benefit.fontWeight)===400
+          && benefit.color===getComputedStyle(document.querySelector('.pricing-free .pricing-features')).color
+          && benefit.color!==getComputedStyle(document.body).color
           && region.backgroundColor === 'rgba(0, 0, 0, 0)';
       })`);
-      await assertPage('document.querySelector("[data-package-label]").textContent === "Monthly" && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top');
+      await assertPage('document.querySelector("[data-package-label]").textContent === "Monthly" && document.querySelector("#catalog-packages").getBoundingClientRect().bottom <= document.querySelector("#pricing-catalog > .pricing-features").getBoundingClientRect().top');
       await assertPage('document.querySelector("#pricing-compatibility").getBoundingClientRect().width === document.querySelector(".pricing-terms").getBoundingClientRect().width && document.querySelector("#pricing-compatibility").getBoundingClientRect().bottom <= document.querySelector(".pricing-terms").getBoundingClientRect().top');
       await assertPage(`(() => {
         const links = [...document.querySelectorAll('.footer-links > a')];
@@ -499,6 +530,36 @@ try {
     const screenshot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(`.ui-review/${page}-${width}-${theme}.png`, Buffer.from(screenshot.data, 'base64'));
   }
+  for (const width of [767, 768, 800, 1024]) for (const theme of ['light', 'dark']) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await go('/__design/components/');
+    await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
+    await evaluate('document.fonts.ready');
+    await assertPage('(() => { const prices = Array.from(document.querySelectorAll("#prices .account-price")); return document.documentElement.scrollWidth <= innerWidth && prices.length === 2 && prices.every(price => price.getBoundingClientRect().height <= parseFloat(getComputedStyle(price).lineHeight) + 1); })()');
+  }
+  for (const locale of ['en-AU', 'de-DE', 'fr-FR']) {
+    await cdp('Emulation.setLocaleOverride', { locale });
+    for (const width of [320, 959, 1000, 1024, 1100, 1440]) for (const theme of ['light', 'dark']) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 500 });
+      await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
+      await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
+      await evaluate('document.fonts.ready');
+      await assertPage(`(() => {
+        const prices = Array.from(document.querySelectorAll('[data-package-price]'));
+        return new Intl.NumberFormat().resolvedOptions().locale === ${JSON.stringify(locale)}
+          && document.documentElement.scrollWidth <= innerWidth && prices.length === 2
+          && prices.every(price => {
+            const bounds = price.getBoundingClientRect();
+            const region = price.closest('.price-card__price').getBoundingClientRect();
+            const range = document.createRange(); range.selectNodeContents(price);
+            return bounds.height <= parseFloat(getComputedStyle(price).lineHeight) + 1
+              && range.getBoundingClientRect().width <= bounds.width + 1
+              && bounds.left >= region.left && bounds.right <= region.right + 1;
+          });
+      })()`);
+    }
+  }
+  await cdp('Emulation.setLocaleOverride', { locale: 'en-US' });
   await cdp('Emulation.setScriptExecutionDisabled', { value: true });
   for (const page of ['plans', 'billing', 'recovery']) {
     await go(`/${page}/`, false);

@@ -3,13 +3,14 @@ import { byId as elementById, message, retryControl } from "./account-ui";
 import { BillingCatalog } from "./billing-catalog";
 import { pricingView } from "./pricing-view";
 
-export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInNewTab?: boolean } = {}) {
+export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInNewTab?: boolean; presentation?: "comparison" } = {}) {
   const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
   const notice = byId("catalog-message");
   const retry = byId<HTMLButtonElement>("catalog-retry");
   const section = byId("pricing-catalog");
   const packages = byId("catalog-packages");
   const description = byId("catalog-description");
+  const inheritance = section.querySelector<HTMLElement>("[data-free-inheritance]")!;
   const tax = byId("catalog-tax");
   let cancelCooldown = () => {};
   if (options.openBillingInNewTab) {
@@ -23,6 +24,17 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
       link.relList.add("noopener");
       link.setAttribute("aria-describedby", hint.id);
     });
+  }
+  if (options.presentation === "comparison") {
+    section.querySelector<HTMLElement>("[data-pricing-registration]")!.hidden = false;
+    const comparison = section.closest<HTMLElement>(".pricing-options")!;
+    const disclosures = section.querySelector<HTMLElement>(".pricing-disclosures")!;
+    const management = section.querySelector<HTMLAnchorElement>(".pricing-actions > .text-action")!;
+    const billing = section.querySelector<HTMLElement>(".pricing-billing")!;
+    billing.after(description.parentElement!);
+    disclosures.classList.add("pricing-comparison-disclosures");
+    disclosures.append(management);
+    comparison.after(disclosures);
   }
 
   try {
@@ -52,15 +64,16 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
           packages.append(card);
         }
         message(description, view.description);
+        inheritance.hidden = options.presentation !== "comparison" || !view.options.some(option => option.description.trim());
         message(tax, view.tax);
         retry.hidden = !next.stale;
         section.dataset.state = next.stale ? "stale" : "ready";
         message(notice, next.stale ? "These cached prices may be outdated. New purchases are paused until fresh prices are available." : "");
       } else {
         retry.hidden = false;
-        if (!catalog.current) { packages.replaceChildren(); message(tax, ""); message(description, ""); }
+        if (!catalog.current) { packages.replaceChildren(); message(tax, ""); message(description, ""); inheritance.hidden = true; }
         section.dataset.state = catalog.current ? "stale" : "error";
-        message(notice, `${errorMessage(catalog.error)}${catalog.current ? " Displayed prices may be outdated; new purchases are paused." : ""}`);
+        message(notice, `${catalog.current ? "" : "Pro prices and details could not be loaded. "}${errorMessage(catalog.error)}${catalog.current ? " Displayed prices may be outdated; new purchases are paused." : ""}`);
       }
       packages.setAttribute("aria-busy", "false");
       retry.disabled = false;
@@ -75,7 +88,8 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
     packages.replaceChildren();
     message(tax, "");
     message(description, "");
+    inheritance.hidden = true;
     packages.setAttribute("aria-busy", "false");
-    message(notice, errorMessage(error));
+    message(notice, `Pro prices and details could not be loaded. ${errorMessage(error)}`);
   }
 }

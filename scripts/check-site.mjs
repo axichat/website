@@ -100,7 +100,7 @@ for (const [source, sha] of Object.entries(provenance.sha256)) {
 }
 const plans = await readFile(resolve(output, 'plans/index.html'), 'utf8');
 assert(plans.includes('catalog-packages') && plans.includes(`href="${base}billing/"`), 'plans: public catalog and upgrade destination');
-assert(plans.indexOf('id="catalog-description"') < plans.indexOf('id="catalog-packages"'), 'plans: shared offer description precedes billing frequencies');
+assert(plans.includes('pricing-billing') && plans.includes('id="catalog-description"'), 'plans: shared billing region and catalog-derived feature list');
 assert(plans.includes('data-package-label') && plans.indexOf('data-package-price') < plans.indexOf('data-package-name'), 'plans: billing labels and prices precede offer text');
 assert(plans.includes('Upgrade to Axichat Pro') && plans.indexOf('pricing-actions') < plans.indexOf('pricing-disclosures'), 'plans: one Pro upgrade action precedes shared disclosures');
 assert(!plans.includes('billing-form') && !plans.includes('name="password"'), 'plans: browsing does not require credentials');

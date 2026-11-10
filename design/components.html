@@ -76,10 +76,21 @@
       <section id="prices" class="account-section" aria-labelledby="prices-title">
         <div class="account-section__heading"><h2 id="prices-title" class="account-section-heading">Prices</h2><p class="account-help">Axichat Pro is one offering with monthly and annual billing. Use one shared upgrade action. Real prices and benefits come from the catalog; these values are examples for this development page.</p></div>
         <div class="account-section__body">
-          <div class="pricing-offer-heading"><h3 class="pricing-product">Axichat Pro</h3></div>
-          <p class="pricing-description price-card__benefit">Send email from your linked email accounts.</p>
-          <div class="price-grid"><article class="price-card"><div class="price-card__price"><h4 class="price-card__label">Monthly</h4><p class="account-price">$7.63</p></div></article><article class="price-card"><div class="price-card__price"><h4 class="price-card__label">Annual</h4><p class="account-price">$65.12</p></div></article></div>
-          <div class="pricing-actions"><a class="primary-action" href="%BASE_URL%billing/">Upgrade to Axichat Pro</a><p class="account-help">Choose your billing frequency in checkout.</p></div>
+          <div class="pricing-comparison">
+          <div class="pricing-options passive-card">
+          <section class="pricing-free" aria-labelledby="example-free-title">
+            <div class="pricing-offer-heading"><h3 id="example-free-title" class="pricing-product">Free</h3></div>
+            <ul class="pricing-features"><li>Send email only from your @axi.im account.</li><li>Receiving email is always free.</li><li>Sending from linked XMPP accounts is free.</li></ul>
+            <div class="pricing-actions"><a class="primary-action" href="%BASE_URL%register/">Register <span class="username-shimmer">@axi.im</span></a><p class="account-help">No payment details required.</p></div>
+          </section>
+          <section class="pricing-catalog" aria-labelledby="example-pro-title">
+          <div class="pricing-offer-heading"><h3 id="example-pro-title" class="pricing-product">Axichat Pro</h3></div>
+          <div class="pricing-billing"><div class="price-grid"><article class="price-card"><div class="price-card__price"><h4 class="price-card__label">Monthly</h4><p class="account-price">$7.63</p></div></article><article class="price-card"><div class="price-card__price"><h4 class="price-card__label">Annual</h4><p class="account-price">$65.12</p></div></article></div></div>
+          <ul class="pricing-description pricing-features"><li>Everything in Free.</li><li>Send email from your linked email accounts.</li></ul>
+          <div class="pricing-actions"><a class="primary-action" href="%BASE_URL%billing/">Upgrade to Axichat Pro</a><p class="account-help"><span class="pricing-registration">New to Axichat? <a href="%BASE_URL%register/">Register</a> first.</span><span>Choose your billing frequency in checkout.</span></p></div>
+          </section>
+          </div>
+          </div>
         </div>
       </section>
       <section id="new-page" class="account-section" aria-labelledby="new-page-title">

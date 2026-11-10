@@ -2,7 +2,8 @@
         <div class="pricing-offer-heading">
           <h2 id="pro-title" class="pricing-product">Axichat Pro</h2>
         </div>
-        <p id="catalog-description" class="pricing-description price-card__benefit" hidden></p>
+        <ul class="pricing-description pricing-features"><li data-free-inheritance hidden>Everything in Free.</li><li id="catalog-description" hidden></li></ul>
+        <div class="pricing-billing">
         <div id="catalog-packages" class="price-grid" aria-live="polite" aria-busy="true">
           <div class="price-card price-card--loading" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="price-card price-card--loading" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -14,7 +15,7 @@
               <p class="account-price" data-package-price></p>
             </div>
             <div class="price-card__details">
-              <p class="price-card__name price-card__benefit" data-package-name hidden></p>
+              <ul class="pricing-features"><li class="price-card__name" data-package-name hidden></li></ul>
               <p class="price-card__tax" data-package-tax hidden></p>
             </div>
           </article>
@@ -24,9 +25,10 @@
           <p id="catalog-message" class="account-help" role="status">Loading current prices…</p>
           <button id="catalog-retry" type="button" class="text-action" hidden>Try again</button>
         </div>
+        </div>
         <div class="pricing-actions">
           <a class="primary-action" href="%BASE_URL%billing/">Upgrade to Axichat Pro</a>
-          <p class="account-help">Choose your billing frequency in checkout.</p>
+          <p class="account-help"><span class="pricing-registration" data-pricing-registration hidden>New to Axichat? <a href="%BASE_URL%register/">Register</a> first.</span><span>Choose your billing frequency in checkout.</span></p>
           <a class="text-action" href="%BASE_URL%billing/#manage-title">Manage subscription</a>
         </div>
         <div class="pricing-disclosures">
