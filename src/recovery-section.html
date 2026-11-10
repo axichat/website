@@ -1,8 +1,8 @@
 <section class="account-section" aria-labelledby="credentials-title">
         <div class="account-section__heading">
           <h2 id="credentials-title" class="account-section-heading">Your account</h2>
-          <p class="account-help">TOTP is an account-recovery method, not login two-factor authentication.</p>
-          <p class="account-help">Always check your spam or junk folder for recovery emails and other emails from Axichat.</p>
+          <p class="account-help" data-recovery-help="totp">TOTP is an account-recovery method, not login two-factor authentication.</p>
+          <p class="account-help" data-recovery-help="email">Always check your spam or junk folder for recovery emails and other emails from Axichat.</p>
         </div>
         <div class="account-section__body">
         <form id="recovery-form" method="post">
@@ -58,6 +58,6 @@
           <div class="form-actions"><button type="submit" class="primary-action">Confirm recovery method</button><button id="challenge-cancel" type="button" class="text-action" data-cancel>Cancel and clear credentials</button></div>
           </fieldset>
         </form>
-        <p class="account-help">Your previous method remains active until confirmation succeeds. If this challenge expires, enter your credentials above to start again.</p>
+        <p class="account-help" data-recovery-help="challenge">Your previous method remains active until confirmation succeeds. If this challenge expires, enter your credentials above to start again.</p>
         </div>
       </section>

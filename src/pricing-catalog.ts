@@ -3,7 +3,7 @@ import { byId as elementById, message, retryControl } from "./account-ui";
 import { BillingCatalog } from "./billing-catalog";
 import { pricingView } from "./pricing-view";
 
-export function setUpPricingCatalog(root: HTMLElement) {
+export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInNewTab?: boolean } = {}) {
   const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
   const notice = byId("catalog-message");
   const retry = byId<HTMLButtonElement>("catalog-retry");
@@ -12,6 +12,18 @@ export function setUpPricingCatalog(root: HTMLElement) {
   const description = byId("catalog-description");
   const tax = byId("catalog-tax");
   let cancelCooldown = () => {};
+  if (options.openBillingInNewTab) {
+    const help = section.querySelector<HTMLElement>(".pricing-actions > p")!;
+    const hint = document.createElement("span");
+    hint.id = "catalog-new-tab-hint";
+    hint.textContent = "Billing opens in a new tab.";
+    help.append(" ", hint);
+    section.querySelectorAll<HTMLAnchorElement>(".pricing-actions > a").forEach(link => {
+      link.target = "_blank";
+      link.relList.add("noopener");
+      link.setAttribute("aria-describedby", hint.id);
+    });
+  }
 
   try {
     const api = new AccountApi(readPublicConfig());

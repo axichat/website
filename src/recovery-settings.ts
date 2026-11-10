@@ -3,14 +3,76 @@ import { busy, byId as elementById, clearFields, credentialsFrom, message, Opera
 import { createQrSvg } from "./qr";
 import { setUpAccountFields } from "./account-fields";
 
-export function setUpRecoverySettings(root: HTMLElement, options: { username?: string; preferSetup?: boolean } = {}) {
+function setUpEmbeddedRecovery(root: HTMLElement) {
   const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
+  const form = byId<HTMLFormElement>("recovery-form");
+  const section = form.closest<HTMLElement>(".account-section")!;
+  const heading = section.querySelector<HTMLElement>(".account-section__heading")!;
+  const action = byId("recovery-action");
+  const controls = byId("recovery-controls");
+  for (const region of [section, byId("recovery-status"), byId("challenge-panel")]) region.classList.add("account-section--embedded");
+  for (const id of ["credentials-title", "status-title", "challenge-title"]) {
+    const original = byId(id);
+    const subheading = document.createElement("h3");
+    for (const attribute of original.attributes) subheading.setAttribute(attribute.name, attribute.value);
+    subheading.append(...original.childNodes);
+    original.replaceWith(subheading);
+  }
+  action.hidden = true;
+  form.noValidate = true;
+  const availability = action.querySelector(".inline-status")!;
+  controls.before(availability);
+  const credentials = document.createElement("div");
+  credentials.className = "form-field recovery-credentials";
+  const fields = document.createElement("div");
+  fields.className = "recovery-credential-fields";
+  fields.append(byId("recovery-username").closest(".form-field")!, byId("recovery-password").closest(".form-field")!);
+  const help = document.createElement("p");
+  help.className = "account-help";
+  help.textContent = "Enter your password to add a recovery method.";
+  credentials.append(byId("credentials-title"), help, fields);
+  const tasks = new Map<string, HTMLElement>();
+  for (const [method, title, label] of [["email", "Recovery email", "Send verification email"], ["totp", "Authenticator app", "Set up TOTP recovery"]]) {
+    const task = document.createElement("section");
+    task.className = "recovery-setup-task form-stack";
+    task.dataset.recoverySetupTask = method;
+    const titleElement = document.createElement("h3");
+    titleElement.id = `recovery-${method}-title`;
+    titleElement.className = "account-section-heading";
+    titleElement.textContent = title;
+    task.setAttribute("aria-labelledby", titleElement.id);
+    task.append(titleElement);
+    if (method === "email") task.append(byId("recovery-email-wrap"), heading.querySelector('[data-recovery-help="email"]')!);
+    else task.append(heading.querySelector('[data-recovery-help="totp"]')!);
+    const actions = document.createElement("div");
+    actions.className = "form-actions";
+    const button = document.createElement("button");
+    button.type = "submit";
+    button.className = method === "email" ? "primary-action" : "secondary-action";
+    button.dataset.recoverySetup = `${method}-start`;
+    button.textContent = label;
+    actions.append(button);
+    task.append(actions);
+    tasks.set(method, task);
+  }
+  controls.querySelector('button[type="submit"]')!.remove();
+  controls.prepend(credentials);
+  byId("removal-wrap").before(...tasks.values());
+  byId("challenge-panel").querySelector<HTMLElement>('[data-recovery-help="challenge"]')!.textContent = "Your previous method remains active until confirmation succeeds. If this challenge expires, start setup again.";
+  heading.remove();
+  return { tasks, credentials };
+}
+
+export function setUpRecoverySettings(root: HTMLElement, options: { username?: string; preferSetup?: boolean; presentation?: "page" | "embedded" } = {}) {
+  const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
+  const setup = options.presentation === "embedded" ? setUpEmbeddedRecovery(root) : null;
   if (options.username) byId<HTMLInputElement>("recovery-username").value = options.username;
   let preferSetup = Boolean(options.preferSetup);
   const form = byId<HTMLFormElement>("recovery-form");
   const challengeForm = byId<HTMLFormElement>("challenge-form");
   const action = byId<HTMLFieldSetElement>("recovery-action");
   const choices = Array.from(action.querySelectorAll<HTMLInputElement>('input[name="action"]'));
+  const statusChoice = choices.find(choice => choice.value === "status")!;
   const selectedAction = () => choices.find(choice => choice.checked)!.value;
   const notice = byId("recovery-message");
   const code = byId<HTMLInputElement>("verification-code");
@@ -29,6 +91,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   let capabilitiesPending = false;
   let capabilitiesRetryTimer: ReturnType<typeof setTimeout> | undefined;
   const scope = new OperationScope(() => {
+    const returnToSetup = Boolean(setup && byId("challenge-panel").contains(document.activeElement));
     if (active) active.credentials.password = "";
     if (inFlightCredentials) inFlightCredentials.password = "";
     inFlightCredentials = null;
@@ -39,20 +102,37 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
     byId("challenge-panel").hidden = true;
     byId<HTMLInputElement>("removal-confirm").checked = false;
     syncForms(); syncAction();
+    if (returnToSetup) byId<HTMLInputElement>("recovery-password").focus();
   });
   scope.bind();
 
   function syncForms() {
+    if (setup) {
+      form.hidden = Boolean(active);
+      for (const [method, task] of setup.tasks) task.hidden = !capabilities[method as "email" | "totp"];
+      setup.credentials.hidden = !capabilities.email && !capabilities.totp;
+      byId("recovery-cancel").hidden = !capabilities.email && !capabilities.totp;
+    }
     const feedback = byId(active ? "challenge-feedback" : "recovery-feedback");
     if (notice.parentElement !== feedback) feedback.append(notice);
-    busy(form, pending || configurationError);
+    busy(form, pending || configurationError || Boolean(setup && active));
     busy(challengeForm, pending || configurationError || !active);
     for (const choice of choices) {
       const method = choice.dataset.method as "email" | "totp" | undefined;
       const unavailable = Boolean(method && !capabilities[method]);
       choice.closest("label")!.hidden = unavailable;
       choice.disabled = pending || configurationError || unavailable;
-      if (unavailable && choice.checked) choices[0].checked = true;
+      if (unavailable && choice.checked) statusChoice.checked = true;
+    }
+    if (setup) {
+      for (const [method, task] of setup.tasks) task.querySelector<HTMLButtonElement>("button[data-recovery-setup]")!.disabled = pending || configurationError || Boolean(active) || !capabilities[method as "email" | "totp"];
+      const first = setup.tasks.get(!capabilities.email && capabilities.totp ? "totp" : "email")!;
+      const second = setup.tasks.get(!capabilities.email && capabilities.totp ? "email" : "totp")!;
+      if (first.nextElementSibling !== second) second.before(first);
+      if (!active) {
+        const task = setup.tasks.get(selectedAction().split("-")[0]);
+        if (task && !task.hidden) task.querySelector(".form-actions")!.before(feedback);
+      }
     }
     if (capabilitiesRetryTimer) clearTimeout(capabilitiesRetryTimer);
     retry.disabled = pending || configurationError || capabilitiesPending || Date.now() < capabilitiesRetryAt;
@@ -61,7 +141,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
     }
     if (retryTimer) clearTimeout(retryTimer);
     if (Date.now() < retryAt) {
-      for (const root of [form, challengeForm]) root.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = true;
+      for (const root of [form, challengeForm]) root.querySelectorAll<HTMLButtonElement>('button[type="submit"]').forEach(button => { button.disabled = true; });
       retryTimer = setTimeout(syncForms, Math.min(retryAt - Date.now(), 2147483647));
     }
   }
@@ -75,8 +155,8 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
       "totp-start": "Set up TOTP recovery",
       "totp-remove": "Remove TOTP recovery",
     };
-    form.querySelector<HTMLButtonElement>('button[type="submit"]')!.textContent = labels[selected];
-    byId("recovery-email-wrap").hidden = selected !== "email-start";
+    if (!setup) form.querySelector<HTMLButtonElement>('button[type="submit"]')!.textContent = labels[selected];
+    byId("recovery-email-wrap").hidden = !setup && selected !== "email-start";
     byId<HTMLInputElement>("recovery-email").required = selected === "email-start";
     byId("removal-wrap").hidden = !selected.endsWith("-remove");
     byId<HTMLInputElement>("removal-confirm").required = selected.endsWith("-remove");
@@ -158,6 +238,17 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (pending || configurationError || Date.now() < retryAt) return;
+    if (setup) {
+      if (active) return;
+      const requested = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+      const selected = requested?.dataset.recoverySetup || selectedAction();
+      if (!["email-start", "totp-start"].includes(selected)) return;
+      choices.find(choice => choice.value === selected)!.checked = true;
+      syncAction();
+      const fields = [byId<HTMLInputElement>("recovery-username"), byId<HTMLInputElement>("recovery-password")];
+      if (selected === "email-start") fields.push(byId<HTMLInputElement>("recovery-email"));
+      if (fields.some(field => !field.reportValidity())) return;
+    }
     const credentials = credentialsFrom(form);
     const selected = selectedAction();
     const method = selected.startsWith("email") ? "email" : "totp";
@@ -230,6 +321,10 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
       if (!operation.current()) return;
       const text = notice.textContent?.includes("Check existing") ? notice.textContent : "Recovery method confirmed. Current settings are shown below.";
       scope.clear(); message(notice, text || "Recovery method confirmed.");
+      if (setup && !byId("recovery-status").hidden) {
+        byId("status-title").focus({ preventScroll: true });
+        byId("status-title").scrollIntoView({ block: "start" });
+      }
     } catch (error) {
       failure = error;
       if (!operation.current()) return;

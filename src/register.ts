@@ -858,16 +858,34 @@ function showAltView(html: string, wide: boolean) {
 
 function showCompleted(account: SignupSuccess) {
   clearSensitiveSession();
-  showHeading("Account ready", `${escapeHtml(account.email)} is ready. Use the Axichat app to sign in.`, true, true);
+  showHeading("Account ready", `${escapeHtml(account.email)} is ready. Use the Axichat app to sign in.`, false, true);
   showAltView("", true);
   const template = byId<HTMLTemplateElement>("signup-complete-template");
   altView.append(template.content.cloneNode(true));
   shell.dataset.registerView = "complete";
   shell.classList.remove("max-w-2xl", "max-w-md");
   altView.classList.add("signup-completion");
+  altView.querySelectorAll<HTMLElement>(".completion-step").forEach((section, index) => {
+    const title = section.querySelector<HTMLElement>(`#${section.getAttribute("aria-labelledby")}`)!;
+    title.classList.add("completion-step-heading");
+    title.tabIndex = -1;
+    const number = document.createElement("span");
+    number.className = "completion-step-number";
+    const label = document.createElement("span");
+    label.className = "sr-only";
+    label.textContent = "Step ";
+    number.append(label, String(index + 1));
+    title.prepend(number, " ");
+    if (section.hasAttribute("data-completion-optional")) {
+      const optional = document.createElement("span");
+      optional.className = "completion-step-note";
+      optional.textContent = "Optional";
+      title.append(optional);
+    }
+  });
   setUpDownloadGrid(altView);
-  setUpRecoverySettings(altView, { username: account.email, preferSetup: true });
-  setUpPricingCatalog(altView);
+  setUpRecoverySettings(altView, { username: account.email, preferSetup: true, presentation: "embedded" });
+  setUpPricingCatalog(altView, { openBillingInNewTab: true });
 }
 
 async function handleSignup(event: Event) {

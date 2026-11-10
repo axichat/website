@@ -55,6 +55,14 @@
   &lt;!-- AXICHAT_USERNAME {"id":"account-username"} --&gt;
   &lt;!-- AXICHAT_PASSWORD {"id":"account-password"} --&gt;
 &lt;/fieldset&gt;</code></pre>
+          <p class="account-help">Use the embedded recovery presentation when setup appears inside another account page. It shows separate email and authenticator setup tasks with shared credentials and verification states. Checking and removing existing methods stay on Recovery settings.</p>
+          <pre class="component-code"><code>setUpRecoverySettings(container, {
+  username: account.email,
+  preferSetup: true,
+  presentation: "embedded"
+});</code></pre>
+          <a class="text-action" href="%BASE_URL%register/?preview=signup-success">Preview signup completion</a>
+          <p class="account-help">Signup completion uses visible numbered sections with jump links: recovery, downloads, then optional Pro. Billing opens separately so setup remains available. Keep every section visible and mark completion only from a verified result.</p>
         </div>
       </section>
       <section id="feedback" class="account-section" aria-labelledby="feedback-title">

@@ -340,8 +340,27 @@ try {
   await assertPage('document.querySelector("#signup-password").type === "password" && document.querySelector(\'[data-password-toggle="signup-password"]\').getAttribute("aria-label") === "Show password"');
   await wait('document.querySelector("#pricing-catalog").dataset.state === "ready" && document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
   await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 3');
+  await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title,pro-title" && document.querySelector(".completion-step-note").textContent === "Optional"');
+  await assertPage('document.querySelector(".completion-help").textContent.includes("each available recovery method") && document.querySelector(".completion-summary").textContent.includes("Axichat Pro is optional")');
+  await assertPage('Array.from(document.querySelectorAll(".pricing-actions > a")).every(link=>link.target === "_blank" && link.relList.contains("noopener") && document.getElementById(link.getAttribute("aria-describedby")).textContent.includes("new tab"))');
+  const tabsBeforeBilling = new Set((await (await fetch(`${endpoint}/json/list`)).json()).map(tab=>tab.id));
+  await cdp('Runtime.evaluate', {expression:'document.querySelector(".pricing-actions .primary-action").click()',userGesture:true});
+  let billingTab;
+  for (let attempt=0;attempt<40;attempt++) {
+    billingTab=(await (await fetch(`${endpoint}/json/list`)).json()).find(tab=>!tabsBeforeBilling.has(tab.id) && tab.url.startsWith(origin+'/billing/'));
+    if (billingTab) break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert(billingTab, 'The upgrade link should open billing in a separate tab'); assertions++;
+  await fetch(`${endpoint}/json/close/${billingTab.id}`);
+  await assertPage('location.pathname === "/register/" && document.querySelector("#register-title").textContent === "Account ready" && !document.querySelector("[data-completion-downloads]").hidden');
   await assertPage('document.querySelector("#recovery-username").value === "+000123" && document.querySelector("#recovery-password").value === "" && !document.querySelector("#recovery-email-wrap").hidden');
   await assertPage('document.querySelector("#recovery-form button[type=submit]").textContent === "Send verification email"');
+  await assertPage('document.querySelector("#recovery-action").hidden && document.querySelectorAll("[data-recovery-setup]").length === 2 && document.querySelector("#credentials-title").tagName === "H3" && document.querySelector("#challenge-title").tagName === "H3"');
+  const beforeIncompleteSetup = fixtures.calls.length;
+  await click('[data-recovery-setup="email-start"]');
+  assert.equal(fixtures.calls.length, beforeIncompleteSetup, 'Setup must validate the password before sending a request'); assertions++;
+  await assertPage('document.activeElement.id === "recovery-password"');
   await assertPage('document.querySelector("#alt-view").textContent.includes("Always check your spam or junk folder") && document.querySelector("#alt-view").textContent.includes("other emails from Axichat")');
   await assertPage('Array.from(document.querySelectorAll("[data-package-label]")).map(e=>e.textContent).join(",") === "Monthly,Annual" && document.querySelector("#catalog-description").textContent === "Send email from your linked email accounts."');
   await assertPage('document.querySelector("#alt-view a[href=\\"/billing/\\"]").textContent === "Upgrade to Axichat Pro"');
@@ -352,6 +371,24 @@ try {
     await new Promise(resolve=>setTimeout(resolve,400));
     await assertPage('document.documentElement.scrollWidth <= innerWidth && document.querySelector("[data-completion-downloads]").getBoundingClientRect().width <= 672');
     await assertPage('Array.from(document.querySelectorAll(".signup-completion > section")).every(section=>section.getBoundingClientRect().height > 0)');
+    for (const id of ['completion-recovery-title','completion-downloads-title','pro-title']) {
+      await click(`.completion-step-links a[href="#${id}"]`);
+      await wait(`location.hash === '#${id}' && document.getElementById('${id}').getBoundingClientRect().top >= document.querySelector('.site-header').getBoundingClientRect().bottom && document.getElementById('${id}').getBoundingClientRect().bottom < innerHeight`);
+      await assertPage(`document.activeElement.id === '${id}'`);
+    }
+    await assertPage(`(() => {
+      const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+      const column=bounds('#register-heading');
+      const aligned=['[data-completion-downloads]','.completion-recovery','#pricing-catalog','#recovery-form'];
+      return aligned.every(selector=>Math.abs(bounds(selector).left-column.left)<1&&Math.abs(bounds(selector).width-column.width)<1)
+        && Math.abs(bounds('.app-store-download').left-column.left)<1
+        && Math.abs(bounds('[data-completion-downloads]').width-Math.min(672,innerWidth-40))<1
+        && ['#completion-downloads-title','#completion-recovery-title','#pro-title'].every(selector=>Math.abs(bounds(selector).left-column.left)<1)
+        && parseFloat(getComputedStyle(document.querySelector('#register-title')).fontSize)>parseFloat(getComputedStyle(document.querySelector('#completion-recovery-title')).fontSize)
+        && parseFloat(getComputedStyle(document.querySelector('#completion-recovery-title')).fontSize)>parseFloat(getComputedStyle(document.querySelector('#credentials-title')).fontSize)
+        && ['#completion-downloads-title','#completion-recovery-title','#pro-title','#credentials-title'].every(selector=>getComputedStyle(document.querySelector(selector)).fontFamily===getComputedStyle(document.querySelector('#register-title')).fontFamily)
+        && (innerWidth>=640 ? Math.abs(bounds('#recovery-username-group').top-bounds('#recovery-password').top)<1 : bounds('#recovery-password').top>bounds('#recovery-username-group').bottom);
+    })()`);
     await evaluate('window.scrollTo({top:0,behavior:"instant"})');
     const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
     await writeFile(`.ui-review/signup-fixture-${width}-${theme}.png`,Buffer.from(shot.data,'base64'));
@@ -359,9 +396,44 @@ try {
   await fill('#recovery-password', fixtures.fixturePassword); await fill('#recovery-email', 'signup@example.net'); await click('#recovery-form button[type=submit]');
   await wait('!document.querySelector("#challenge-panel").hidden');
   await assertPage('document.querySelector("#challenge-description").textContent.includes("spam or junk") && document.querySelector("#recovery-password").value === ""');
+  await assertPage('document.querySelector("#recovery-form").hidden && !document.querySelector("[data-completion-downloads]").hidden && !document.querySelector("#challenge-panel").textContent.includes("credentials above")');
   await fill('#verification-code', '000123'); await click('#challenge-form button[type=submit]');
   await wait('document.querySelector("#challenge-panel").hidden && document.querySelector("#status-email").textContent.includes("n***")');
+  await wait('document.activeElement.id === "status-title" && document.activeElement.getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom && document.activeElement.getBoundingClientRect().bottom < innerHeight');
   await assertPage('!document.querySelector("[data-completion-downloads]").hidden && document.querySelector("#pricing-catalog").dataset.state === "ready" && document.querySelector("#recovery-password").value === ""');
+  await fill('#recovery-email','invalid email');
+  await fill('#recovery-password', fixtures.fixturePassword); await click('[data-recovery-setup="totp-start"]');
+  await wait('document.querySelector("#totp-qr svg")');
+  await assertPage('document.activeElement.id === "challenge-title" && document.querySelector("#challenge-title").tagName === "H3"');
+  await fill('#verification-code','111111'); await click('#challenge-form button[type=submit]');
+  await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
+  await assertPage('document.querySelector("#challenge-feedback").contains(document.querySelector("#recovery-message"))');
+  await click('#challenge-cancel');
+  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#recovery-password").value && document.activeElement.id === "recovery-password"');
+  await fill('#recovery-password', fixtures.fixturePassword); await click('[data-recovery-setup="totp-start"]');
+  await wait('document.querySelector("#totp-qr svg")');
+  await evaluate('document.querySelector("#verification-code").focus();window.__recoveryNow=Date.now;Date.now=()=>window.__recoveryNow()+901000');
+  await wait('document.querySelector("#challenge-panel").hidden');
+  await evaluate('Date.now=window.__recoveryNow;delete window.__recoveryNow');
+  await assertPage('document.activeElement.id === "recovery-password" && !document.querySelector("#recovery-form").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#recovery-password").value && document.querySelector("#recovery-message").textContent.includes("expired")');
+  fixtures.setRecoveryMethods({email:false,totp:true}); await go('/register/?preview=signup-success');
+  await wait('document.querySelector(\'#recovery-action input[value="totp-start"]\')?.checked');
+  await assertPage('document.querySelector(\'[data-recovery-setup-task="email"]\').hidden && !document.querySelector(\'[data-recovery-setup="totp-start"]\').disabled');
+  await fill('#recovery-password', fixtures.fixturePassword);
+  await evaluate('document.querySelector("#recovery-password").focus()');
+  await cdp('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+  await cdp('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await wait('document.querySelector("#totp-qr svg")');
+  await click('#challenge-cancel');
+  fixtures.setRecoveryMethods({email:false,totp:false}); fixtures.setCatalogMode('unavailable'); await go('/register/?preview=signup-success');
+  await wait('document.querySelector("#capabilities-message")?.textContent.includes("No recovery methods") && document.querySelector("#pricing-catalog")?.dataset.state === "error"');
+  await assertPage('document.querySelector(\'#recovery-action input[value="status"]\').checked && !document.querySelector("[data-completion-downloads]").hidden && !document.querySelector("#catalog-retry").hidden');
+  await assertPage('Array.from(document.querySelectorAll("[data-recovery-setup-task]")).every(task=>task.hidden) && document.querySelector(".recovery-credentials").hidden');
+  fixtures.setRecoveryMethods({email:true,totp:true}); fixtures.setCatalogMode('fresh'); fixtures.failNextRecoveryCapabilities(1); await go('/register/?preview=signup-success');
+  await wait('!document.querySelector("#capabilities-retry")?.hidden');
+  await wait('!document.querySelector("#capabilities-retry").disabled'); await click('#capabilities-retry');
+  await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
+  await assertPage('document.querySelector("#capabilities-retry").hidden && !document.querySelector("#recovery-email-wrap").hidden');
   await go('/register/'); await wait('document.documentElement.hasAttribute("data-registration-ready")');
   await fill('#signup-localpart', '+000456'); await fill('#signup-password', fixtures.fixturePassword); await fill('#signup-password-confirm', fixtures.fixturePassword);
   await click('#signup-submit'); await wait('document.querySelector("#signup-error").textContent.includes("temporarily unavailable")');
@@ -437,7 +509,7 @@ try {
   console.log(`Passed ${assertions} browser assertions: header navigation, billing, checkout returns, recovery changes and retry deadlines, free signup retries, cleanup, and responsive themes. Fixtures only; no live account or payment used.`);
 } catch (error) {
   console.error('Fixture API:', fixtures.url, 'Network failures:', networkFailures);
-  console.error(await evaluate('document.body.innerText.slice(0, 5000)'));
+  console.error(await evaluate('document.body?.innerText.slice(0, 5000)').catch(() => 'Page changed while collecting failure details.'));
   throw error;
 } finally {
   await cdp('Fetch.disable'); await fixtures.close(); socket.close();

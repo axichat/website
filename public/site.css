@@ -164,10 +164,25 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .register-shell { width: min(100%, 30rem); margin-inline: auto; }
 .register-shell h1 { margin: 0; font-size: var(--type-form-title); line-height: 1.12; }
 .register-shell.max-w-2xl { width: min(100%, 48rem); }
-.register-shell[data-register-view="complete"] { width: min(100%, var(--content-width)); }
+.register-shell[data-register-view="complete"] { width: min(100%, 42rem); }
 .signup-completion > section { margin-top: var(--space-12); }
-.signup-completion .completion-help { margin: var(--space-4) 0 var(--space-8); }
-.completion-pricing { padding-top: var(--space-12); border-top: 1px solid var(--line); }
+.signup-completion .completion-summary { margin: 0; }
+.completion-overview > .account-section-heading { margin-bottom: var(--space-2); }
+.completion-step-links { display: grid; gap: 0 var(--space-4); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.completion-step-links a { display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding-block: var(--space-3); border-bottom: 1px solid var(--line); font-size: var(--type-small); font-weight: var(--weight-label); }
+.completion-step-links a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.completion-step-number { display: inline-grid; flex-shrink: 0; place-items: center; min-width: var(--space-8); height: var(--space-8); border: 1px solid var(--line); border-radius: var(--control-radius-sm); color: var(--ink-muted); font-size: var(--type-small); font-weight: var(--weight-label); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.signup-completion .completion-step-heading { display: flex; align-items: center; gap: var(--space-3); margin: 0; scroll-margin-top: var(--space-24); font-size: var(--type-panel-title); line-height: 1.35; }
+.completion-step-note { color: var(--ink-muted); font-size: var(--type-small); font-weight: 400; letter-spacing: 0; }
+@media (min-width: 640px) { .completion-step-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.signup-completion .completion-help { margin: var(--space-3) 0 var(--space-6); }
+.signup-completion :is(.pricing-product, .account-section-heading) { font-family: var(--font-interface); }
+.signup-completion .pricing-product { font-size: var(--type-panel-title); line-height: 1.35; letter-spacing: -0.025em; }
+.completion-downloads #hero-downloads { transform: none; }
+.completion-downloads, .completion-pricing { padding-top: var(--space-8); border-top: 1px solid var(--line); }
+.completion-pricing .pricing-catalog { width: 100%; margin-bottom: 0; }
+.completion-pricing .price-card__benefit { font-size: var(--type-body); }
+.completion-pricing .account-price { font-size: var(--type-panel-title); }
 .register-shell #register-description { margin-top: var(--space-3); color: var(--ink-muted); font-size: var(--type-body); line-height: 1.6; }
 .register-shell #register-view-container { margin-top: var(--space-6); }
 .register-shell input { font-size: var(--type-body); }
@@ -269,6 +284,19 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .billing-register { margin-top: var(--space-6); justify-items: start; }
 .billing-register > p { font-size: var(--type-body); }
 .account-section__body { width: 100%; max-width: var(--form-width); min-width: 0; margin-left: auto; }
+.account-section.account-section--embedded { display: block; padding: 0; border-top: 0; }
+.account-section--embedded + .account-section--embedded { margin-top: var(--space-8); padding-top: var(--space-8); border-top: 1px solid var(--line); }
+.account-section--embedded .account-section__heading { max-width: none; margin-bottom: var(--space-4); }
+.account-section--embedded .account-section__body { max-width: none; margin-left: 0; }
+.account-section--embedded .account-section-heading { margin: 0; font-size: var(--type-control); line-height: 1.5; letter-spacing: 0; }
+.account-section--embedded #status-title { scroll-margin-top: var(--space-24); }
+.recovery-credential-fields { display: grid; min-width: 0; gap: var(--space-6); }
+.recovery-setup-task { gap: var(--space-4); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+.recovery-setup-task > .account-section-heading { margin-bottom: 0; }
+.recovery-setup-task .form-actions { justify-items: start; }
+@media (min-width: 640px) {
+  .recovery-credential-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .account-section-heading { margin: 0 0 var(--space-4); font-size: var(--type-panel-title); font-weight: var(--weight-heading); line-height: 1.35; letter-spacing: -0.025em; }
 .account-help { color: var(--ink-muted); font-size: var(--type-small); line-height: 1.65; }
 .account-shell a:not(.primary-action):not(.secondary-action) { text-decoration: underline; text-underline-offset: 0.2em; }
