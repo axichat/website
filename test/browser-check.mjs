@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { startFixtures } from './browser-fixtures.mjs';
+import { checkSignupUsernames } from './signup-username.browser.mjs';
 
 const origin = process.env.AXI_BROWSER_ORIGIN || 'http://127.0.0.1:5174';
 const endpoint = process.env.AXI_CDP_ENDPOINT || 'http://127.0.0.1:9223';
@@ -73,7 +74,7 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
 });
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={render:(element,options)=>{queueMicrotask(()=>options.callback('local-fixture-only'));return 'fixture-widget';},remove:()=>{},reset:()=>{}};` });
 
-try {
+async function verifyWebsite() {
   await go('/');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
   await assertPage('document.documentElement.dataset.landingTypeface === "inter" && getComputedStyle(document.querySelector(".axi-title__text")).fontFamily.includes("Gabarito")');
@@ -568,6 +569,11 @@ try {
   }
   await cdp('Emulation.setScriptExecutionDisabled', { value: false });
   console.log(`Passed ${assertions} browser assertions: header navigation, billing, checkout returns, recovery changes and retry deadlines, free signup retries, cleanup, and responsive themes. Fixtures only; no live account or payment used.`);
+}
+
+try {
+  if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
+  else await verifyWebsite();
 } catch (error) {
   console.error('Fixture API:', fixtures.url, 'Network failures:', networkFailures);
   console.error(await evaluate('document.body?.innerText.slice(0, 5000)').catch(() => 'Page changed while collecting failure details.'));

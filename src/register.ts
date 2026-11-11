@@ -9,6 +9,7 @@ import {
   type RegistrationStatusSnapshot,
 } from "./registration-monitor";
 import { signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./account-api";
+import { normalizeSignupUsername } from "./signup-username";
 import { OperationScope } from "./account-ui";
 import { setUpPricingCatalog } from "./pricing-catalog";
 import { setUpRecoverySettings } from "./recovery-settings";
@@ -538,7 +539,7 @@ const registrationStatusMonitor = new RegistrationStatusMonitor({
 });
 
 function canonicalLocalpart() {
-  return localpartInput.value.trim();
+  return normalizeSignupUsername(localpartInput.value);
 }
 
 function passwordWeak() {
@@ -1099,7 +1100,7 @@ function setUpSignupForm() {
   });
 
   localpartInput.addEventListener("input", () => {
-    const lowered = localpartInput.value.toLowerCase();
+    const lowered = normalizeSignupUsername(localpartInput.value);
     if (localpartInput.value !== lowered) {
       localpartInput.value = lowered;
     }

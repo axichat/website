@@ -1,0 +1,4 @@
+{
+  "valid": ["alice", "Alice", "a_b.c-d", "a-__", "alice.work", "+abc", "+alice", "+ALICE", "+alice.work", "+001234", "+001Alice.Work", "+a_b.c-d", "+0__", "aaaaaaaaaaaaaaaaaaaa", "+aaaaaaaaaaaaaaaaaaa"],
+  "invalid": ["", "ab", "001234", "_alice", ".alice", "alice.", "alice..work", "alice+shop", "+", "+ab", "++alice", "+alice.", "+alice..work", "+alice+shop", "+_alice", "+-alice", "+.alice", "+１２３", "Karen", "+Karen", "İris", "+İris", "ſamson", "Ａlice", "ali ce", "+ali ce", " alice", "alice ", "+alice@axi.im", "aaaaaaaaaaaaaaaaaaaaa", "+aaaaaaaaaaaaaaaaaaaa"]
+}

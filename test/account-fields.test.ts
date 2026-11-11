@@ -20,6 +20,8 @@ test("existing-account fields share registration controls without new-account re
 
 test("pasted account addresses retain literal plus names, zeroes, and legacy localparts", () => {
   assert.equal(accountLocalpart(" +000123@AXI.IM ", "axi.im"), "+000123");
+  assert.equal(accountLocalpart("+alice.work@axi.im", "axi.im"), "+alice.work");
+  assert.equal(accountLocalpart("+001Alice.Work@AXI.IM", "axi.im"), "+001Alice.Work");
   assert.equal(accountLocalpart("a@axi.im", "axi.im"), "a");
   assert.equal(accountLocalpart("legacy_name", "axi.im"), "legacy_name");
   assert.equal(accountLocalpart("name@another.example", "axi.im"), "name@another.example");

@@ -128,8 +128,8 @@ describe("signup and recovery lifetimes", () => {
     assert.deepEqual(signupIdentity({ username: "+00123", email: "+00123@axi.im", recovery_setup_token: "discard", recovery_setup_expires_in_seconds: 1800, password: "discard" }), { username: "+00123", email: "+00123@axi.im" });
   });
   it("keeps new names at 4–20 characters while preserving literal plus and zeros", () => {
-    for (const name of ["alice", "a_b.c-d", "+000", "+" + "0".repeat(19)]) assert(signupUsernamePattern.test(name), name);
-    for (const name of ["ab", "+", "+12", "+abc", "alice+tag", "++5551234", "+555+1234", "+１２３", "+123-456", "+" + "1".repeat(20)]) assert(!signupUsernamePattern.test(name), name);
+    for (const name of ["alice", "a_b.c-d", "+000", "+abc", "+alice.work", "+123-456", "+" + "0".repeat(19)]) assert(signupUsernamePattern.test(name), name);
+    for (const name of ["ab", "+", "+12", "alice+tag", "++5551234", "+555+1234", "+１２３", "+alice.", "+alice..work", "+" + "1".repeat(20)]) assert(!signupUsernamePattern.test(name), name);
   });
   it("uses server challenge duration and rejects malformed TOTP setup", () => {
     assert.equal(parseChallenge({ challenge_id: "challenge", expires_in_seconds: 97 }, "email").expires_in_seconds, 97);

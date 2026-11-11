@@ -64,8 +64,7 @@ export function signupIdentity(payload: unknown): { username: string; email: str
   return { username: record.username, email: record.email };
 }
 
-export const signupUsernamePattern = /^(?=.{4,20}$)(?:[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*|\+[0-9]+)$/;
-export const signupUsernameMessage = "Use 4–20 characters: a name starting with a letter (letters, numbers, underscores, hyphens, and single separating periods), or + followed only by digits. This is a username, not a verified phone number.";
+export { signupUsernamePattern, signupUsernameMessage } from "./signup-username";
 
 export function parseCatalog(payload: unknown): Catalog {
   if (!isRecord(payload)) throw new ApiError("invalid_response");

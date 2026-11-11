@@ -1,3 +1,5 @@
+import { signupUsernameHtmlPattern, signupUsernameMinLength, signupUsernameMaxLength } from "./signup-username";
+
 type FieldOptions = {
   id: string;
   name?: string;
@@ -22,7 +24,7 @@ export function renderAccountFields(html: string): string {
     if (kind === "USERNAME") {
       const domainId = escape(options.domainId || `${options.id}-domain`);
       const descriptions = escape([options.domainId || `${options.id}-domain`, options.describedBy].filter(Boolean).join(" "));
-      const constraints = options.registration ? ' minlength="4" maxlength="20" pattern="(?:[a-z][a-z0-9_\\-]*(?:\\.[a-z0-9_\\-]+)*|\\+[0-9]+)"' : "";
+      const constraints = options.registration ? ` minlength="${signupUsernameMinLength}" maxlength="${signupUsernameMaxLength}" pattern="${escape(signupUsernameHtmlPattern)}"` : "";
       const hint = options.registration && options.describedBy ? ` data-field-hint="${escape(options.describedBy.split(" ")[0])}"` : "";
       return `<div class="${classes}">
         <label for="${id}">Username</label>

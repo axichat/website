@@ -55,7 +55,7 @@ export async function startFixtures(origin) {
         heldSignup = '';
         send({ error: 'signup_service_unavailable' }, 503); return;
       }
-      if (['+000123', '+000456'].includes(data.localpart) && calls.filter(call => call.path === path && call.data.localpart === data.localpart).length === 1) { send({ error: 'signup_service_unavailable' }, 503); return; }
+      if (['+000123', '+000456', '+001alice.work'].includes(data.localpart) && calls.filter(call => call.path === path && call.data.localpart === data.localpart).length === 1) { send({ error: 'signup_service_unavailable' }, 503); return; }
       send({ ok: true, username: data.localpart, email: `${data.localpart}@axi.im`, recovery_setup_token: 'legacy-discard-fixture', recovery_setup_expires_in_seconds: 1800 }); return;
     }
     if (!data.username || data.password !== fixturePassword) { send({ error: 'auth_failed' }, 401); return; }
