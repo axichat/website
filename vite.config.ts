@@ -146,7 +146,8 @@ export default defineConfig(({ mode }) => {
             : defaultLandingTypeface;
           const sections = html
             .replace(/<!-- AXICHAT_PRICING -->/g, () => readFileSync(resolve(projectRoot, "src/pricing-section.html"), "utf8").trim())
-            .replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim());
+            .replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim())
+            .replace(/<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->/g, () => readFileSync(resolve(projectRoot, "src/free-account-features.html"), "utf8").trim());
           return fingerprintPublicAssets(renderSiteHtml(renderAccountFields(sections).replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
         },
       },

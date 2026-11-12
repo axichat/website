@@ -332,6 +332,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .pricing-offer-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-6); }
 .pricing-product { margin: 0; font-size: var(--type-form-title); font-weight: var(--weight-heading); line-height: 1.2; letter-spacing: -0.03em; }
 .pricing-description { margin: 0 0 var(--space-6); }
+.pricing-description:has(+ .pricing-free-context:not([hidden])) { margin-bottom: var(--space-2); }
+.pricing-free-context:not([hidden]) { display: flow-root; }
 .pricing-billing { container: pricing-billing / inline-size; }
 .price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 1px solid var(--line); }
 .price-grid:empty { display: none; }

@@ -30,10 +30,12 @@ for (const page of pages) {
   files.add(page.file); routes.add(page.route); ids.add(page.id);
   const source = await readFile(resolve(root, page.file), 'utf8');
   if (['plans/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_PRICING -->'), `${page.file}: reuse the shared pricing section`);
+  if (page.file === 'plans/index.html') assert(source.includes('<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->'), `${page.file}: reuse the shared free-account feature list`);
   if (['recovery/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_RECOVERY -->'), `${page.file}: reuse the shared recovery section`);
   const html = source
     .replace(/<!-- AXICHAT_PRICING -->/g, await readFile(resolve(root, 'src/pricing-section.html'), 'utf8'))
-    .replace(/<!-- AXICHAT_RECOVERY -->/g, await readFile(resolve(root, 'src/recovery-section.html'), 'utf8'));
+    .replace(/<!-- AXICHAT_RECOVERY -->/g, await readFile(resolve(root, 'src/recovery-section.html'), 'utf8'))
+    .replace(/<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->/g, await readFile(resolve(root, 'src/free-account-features.html'), 'utf8'));
   assert(!/<input\b[^>]*(?:type="password"|name="(?:username|password)"|autocomplete="(?:username|current-password|new-password)")/.test(html), `${page.file}: reuse AXICHAT_USERNAME and AXICHAT_PASSWORD fields`);
   assert(!/class="[^"]*\bpage-links\b/.test(html), `${page.file}: use the shared footer instead of a duplicate navigation row`);
   for (const partial of ['AXICHAT_BRAND_HEAD', 'AXICHAT_HEADER', 'AXICHAT_FOOTER']) {

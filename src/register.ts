@@ -886,7 +886,7 @@ function showCompleted(account: SignupSuccess) {
   });
   setUpDownloadGrid(altView);
   setUpRecoverySettings(altView, { username: account.email, preferSetup: true, presentation: "embedded" });
-  setUpPricingCatalog(altView, { openBillingInNewTab: true });
+  setUpPricingCatalog(altView, { openBillingInNewTab: true, presentation: "completion" });
 }
 
 async function handleSignup(event: Event) {

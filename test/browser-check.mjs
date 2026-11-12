@@ -74,6 +74,41 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
 });
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={render:(element,options)=>{queueMicrotask(()=>options.callback('local-fixture-only'));return 'fixture-widget';},remove:()=>{},reset:()=>{}};` });
 
+async function verifyPostSignupPricing() {
+  await go('/register/?preview=signup-success');
+  await wait('document.querySelector("#pricing-catalog")?.dataset.state === "ready"');
+  const freeFeaturesHtml = await evaluate('document.querySelector("[data-pricing-free-context] [data-free-account-features]").outerHTML');
+  await assertPage('!document.querySelector("[data-pricing-free-context]").hidden && document.querySelector("#catalog-description").textContent === "Send email from your linked email accounts." && !document.querySelector("#catalog-description").parentElement.contains(document.querySelector("[data-pricing-free-context]"))');
+  for (const width of [320, 390, 768, 1440]) for (const theme of ['light', 'dark']) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 500 });
+    await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
+    await evaluate('document.fonts.ready'); await new Promise(resolve => setTimeout(resolve, 400));
+    await assertPage(`(() => {
+      const context = document.querySelector('[data-pricing-free-context] [data-free-account-features]');
+      const copy = context.getBoundingClientRect();
+      const description = document.querySelector('#catalog-description').getBoundingClientRect();
+      const prices = document.querySelector('#catalog-packages').getBoundingClientRect();
+      return document.documentElement.scrollWidth <= innerWidth && copy.height > 0
+        && description.bottom <= copy.top && copy.bottom <= prices.top
+        && context.children.length === 3 && getComputedStyle(context).listStyleType === 'disc'
+        && getComputedStyle(context).fontSize === getComputedStyle(document.querySelector('#catalog-description')).fontSize;
+    })()`);
+    if ([320, 1440].includes(width)) {
+      await evaluate('document.querySelector("#pro-title").scrollIntoView({block:"start",behavior:"instant"})');
+      const screenshot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      await mkdir('.ui-review', { recursive: true });
+      await writeFile(`.ui-review/post-signup-pricing-${width}-${theme}.png`, Buffer.from(screenshot.data, 'base64'));
+    }
+  }
+  fixtures.setCatalogMode('unavailable'); await go('/register/?preview=signup-success');
+  await wait('document.querySelector("#pricing-catalog")?.dataset.state === "error"');
+  await assertPage('!document.querySelector("[data-pricing-free-context]").hidden && document.querySelector("#catalog-description").hidden && !document.querySelector("#catalog-message").hidden');
+  fixtures.setCatalogMode('fresh'); await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
+  await assertPage('document.querySelector("[data-pricing-free-context]").hidden && document.querySelector(".pricing-free").textContent.includes("Receiving email is always free.")');
+  await assertPage(`document.querySelector('.pricing-free [data-free-account-features]').outerHTML === ${JSON.stringify(freeFeaturesHtml)}`);
+  console.log(`Passed ${assertions} focused post-signup pricing checks, including both themes, narrow/wide layouts, catalog failure and public comparison. Fixtures only.`);
+}
+
 async function verifyWebsite() {
   await go('/');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
@@ -121,7 +156,7 @@ async function verifyWebsite() {
   await assertPage('Array.from(document.querySelectorAll("[data-package-label]")).map(label => label.textContent).join(",") === "Monthly,Annual"');
   await assertPage('document.querySelector("#pro-title").textContent === "Axichat Pro" && document.querySelector("#pricing-catalog .pricing-actions .primary-action").textContent === "Upgrade to Axichat Pro"');
   await assertPage('document.querySelector("#free-title").textContent === "Free" && document.querySelector(".pricing-free").textContent.includes("No payment details required") && document.querySelector("#free-register").getAttribute("href") === "/register/" && !document.querySelector("#pricing-catalog #free-register")');
-  await assertPage('document.querySelector(".pricing-free").textContent.includes("Send email only from your @axi.im account.") && document.querySelector(".pricing-free").textContent.includes("Receiving email is always free.") && !document.querySelector(".pricing-options .pricing-disclosures") && document.querySelector(".pricing-comparison-disclosures .text-action").getAttribute("href") === "/billing/#manage-title"');
+  await assertPage('document.querySelector(".pricing-free").textContent.includes("Free email sending is limited to your @axi.im account.") && document.querySelector(".pricing-free").textContent.includes("Receiving email is always free.") && !document.querySelector(".pricing-options .pricing-disclosures") && document.querySelector(".pricing-comparison-disclosures .text-action").getAttribute("href") === "/billing/#manage-title"');
   await assertPage('document.querySelectorAll(".pricing-free > ul.pricing-features > li").length === 3 && document.querySelector(".pricing-free > ul > li + li").textContent === "Receiving email is always free." && document.querySelector(".pricing-free > ul > li:last-child").textContent === "Sending from linked XMPP accounts is free." && document.querySelector("#catalog-description").parentElement.tagName === "UL" && !document.querySelector(".pricing-inclusion")');
   await assertPage('!document.querySelector("[data-free-inheritance]").hidden && document.querySelector("[data-free-inheritance]").textContent === "Everything in Free."');
   await assertPage('!document.querySelector("[data-pricing-registration]").hidden && document.querySelector("[data-pricing-registration] + span").textContent === "Choose your billing frequency in checkout."');
@@ -353,6 +388,7 @@ async function verifyWebsite() {
   await assertPage('document.querySelector("#signup-password").type === "password" && document.querySelector(\'[data-password-toggle="signup-password"]\').getAttribute("aria-label") === "Show password"');
   await wait('document.querySelector("#pricing-catalog").dataset.state === "ready" && document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
   await assertPage('document.querySelector("[data-free-inheritance]").hidden && document.querySelector("#catalog-description").getBoundingClientRect().bottom <= document.querySelector("#catalog-packages").getBoundingClientRect().top');
+  await assertPage('!document.querySelector("[data-pricing-free-context]").hidden && document.querySelector("[data-pricing-free-context]").textContent.includes("linked XMPP accounts is free") && document.querySelector("[data-pricing-free-context]").textContent.includes("Receiving email is always free.")');
   await assertPage('document.querySelector("[data-pricing-registration]").hidden && !document.querySelector("#pricing-catalog .pricing-actions").innerText.includes("New to Axichat?")');
   await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 3');
   await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title,pro-title" && document.querySelector(".completion-step-note").textContent === "Optional"');
@@ -573,6 +609,7 @@ async function verifyWebsite() {
 
 try {
   if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
+  else if (process.argv.includes('--post-signup-pricing')) await verifyPostSignupPricing();
   else await verifyWebsite();
 } catch (error) {
   console.error('Fixture API:', fixtures.url, 'Network failures:', networkFailures);

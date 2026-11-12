@@ -3,7 +3,7 @@ import { byId as elementById, message, retryControl } from "./account-ui";
 import { BillingCatalog } from "./billing-catalog";
 import { pricingView } from "./pricing-view";
 
-export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInNewTab?: boolean; presentation?: "comparison" } = {}) {
+export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInNewTab?: boolean; presentation?: "comparison" | "completion" } = {}) {
   const byId = <T extends HTMLElement = HTMLElement>(id: string) => elementById<T>(id, root);
   const notice = byId("catalog-message");
   const retry = byId<HTMLButtonElement>("catalog-retry");
@@ -12,6 +12,7 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
   const description = byId("catalog-description");
   const inheritance = section.querySelector<HTMLElement>("[data-free-inheritance]")!;
   const tax = byId("catalog-tax");
+  section.querySelector<HTMLElement>("[data-pricing-free-context]")!.hidden = options.presentation !== "completion";
   let cancelCooldown = () => {};
   if (options.openBillingInNewTab) {
     const help = section.querySelector<HTMLElement>(".pricing-actions > p")!;
