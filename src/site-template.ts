@@ -37,7 +37,8 @@ const brandHead = `<meta name="theme-color" content="#ffffff" media="all" data-t
     <!-- AXICHAT_DOWNLOAD_STYLES -->
     <link rel="stylesheet" href="%BASE_URL%dark.css?v=asset" media="not all" data-dark-styles />
     <script src="%BASE_URL%theme.js?v=asset"></script>
-    <script src="%BASE_URL%site.js?v=asset" defer></script>`;
+    <script src="%BASE_URL%site.js?v=asset" defer></script>
+    <script type="module" src="/src/site-header.ts"></script>`;
 const brandLink = `<a href="%BASE_URL%" aria-label="Axichat home" class="axi-title">
               <span class="axi-title__logo-frame" aria-hidden="true">
                 <img src="%BASE_URL%images/brand/app_icon_foreground.svg?v=asset" alt="" class="axi-title__logo brand-logo" />
@@ -56,19 +57,23 @@ const themeToggle = `<button type="button" class="theme-toggle hidden sm:inline-
                   </svg>
                 </span>
               </button>`;
-const signupHeader = `<header class="site-header site-header--signup"><div class="site-shell"><div class="site-header-row flex items-center justify-between gap-3">${brandLink}<div class="site-header-actions">${themeToggle}</div></div></div></header>`;
+const navigationLinks = [
+  { href: "plans/", label: "Pricing" },
+  { href: "downloads/", label: "Downloads" },
+  { href: "#features", label: "Features" },
+  { href: "#faq", label: "FAQ" },
+  { href: "#about", label: "Roadmap" },
+  { href: "#contact", label: "Contact" },
+];
+const renderNavigationLinks = (className: string) => navigationLinks.map(({ href, label }) =>
+  `<a href="%BASE_URL%${href}" class="${className}">${label}</a>`).join("\n");
 const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border-black/10 bg-white/90 backdrop-blur">
         <div class="site-shell">
           <div class="site-header-row relative flex h-16 items-center justify-between gap-3">
             ${brandLink}
 
-            <nav aria-label="Main navigation" class="hidden items-center gap-5 xl:absolute xl:left-1/2 xl:flex xl:-translate-x-1/2">
-              <a href="%BASE_URL%plans/" class="text-sm text-black/70 transition hover:text-black">Pricing</a>
-              <a href="%BASE_URL%downloads/" class="text-sm text-black/70 transition hover:text-black">Downloads</a>
-              <a href="%BASE_URL%#features" class="text-sm text-black/70 transition hover:text-black">Features</a>
-              <a href="%BASE_URL%#faq" class="text-sm text-black/70 transition hover:text-black">FAQ</a>
-              <a href="%BASE_URL%#about" class="text-sm text-black/70 transition hover:text-black">Roadmap</a>
-              <a href="%BASE_URL%#contact" class="text-sm text-black/70 transition hover:text-black">Contact</a>
+            <nav aria-label="Main navigation" class="site-navigation">
+              ${renderNavigationLinks("text-sm text-black/70 transition hover:text-black")}
             </nav>
 
             <div class="site-header-actions flex items-center gap-2">
@@ -99,13 +104,13 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
               <a
                 href="%BASE_URL%register/"
                 aria-label="Register an axi.im account"
-                class="account-cta primary-action axi-button-bounce hidden shrink-0 text-[10px] xl:inline-flex xl:text-xs flex-wrap items-center justify-center gap-x-1 px-4 py-2"
+                class="account-cta primary-action axi-button-bounce shrink-0 flex-wrap items-center justify-center gap-x-1 px-4 py-2"
               >
                 <span>Register</span>
                 <span class="username-shimmer">@axi.im</span>
               </a>
 
-              <details id="mobile-navigation" class="relative xl:hidden">
+              <details id="mobile-navigation" class="relative">
                 <summary
                   aria-label="Navigation menu"
                   class="mobile-menu-summary inline-flex h-10 w-10 cursor-pointer items-center justify-center squircle-control text-black transition hover:bg-black/[0.04] focus:outline-none focus:ring-2 focus:ring-black/25"
@@ -118,12 +123,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
                 </summary>
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
-                  <a href="%BASE_URL%plans/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Pricing</a>
-                  <a href="%BASE_URL%downloads/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Downloads</a>
-                  <a href="%BASE_URL%#features" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Features</a>
-                  <a href="%BASE_URL%#faq" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">FAQ</a>
-                  <a href="%BASE_URL%#about" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Roadmap</a>
-                  <a href="%BASE_URL%#contact" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Contact</a>
+                  ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
                   <a href="%BASE_URL%billing/" class="mobile-account-link squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Manage billing</a>
                   <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
                   <button
@@ -255,7 +255,6 @@ export function renderSiteHtml(html: string, requestedTypeface: string = default
     const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;
     html = html.replace(/<html\b/, `<html data-landing-typeface="${typeface}"`);
   }
-  const registration = /<body\b[^>]*class="[^"]*\bregister-page\b/.test(html);
   const downloads = /<body\b[^>]*class="[^"]*\bdownloads-page\b/.test(html);
   const brand = brandHead.replace('<!-- AXICHAT_DOWNLOAD_STYLES -->', downloads
     ? '<link rel="stylesheet" href="%BASE_URL%download-grid.css?v=asset" />' : '');
@@ -264,6 +263,6 @@ export function renderSiteHtml(html: string, requestedTypeface: string = default
   const page = html.replace(/<main\b([^>]*)>/, (tag, attributes: string) =>
     /\bid=/.test(attributes) ? tag : `<main id="${mainId}"${attributes}>`);
   return page.replace('<!-- AXICHAT_BRAND_HEAD -->', brand)
-    .replace('<!-- AXICHAT_HEADER -->', `${skipLink}\n${registration ? signupHeader : siteHeader}`)
+    .replace('<!-- AXICHAT_HEADER -->', `${skipLink}\n${siteHeader}`)
     .replace('<!-- AXICHAT_FOOTER -->', siteFooter());
 }

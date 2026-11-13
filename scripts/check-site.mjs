@@ -16,6 +16,10 @@ for (const route of routes) {
   assert(!html.includes('<!-- AXICHAT_'), `${route}: unresolved shared partial`);
   assert(!html.includes('%BASE_URL%'), `${route}: unresolved base path`);
   assert.equal((html.match(/<header\b/g) || []).length, 1, `${route}: shared header`);
+  const header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '';
+  for (const marker of ['aria-label="Main navigation"', 'aria-label="Mobile navigation"', 'id="github-link"', 'id="github-star-count"', 'data-theme-toggle', 'class="account-cta']) {
+    assert(header.includes(marker), `${route}: shared header missing ${marker}`);
+  }
   assert.equal((html.match(/<footer\b/g) || []).length, 1, `${route}: shared footer`);
   const themeScriptIndex = html.indexOf(`${base}theme.js?v=`);
   assert(themeScriptIndex >= 0, `${route}: shared theme initialization`);

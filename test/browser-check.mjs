@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { startFixtures } from './browser-fixtures.mjs';
 import { checkSignupUsernames } from './signup-username.browser.mjs';
+import { checkSiteHeader } from './site-header.browser.mjs';
 
 const origin = process.env.AXI_BROWSER_ORIGIN || 'http://127.0.0.1:5174';
 const endpoint = process.env.AXI_CDP_ENDPOINT || 'http://127.0.0.1:9223';
@@ -113,42 +114,7 @@ async function verifyWebsite() {
   await go('/');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
   await assertPage('document.documentElement.dataset.landingTypeface === "inter" && getComputedStyle(document.querySelector(".axi-title__text")).fontFamily.includes("Gabarito")');
-  await wait('document.querySelector("#github-star-count").dataset.visible === "true"');
-  await evaluate('document.fonts.ready');
-  await mkdir('.ui-review', { recursive: true });
-  for (const width of [1024, 1279, 1280, 1440]) for (const theme of ['light', 'dark']) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false });
-    await evaluate(`{if (document.documentElement.getAttribute('data-theme') !== '${theme}') document.querySelector('[data-theme-toggle]').click();}`);
-    await wait(`getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() === '${theme === 'dark' ? '#09090b' : '#ffffff'}'`);
-    await new Promise(resolve => setTimeout(resolve, 400));
-    await assertPage(`(() => {
-      const brand = document.querySelector('.site-header .axi-title').getBoundingClientRect();
-      const controls = document.querySelector('.site-header-actions').getBoundingClientRect();
-      const nav = document.querySelector('nav[aria-label="Main navigation"]');
-      if (getComputedStyle(nav).display === 'none') return document.querySelector('#mobile-navigation').getBoundingClientRect().width > 0 && brand.right < controls.left;
-      const links = nav.getBoundingClientRect();
-      return brand.right < links.left && links.right < controls.left;
-    })()`);
-    const desktop = await evaluate('getComputedStyle(document.querySelector(\'nav[aria-label="Main navigation"]\')).display !== "none"');
-    if (!desktop) await click('#mobile-navigation > summary');
-    await assertPage(`Array.from(document.querySelectorAll('nav[aria-label="${desktop ? 'Main' : 'Mobile'} navigation"] > a')).every(link => {
-      const rect = link.getBoundingClientRect();
-      return rect.width > 0 && link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-    })`);
-    if (!desktop) await click('#mobile-navigation > summary');
-    const screenshot = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height: 90, scale: 1 } });
-    await writeFile(`.ui-review/header-${width}-${theme}.png`, Buffer.from(screenshot.data, 'base64'));
-  }
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 480, deviceScaleFactor: 1, mobile: true });
-  await click('#mobile-navigation > summary');
-  await assertPage('document.querySelector("#mobile-navigation nav").getBoundingClientRect().bottom <= innerHeight');
-  await evaluate('{const menu=document.querySelector("#mobile-navigation nav"); menu.scrollTop=menu.scrollHeight;}');
-  await assertPage(`(() => {
-    const link = document.querySelector('#mobile-navigation .account-cta');
-    const rect = link.getBoundingClientRect();
-    return rect.bottom <= innerHeight && link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-  })()`);
-  await click('#mobile-navigation > summary');
+  await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await go('/plans/'); await wait('document.querySelector("[data-package-price]")?.textContent === "$7.63"');
   await assertPage('document.querySelector("h1").textContent === "Pricing"');
@@ -156,7 +122,7 @@ async function verifyWebsite() {
   await assertPage('Array.from(document.querySelectorAll("[data-package-label]")).map(label => label.textContent).join(",") === "Monthly,Annual"');
   await assertPage('document.querySelector("#pro-title").textContent === "Axichat Pro" && document.querySelector("#pricing-catalog .pricing-actions .primary-action").textContent === "Upgrade to Axichat Pro"');
   await assertPage('document.querySelector("#free-title").textContent === "Free" && document.querySelector(".pricing-free").textContent.includes("No payment details required") && document.querySelector("#free-register").getAttribute("href") === "/register/" && !document.querySelector("#pricing-catalog #free-register")');
-  await assertPage('document.querySelector(".pricing-free").textContent.includes("Free email sending is limited to your @axi.im account.") && document.querySelector(".pricing-free").textContent.includes("Receiving email is always free.") && !document.querySelector(".pricing-options .pricing-disclosures") && document.querySelector(".pricing-comparison-disclosures .text-action").getAttribute("href") === "/billing/#manage-title"');
+  await assertPage('document.querySelector(".pricing-free").textContent.includes("Send email from your @axi.im account.") && document.querySelector(".pricing-free").textContent.includes("Receiving email is always free.") && !document.querySelector(".pricing-options .pricing-disclosures") && document.querySelector(".pricing-comparison-disclosures .text-action").getAttribute("href") === "/billing/#manage-title"');
   await assertPage('document.querySelectorAll(".pricing-free > ul.pricing-features > li").length === 3 && document.querySelector(".pricing-free > ul > li + li").textContent === "Receiving email is always free." && document.querySelector(".pricing-free > ul > li:last-child").textContent === "Sending from linked XMPP accounts is free." && document.querySelector("#catalog-description").parentElement.tagName === "UL" && !document.querySelector(".pricing-inclusion")');
   await assertPage('!document.querySelector("[data-free-inheritance]").hidden && document.querySelector("[data-free-inheritance]").textContent === "Everything in Free."');
   await assertPage('!document.querySelector("[data-pricing-registration]").hidden && document.querySelector("[data-pricing-registration] + span").textContent === "Choose your billing frequency in checkout."');
@@ -609,6 +575,7 @@ async function verifyWebsite() {
 
 try {
   if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
+  else if (process.argv.includes('--header')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   else if (process.argv.includes('--post-signup-pricing')) await verifyPostSignupPricing();
   else await verifyWebsite();
 } catch (error) {

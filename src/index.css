@@ -58,7 +58,7 @@ main {
     padding-right: 0.25rem;
   }
 
-  .github-mark {
+  .github-link:has(.github-star-count[data-visible="true"]) .github-mark {
     display: none;
   }
 }
