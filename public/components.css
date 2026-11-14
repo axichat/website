@@ -128,7 +128,9 @@
   --weight-action: 600;
   --type-body: 1rem;
   --type-small: 0.875rem;
+  --type-caption: 0.8125rem;
   --type-label: 0.75rem;
+  --type-hero-title: clamp(2.25rem, 5vw, 4rem);
   --type-title: clamp(2.5rem, 5.4vw, 4.5rem);
   --type-section: clamp(2rem, 3.8vw, 3.25rem);
   --type-page-title: clamp(2.25rem, 4.5vw, 3.5rem);

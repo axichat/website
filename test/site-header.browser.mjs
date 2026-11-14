@@ -18,7 +18,7 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
     const links = await evaluate('JSON.stringify([...document.querySelectorAll(".site-header nav a")].map(link => [link.textContent.trim(), link.getAttribute("href")]))');
     navigationLinks ??= links;
     await check(`JSON.stringify([...document.querySelectorAll('.site-header nav a')].map(link => [link.textContent.trim(), link.getAttribute('href')])) === ${JSON.stringify(navigationLinks)} && document.querySelectorAll('.site-header nav[aria-label="Main navigation"] > a').length === 6 && document.querySelector('.site-header-actions > .account-cta') && document.querySelector('#github-star-count-value').textContent === '1.2K'`);
-    const widths = page.route === '/' ? [320, 640, 960, 991, 992, 1024, 1279, 1440] : [390, 1024, 1440];
+    const widths = page.route === '/' ? [320, 640, 960, 991, 992, 1024, 1100, 1152, 1200, 1279, 1440] : [390, 1024, 1440];
     for (const width of widths) for (const theme of ['light', 'dark']) {
       await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
       await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
@@ -32,11 +32,17 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
         const menu = header.querySelector('#mobile-navigation');
         const registration = header.querySelector('.site-header-actions > .account-cta');
         const navBox = nav.getBoundingClientRect();
+        const row = header.querySelector('.site-header-row').getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(header.querySelector('.site-header-row')).columnGap);
+        const center = (row.left + row.right) / 2;
+        const closestCenter = Math.min(controls.left - gap - navBox.width / 2, Math.max(brand.right + gap + navBox.width / 2, center));
         const links = [...nav.children].map(link => link.getBoundingClientRect());
         const visible = [...header.querySelectorAll('.site-header-row > .axi-title, .site-navigation > a, .site-header-actions > a, .site-header-actions > button, #mobile-navigation > summary')].filter(element => element.getBoundingClientRect().width > 0);
         return ${width >= 1024 ? 'desktop' : width <= 960 ? '!desktop' : 'true'} && (getComputedStyle(menu).display === 'none') === desktop
           && (getComputedStyle(registration).display !== 'none') === desktop
           && brand.right < controls.left && (!desktop || (brand.right < navBox.left && navBox.right < controls.left))
+          && (!desktop || Math.abs((navBox.left + navBox.right) / 2 - closestCenter) < 1)
+          && (${width < 1279} || Math.abs((navBox.left + navBox.right) / 2 - center) < 1)
           && (!desktop || links.every((link, index) => !index || link.left - links[index - 1].right >= 12))
           && visible.every(element => { const r = element.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
       })()`);
