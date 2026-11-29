@@ -8,6 +8,7 @@ export async function startFixtures(origin) {
   let catalogMode = 'fresh';
   let taxMode = 'exclusive';
   const trialDays = {};
+  const trialDurations = {};
   const packageNames = {
     monthly: 'Send email from your linked email accounts. Billed monthly.',
     annual: 'Send email from your linked email accounts. Billed annually.',
@@ -32,8 +33,8 @@ export async function startFixtures(origin) {
     if (path === '/api/billing/catalog') {
       if (catalogMode === 'unavailable') { response.setHeader('Retry-After', '300'); send({ error: 'billing_catalog_unavailable' }, 503); return; }
       send({ environment: 'sandbox', entitlement: 'external_sending', offering_id: 'fixture',
-        packages: [{ package_id: 'annual', display_name: packageNames.annual, amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'inclusive' : taxMode, trial_days: trialDays.annual },
-          { package_id: 'monthly', display_name: packageNames.monthly, amount: '7.63', currency: 'USD', interval: 'month', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'exclusive' : taxMode, trial_days: trialDays.monthly }],
+        packages: [{ package_id: 'annual', display_name: packageNames.annual, amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'inclusive' : taxMode, trial_days: trialDays.annual, trial_duration: trialDurations.annual },
+          { package_id: 'monthly', display_name: packageNames.monthly, amount: '7.63', currency: 'USD', interval: 'month', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'exclusive' : taxMode, trial_days: trialDays.monthly, trial_duration: trialDurations.monthly }],
         checkout: { identified_purchase_link: 'https://checkout.example.invalid/fixture' }, management: { url: 'https://portal.example.invalid/fixture' }, stale: catalogMode === 'stale', refreshed_at: '2026-11-04T12:00:00Z' }); return;
     }
     if (path === '/api/recovery/capabilities') {
@@ -91,7 +92,7 @@ export async function startFixtures(origin) {
     send({ ok: true });
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  return { url: `http://127.0.0.1:${server.address().port}`, calls, fixturePassword, packageNames, trialDays,
+  return { url: `http://127.0.0.1:${server.address().port}`, calls, fixturePassword, packageNames, trialDays, trialDurations,
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
     releaseSignup: () => releaseSignup(),
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },

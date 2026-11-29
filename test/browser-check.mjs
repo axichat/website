@@ -121,10 +121,18 @@ async function verifyCatalogTrials() {
     await checkPrices(monthly === 30 ? trial + '$7.63/month.' : '$7.63', annual === 30 ? trial + '$65.12/year.' : '$65.12');
     await assertPage('document.querySelector("#pricing-catalog .primary-action").textContent === "Upgrade to Axichat Pro" && document.querySelector("[data-pricing-registration] + span").innerText === "Choose your billing frequency in checkout."');
   }
+  Object.assign(fixtures.trialDurations, { monthly: 'P1M', annual: 'P30D' });
+  Object.assign(fixtures.trialDays, { monthly: 0, annual: 0 });
+  for (const page of ['/plans/', '/register/?preview=signup-success']) {
+    await go(page); await wait('document.querySelector("#pricing-catalog")?.dataset.state === "ready"');
+    await checkPrices('1 month free, then $7.63/month.', trial + '$65.12/year.');
+  }
+  Object.assign(fixtures.trialDurations, { monthly: 'P7D', annual: 'P1M' });
+  Object.assign(fixtures.trialDays, { monthly: 30, annual: 0 });
   await cdp('Emulation.setLocaleOverride', { locale: 'en-AU' });
   await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
   const annualPrice = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'USD' }).format(65.12);
-  await assertPage(`document.querySelector(".price-card__trial").innerText === ${JSON.stringify(trial + annualPrice + '/year.')}`);
+  await assertPage(`document.querySelector(".price-card__trial").innerText === ${JSON.stringify('1 month free, then ' + annualPrice + '/year.')}`);
   for (const width of [320, 390, 768, 1000, 1440]) for (const theme of ['light', 'dark']) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
     await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
@@ -144,7 +152,8 @@ async function verifyCatalogTrials() {
   await checkPrices('$7.63', '$65.12');
   fixtures.setCatalogMode('fresh');
   await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
-  await checkPrices('$7.63', trial + '$65.12/year.');
+  await checkPrices('$7.63', '1 month free, then $65.12/year.');
+  Object.assign(fixtures.trialDurations, { monthly: undefined, annual: undefined });
   Object.assign(fixtures.trialDays, { monthly: undefined, annual: undefined });
   await go('/billing/?checkout=return');
   await credentials('paid'); await click('#billing-continue');
@@ -154,6 +163,7 @@ async function verifyCatalogTrials() {
 
 async function verifyWebsite() {
   await verifyCatalogTrials();
+  const identityCallsBeforeBrowsing = fixtures.calls.filter(call => call.path.endsWith('/identity')).length;
   await go('/');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
   await assertPage('document.documentElement.dataset.landingTypeface === "inter" && getComputedStyle(document.querySelector(".axi-title__text")).fontFamily.includes("Gabarito")');
@@ -198,7 +208,7 @@ async function verifyWebsite() {
   await assertPage('document.querySelector("#pricing-catalog .pricing-actions .primary-action").getAttribute("href") === "/billing/"');
   await assertPage(`Array.from(document.querySelectorAll('.footer-navigation > div')).some(group => group.querySelector('h2').textContent === 'Account' && group.querySelector('a[href="/billing/"]') && group.querySelector('a[href="/recovery/"]').textContent === 'Recovery settings')`);
   await assertPage(`Array.from(document.querySelectorAll('.footer-navigation > div')).some(group => group.querySelector('h2').textContent === 'Product' && group.querySelector('a[href="/plans/"]') && !group.querySelector('a[href="/recovery/"]'))`);
-  assert.equal(fixtures.calls.filter(call => call.path.endsWith('/identity')).length, 0);
+  assert.equal(fixtures.calls.filter(call => call.path.endsWith('/identity')).length, identityCallsBeforeBrowsing);
   fixtures.setCatalogMode('stale'); await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "stale"');
   await assertPage('!document.querySelector("#catalog-retry").hidden && document.querySelector("#catalog-retry").textContent === "Try again"');
   await assertPage('document.querySelector("#catalog-message").textContent.includes("outdated") && document.querySelector("[data-package-price]").textContent === "$7.63"');

@@ -61,12 +61,13 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
           card.querySelector("[data-package-label]")!.textContent = option.label;
           message(card.querySelector<HTMLElement>("[data-package-name]")!, view.description ? "" : option.description);
           const price = card.querySelector<HTMLElement>("[data-package-price]")!;
-          if (!snapshot.stale && option.item.trial_days === 30) {
+          if (!snapshot.stale && option.item.trial_duration) {
             price.className = "price-card__trial account-help";
             const rate = document.createElement("span");
             rate.className = "whitespace-nowrap";
             rate.textContent = `${option.price}/${option.interval}.`;
-            price.append("30 days free, then ", rate);
+            const duration = option.item.trial_duration === "P1M" ? "1 month" : "30 days";
+            price.append(`${duration} free, then `, rate);
           } else {
             price.textContent = option.price;
           }

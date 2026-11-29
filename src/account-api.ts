@@ -4,6 +4,7 @@ export type CatalogPackage = {
   package_id: string; display_name: string; currency: string; amount: string;
   interval: "month" | "year"; interval_count: number; tax_behavior: "inclusive" | "exclusive" | "unspecified";
   trial_days?: number;
+  trial_duration?: "P1M" | "P30D";
 };
 export type Catalog = {
   environment: string; packages: CatalogPackage[]; stale: boolean; refreshed_at: string;
@@ -78,6 +79,8 @@ export function parseCatalog(payload: unknown): Catalog {
     if (!isRecord(item) || typeof item.package_id !== "string" || typeof item.display_name !== "string" || typeof item.currency !== "string" || typeof item.amount !== "string" || !/^\d+(?:\.\d+)?$/.test(item.amount) || !Number.isFinite(Number(item.amount)) || (item.interval !== "month" && item.interval !== "year") || typeof item.interval_count !== "number" || !Number.isInteger(item.interval_count) || item.interval_count < 1 || (item.tax_behavior !== "inclusive" && item.tax_behavior !== "exclusive" && item.tax_behavior !== "unspecified")) throw new ApiError("invalid_response");
     try { new Intl.NumberFormat(undefined, { style: "currency", currency: item.currency }).format(Number(item.amount)); } catch { throw new ApiError("invalid_response"); }
     return { package_id: item.package_id, display_name: item.display_name, currency: item.currency, amount: item.amount, interval: item.interval, interval_count: item.interval_count, tax_behavior: item.tax_behavior,
+      trial_duration: item.trial_duration === undefined && item.trial_days === 30 ? "P30D"
+        : item.trial_duration === "P1M" || item.trial_duration === "P30D" ? item.trial_duration : undefined,
       trial_days: typeof item.trial_days === "number" && Number.isSafeInteger(item.trial_days) && item.trial_days > 0 ? item.trial_days : 0 };
   });
   if (!packages.some(p => p.interval === "month" && p.interval_count === 1) || !packages.some(p => (p.interval === "year" && p.interval_count === 1) || (p.interval === "month" && p.interval_count === 12))) throw new ApiError("invalid_response");
