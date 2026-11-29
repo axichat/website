@@ -1,4 +1,4 @@
-import { AccountApi, ApiError, billingDecision, checkoutUrl, errorMessage, hasPaidAccess, httpsUrl, readPublicConfig, type Catalog, type Credentials } from "./account-api";
+import { AccountApi, ApiError, billingDecision, checkoutUrl, errorMessage, hasExternalSendingAccess, httpsUrl, readPublicConfig, type Catalog, type Credentials } from "./account-api";
 import { busy, byId, clearFields, credentialsFrom, message, OperationScope, retryControl } from "./account-ui";
 import { BillingCatalog } from "./billing-catalog";
 import { setUpAccountFields } from "./account-fields";
@@ -105,8 +105,8 @@ form.addEventListener("submit", async event => {
     const identity = await api.billing(credentials, operation.signal);
     if (!operation.current()) return;
     clearFields(form);
-    const paid = hasPaidAccess(identity);
-    const access = paid ? `External sending is active until ${new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" }).format(identity.access_expires_at * 1000)}.` : "External sending is not currently active.";
+    const active = hasExternalSendingAccess(identity);
+    const access = active ? "External sending is active." : "External sending is not currently active.";
     if (identity.billing_action === "manage" || identity.subscription_management_required) {
       showPortal(catalog.current?.management.url || identity.management_url || "");
       message(notice, `${access} Manage the existing subscription in Stripe.${!identity.billing_synced ? " Billing updates are temporarily delayed." : ""}`);
@@ -115,7 +115,7 @@ form.addEventListener("submit", async event => {
       return;
     }
     if (returnMode) {
-      message(notice, paid ? access : "Payment is pending or not yet confirmed by our backend. Check again later with your credentials. A checkout success page does not activate access.");
+      message(notice, active ? access : `${access} Check again later with your credentials.`);
       return;
     }
     if (identity.billing_action !== "purchase" || !identity.checkout_ready || !identity.billing_synced || !identity.customer_id) {
@@ -221,9 +221,9 @@ try {
   syncForm();
   byId("deployment-notice").hidden = api.config.environment !== "sandbox";
   if (returnMode) {
-    byId("billing-continue").textContent = "Check paid status";
+    byId("billing-continue").textContent = "Check access";
     byId("checkout-return-help").hidden = false;
-    message(notice, "After checkout, enter your credentials again to check whether payment has been confirmed.");
+    message(notice, "Enter your credentials again to check whether external sending is active.");
   }
   void loadCatalog();
 } catch (error) {

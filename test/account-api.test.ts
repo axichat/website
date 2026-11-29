@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { AccountApi, ApiError, billingDecision, checkoutUrl, formatPackage, hasPaidAccess, parseBillingIdentity, parseCatalog, parseChallenge, readPublicConfig, retryAfter, signupIdentity, signupUsernamePattern } from "../src/account-api";
+import { AccountApi, ApiError, billingDecision, checkoutUrl, formatPackage, hasExternalSendingAccess, parseBillingIdentity, parseCatalog, parseChallenge, readPublicConfig, retryAfter, signupIdentity, signupUsernamePattern } from "../src/account-api";
 import { OperationScope } from "../src/account-ui";
 
 const config = { backendBaseUrl: "https://stage.axi.im", accountDomain: "axi.im", turnstileSiteKey: "public", environment: "sandbox" as const };
@@ -14,6 +14,16 @@ const catalogFixture = () => ({
 const identityFixture = () => ({ customer_id: "axi_fixture", external_sending: false, entitlements: null, access_expires_at: 0, checkout_ready: true, billing_synced: true, subscription_management_required: false, billing_action: "purchase" });
 
 describe("public prices and purchase authorization", () => {
+  it("keeps trial days specific to each package and accepts catalogs without the field", () => {
+    const fixture = catalogFixture();
+    for (const [monthly, annual] of [[undefined, undefined], [0, 0], [30, 0], [undefined, 30]]) {
+      const packages = fixture.packages.map((item, index) => {
+        const days = index === 0 ? monthly : annual;
+        return days === undefined ? item : { ...item, trial_days: days };
+      });
+      assert.deepEqual(parseCatalog({ ...fixture, packages }).packages.map(item => item.trial_days), [monthly ?? 0, annual ?? 0]);
+    }
+  });
   it("uses decimal major-unit amounts and the actual annual billing interval", () => {
     const catalog = parseCatalog(catalogFixture());
     assert.deepEqual(formatPackage(catalog.packages[0], "en-US"), { price: "$7.63", period: "every month", tax: "Applicable taxes are added at checkout." });
@@ -41,10 +51,10 @@ describe("public prices and purchase authorization", () => {
   it("does not trust a bare HTTP-200 identity or a success redirect to grant access", () => {
     const identity = parseBillingIdentity({ customer_id: "axi_any", external_sending: false, access_expires_at: 0 });
     assert.equal(billingDecision(identity, parseCatalog(catalogFixture()), "sandbox", true), "unavailable");
-    assert.equal(hasPaidAccess(identity), false);
+    assert.equal(hasExternalSendingAccess(identity), false);
     const paid = { ...identity, external_sending: true, entitlements: ["external_sending"], access_expires_at: 2000 };
-    assert.equal(hasPaidAccess(paid, 1999000), true);
-    assert.equal(hasPaidAccess(paid, 2000000), false);
+    assert.equal(hasExternalSendingAccess(paid, 1999000), true);
+    assert.equal(hasExternalSendingAccess(paid, 2000000), false);
   });
   it("encodes only the backend identity as the final path segment", () => {
     const catalog = parseCatalog(catalogFixture());

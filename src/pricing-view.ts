@@ -13,6 +13,7 @@ export function pricingView(packages: readonly CatalogPackage[], locale?: string
     label: months(item) === 1 ? "Monthly" : months(item) === 12 ? "Annual" : `Every ${item.interval_count} ${item.interval}s`,
     description: description(item),
     price: formatPackage(item, locale).price,
+    interval: months(item) === 12 ? "year" : item.interval_count === 1 ? item.interval : `${item.interval_count} ${item.interval}s`,
     tax: sharedTax ? "" : formatPackage(item, locale).tax,
   }));
   return {

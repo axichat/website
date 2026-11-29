@@ -51,15 +51,25 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
       packages.setAttribute("aria-busy", "true");
       section.dataset.state = catalog.current ? "refreshing" : "loading";
       const next = await catalog.load();
-      if (next) {
+      const snapshot = catalog.current;
+      if (snapshot) {
         packages.replaceChildren();
-        const view = pricingView(next.packages);
+        const view = pricingView(snapshot.packages);
         for (const option of view.options) {
           const card = byId<HTMLTemplateElement>("catalog-package-template").content.cloneNode(true) as DocumentFragment;
           card.querySelector<HTMLElement>(".price-card")!.dataset.packageId = option.item.package_id;
           card.querySelector("[data-package-label]")!.textContent = option.label;
           message(card.querySelector<HTMLElement>("[data-package-name]")!, view.description ? "" : option.description);
-          card.querySelector("[data-package-price]")!.textContent = option.price;
+          const price = card.querySelector<HTMLElement>("[data-package-price]")!;
+          if (!snapshot.stale && option.item.trial_days === 30) {
+            price.className = "price-card__trial account-help";
+            const rate = document.createElement("span");
+            rate.className = "whitespace-nowrap";
+            rate.textContent = `${option.price}/${option.interval}.`;
+            price.append("30 days free, then ", rate);
+          } else {
+            price.textContent = option.price;
+          }
           const cardTax = card.querySelector<HTMLElement>("[data-package-tax]")!;
           message(cardTax, option.tax);
           packages.append(card);
@@ -67,6 +77,8 @@ export function setUpPricingCatalog(root: HTMLElement, options: { openBillingInN
         message(description, view.description);
         inheritance.hidden = options.presentation !== "comparison" || !view.options.some(option => option.description.trim());
         message(tax, view.tax);
+      }
+      if (next) {
         retry.hidden = !next.stale;
         section.dataset.state = next.stale ? "stale" : "ready";
         message(notice, next.stale ? "These cached prices may be outdated. New purchases are paused until fresh prices are available." : "");

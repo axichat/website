@@ -110,7 +110,50 @@ async function verifyPostSignupPricing() {
   console.log(`Passed ${assertions} focused post-signup pricing checks, including both themes, narrow/wide layouts, catalog failure and public comparison. Fixtures only.`);
 }
 
+async function verifyCatalogTrials() {
+  const trial = '30 days free, then ';
+  async function checkPrices(monthly, annual) {
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#catalog-packages [data-package-price]"), price => price.innerText)'), [monthly, annual]);
+  }
+  for (const [monthly, annual] of [[undefined, undefined], [0, 0], [30, 0], [0, 30]]) {
+    Object.assign(fixtures.trialDays, { monthly, annual });
+    await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
+    await checkPrices(monthly === 30 ? trial + '$7.63/month.' : '$7.63', annual === 30 ? trial + '$65.12/year.' : '$65.12');
+    await assertPage('document.querySelector("#pricing-catalog .primary-action").textContent === "Upgrade to Axichat Pro" && document.querySelector("[data-pricing-registration] + span").innerText === "Choose your billing frequency in checkout."');
+  }
+  await cdp('Emulation.setLocaleOverride', { locale: 'en-AU' });
+  await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
+  const annualPrice = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'USD' }).format(65.12);
+  await assertPage(`document.querySelector(".price-card__trial").innerText === ${JSON.stringify(trial + annualPrice + '/year.')}`);
+  for (const width of [320, 390, 768, 1000, 1440]) for (const theme of ['light', 'dark']) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
+    await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
+    await assertPage(`(() => {
+      const rate = document.querySelector(".price-card__trial span");
+      const card = rate.closest("article").getBoundingClientRect();
+      const bounds = rate.getBoundingClientRect();
+      return rate.getClientRects().length === 1 && bounds.width > 0 && bounds.left >= card.left && bounds.right <= card.right && document.documentElement.scrollWidth <= innerWidth;
+    })()`);
+  }
+  await cdp('Emulation.setLocaleOverride', { locale: 'en-US' });
+  fixtures.setCatalogMode('stale');
+  await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "stale"');
+  await checkPrices('$7.63', '$65.12');
+  fixtures.setCatalogMode('unavailable');
+  await click('#catalog-retry'); await wait('document.querySelector("#catalog-message").innerText.includes("Displayed prices may be outdated")');
+  await checkPrices('$7.63', '$65.12');
+  fixtures.setCatalogMode('fresh');
+  await go('/plans/'); await wait('document.querySelector("#pricing-catalog").dataset.state === "ready"');
+  await checkPrices('$7.63', trial + '$65.12/year.');
+  Object.assign(fixtures.trialDays, { monthly: undefined, annual: undefined });
+  await go('/billing/?checkout=return');
+  await credentials('paid'); await click('#billing-continue');
+  await wait('document.querySelector("#billing-message").innerText.startsWith("External sending is active.")');
+  await assertPage('document.querySelector("#purchase-panel").hidden && !document.querySelector("#management-link").hidden');
+}
+
 async function verifyWebsite() {
+  await verifyCatalogTrials();
   await go('/');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
   await assertPage('document.documentElement.dataset.landingTypeface === "inter" && getComputedStyle(document.querySelector(".axi-title__text")).fontFamily.includes("Gabarito")');
@@ -221,13 +264,13 @@ async function verifyWebsite() {
   const callsBeforeReturn = fixtures.calls.length;
   await go('/plans/?checkout=return&customer_id=untrusted&success=true', true, '/billing/');
   await wait('!document.querySelector("#checkout-return-help").hidden');
-  await assertPage('location.search === "?checkout=return&customer_id=untrusted&success=true" && document.querySelector("#billing-continue").textContent === "Check paid status"');
+  await assertPage('location.search === "?checkout=return&customer_id=untrusted&success=true" && document.querySelector("#billing-continue").textContent === "Check access"');
   assert.equal(fixtures.calls.length, callsBeforeReturn);
   await go('/billing/?checkout=return&customer_id=untrusted&success=true');
   await wait('!document.querySelector("#management-link").hidden'); await credentials('pending'); await click('#billing-continue');
-  await wait('document.querySelector("#billing-message").textContent.includes("pending or not yet confirmed")');
+  await wait('document.querySelector("#billing-message").textContent.includes("External sending is not currently active.")');
   await assertPage('location.pathname === "/billing/" && document.querySelector("#billing-password").value === "" && document.querySelector("#purchase-panel").hidden');
-  await assertPage('document.querySelector("#billing-continue").textContent === "Check paid status"');
+  await assertPage('document.querySelector("#billing-continue").textContent === "Check access"');
   await credentials('slow'); await click('#billing-form button[type="submit"]');
   await assertPage('!document.querySelector("#billing-cancel").disabled');
   await click('#billing-cancel');
@@ -575,6 +618,7 @@ async function verifyWebsite() {
 
 try {
   if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
+  else if (process.argv.includes('--trials')) { await verifyCatalogTrials(); console.log('Passed catalog trial and return checks using local fixtures.'); }
   else if (process.argv.includes('--header')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   else if (process.argv.includes('--post-signup-pricing')) await verifyPostSignupPricing();
   else await verifyWebsite();

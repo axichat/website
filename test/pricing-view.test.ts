@@ -19,6 +19,7 @@ test("monthly precedes annual without changing catalog order, offer text, or the
   const alternate = pricingView([{ ...annual, interval: "month", interval_count: 12 }, monthly], "en-US");
   assert.equal(alternate.options[1].label, "Annual");
   assert.equal(alternate.options[1].price, "$49.99");
+  assert.equal(alternate.options[1].interval, "year");
 });
 
 test("unrecognized catalog wording stays intact instead of inferring feature text", () => {
