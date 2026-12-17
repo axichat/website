@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 // Local-only synthetic data. This server is not included in the website build.
 export async function startFixtures(origin) {
   const calls = [];
+  const publicCalls = [];
   const states = new Map();
   const billingOverrides = new Map();
   let catalogMode = 'fresh';
@@ -30,7 +31,9 @@ export async function startFixtures(origin) {
     if (request.method === 'OPTIONS') { response.writeHead(204); response.end(); return; }
     const send = (body, status = 200) => { response.writeHead(status); response.end(JSON.stringify(body)); };
     const path = new URL(request.url, 'http://fixture.invalid').pathname;
+    if (request.method === 'GET') publicCalls.push(path);
     if (path === '/api/billing/catalog') {
+      if (catalogMode === 'disabled') { send({ error: 'billing_not_configured' }, 404); return; }
       if (catalogMode === 'unavailable') { response.setHeader('Retry-After', '300'); send({ error: 'billing_catalog_unavailable' }, 503); return; }
       send({ environment: 'sandbox', entitlement: 'external_sending', offering_id: 'fixture',
         packages: [{ package_id: 'annual', display_name: packageNames.annual, amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'inclusive' : taxMode, trial_days: trialDays.annual, trial_duration: trialDurations.annual },
@@ -92,7 +95,7 @@ export async function startFixtures(origin) {
     send({ ok: true });
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  return { url: `http://127.0.0.1:${server.address().port}`, calls, fixturePassword, packageNames, trialDays, trialDurations,
+  return { url: `http://127.0.0.1:${server.address().port}`, calls, publicCalls, fixturePassword, packageNames, trialDays, trialDurations,
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
     releaseSignup: () => releaseSignup(),
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },

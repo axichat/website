@@ -58,7 +58,6 @@ const themeToggle = `<button type="button" class="theme-toggle hidden sm:inline-
                 </span>
               </button>`;
 const navigationLinks = [
-  { href: "plans/", label: "Pricing" },
   { href: "downloads/", label: "Downloads" },
   { href: "#features", label: "Features" },
   { href: "#faq", label: "FAQ" },
@@ -124,7 +123,6 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
-                  <a href="%BASE_URL%billing/" class="mobile-account-link squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Manage billing</a>
                   <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
                   <button
                     type="button"
@@ -175,7 +173,6 @@ function siteFooter() {
             <div>
               <h2 class="footer-heading">Product</h2>
               <div class="footer-links">
-                <a href="%BASE_URL%plans/" class="text-sm text-black/70 transition hover:text-black">Pricing</a>
                 <a href="%BASE_URL%downloads/" class="text-sm text-black/70 transition hover:text-black">Downloads</a>
               </div>
             </div>
@@ -184,7 +181,6 @@ function siteFooter() {
               <h2 class="footer-heading">Account</h2>
               <div class="footer-links">
                 <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="footer-register axi-button-bounce"><span>Register</span> <span class="username-shimmer">@axi.im</span></a>
-                <a href="%BASE_URL%billing/" class="text-sm text-black/70 transition hover:text-black">Manage billing</a>
                 <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
               </div>
             </div>

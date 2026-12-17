@@ -1,6 +1,6 @@
 import { dirname, resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import { downloadGridTemplate } from "./src/download-grid";
@@ -124,6 +124,10 @@ export default defineConfig(({ mode }) => {
         response.end(configJs);
       });
     },
+    // Vite copies public/ verbatim, including local Finder metadata.
+    writeBundle({ dir }) {
+      if (dir) rmSync(resolve(dir, ".DS_Store"), { force: true });
+    },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "config.js", source: configJs });
     },
@@ -144,7 +148,10 @@ export default defineConfig(({ mode }) => {
           const typeface = context.server
             ? new URL(context.originalUrl || context.path, "http://vite.local").searchParams.get("type") || defaultLandingTypeface
             : defaultLandingTypeface;
+          // Keep test subscription management and its credential form out of public builds.
           const sections = html
+            .replace(/<!-- AXICHAT_(PUBLIC_ACCESS|SANDBOX) -->([\s\S]*?)<!-- \/AXICHAT_\1 -->/g,
+              (_, target, content) => (target === "SANDBOX") === (mode === "staging") ? content : "")
             .replace(/<!-- AXICHAT_PRICING -->/g, () => readFileSync(resolve(projectRoot, "src/pricing-section.html"), "utf8").trim())
             .replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim())
             .replace(/<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->/g, () => readFileSync(resolve(projectRoot, "src/free-account-features.html"), "utf8").trim());

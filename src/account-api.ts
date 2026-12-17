@@ -106,16 +106,6 @@ export function parseBillingIdentity(payload: unknown): BillingIdentity {
     management_url: httpsUrl(p.management_url) || undefined };
 }
 
-export function billingDecision(identity: BillingIdentity, catalog: Catalog | null, environment: string, purchaseRequested: boolean): "purchase" | "manage" | "unavailable" {
-  if (identity.billing_action === "manage" || identity.subscription_management_required) return "manage";
-  if (identity.billing_action === "purchase" && identity.checkout_ready && identity.billing_synced && identity.customer_id && catalog && !catalog.stale && catalog.environment === environment && purchaseRequested) return "purchase";
-  return "unavailable";
-}
-
-export function checkoutUrl(catalog: Catalog, identity: BillingIdentity): string {
-  return `${catalog.checkout.identified_purchase_link.replace(/\/$/, "")}/${encodeURIComponent(identity.customer_id)}`;
-}
-
 export function hasExternalSendingAccess(identity: BillingIdentity, now = Date.now()): boolean {
   return identity.external_sending && identity.entitlements.includes("external_sending") && identity.access_expires_at * 1000 > now;
 }

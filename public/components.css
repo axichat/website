@@ -69,8 +69,8 @@
   --ink: #090909;
   --ink-muted: #52525b;
   --grid: rgba(9, 9, 9, 0.08);
-  --line: rgba(9, 9, 9, 0.1);
-  --line-control: #c4c4cc;
+  --line: #d9d9dc;
+  --line-control: #85858b;
   --text: #090909;
   --text-muted: var(--ink-muted);
   --text-faint: #6b6b75;
@@ -98,12 +98,12 @@
   --passive-border-width: 1px;
   --button-border-width: 1px;
   --interactive-border-width: 1px;
-  --passive-radius: 16px;
-  --control-radius: 10px;
-  --control-radius-sm: 8px;
-  --button-radius: 8px;
-  --control-radius-lg: 18px;
-  --media-radius: 1.5rem;
+  --passive-radius: 0px;
+  --control-radius: 3px;
+  --control-radius-sm: 2px;
+  --button-radius: 3px;
+  --control-radius-lg: 4px;
+  --media-radius: 0px;
   --theme-toggle-background: #dddde1;
   --theme-toggle-hover: #c9c9cf;
   --theme-toggle-focus: rgba(9, 9, 9, 0.28);
@@ -130,9 +130,9 @@
   --type-small: 0.875rem;
   --type-caption: 0.8125rem;
   --type-label: 0.75rem;
-  --type-hero-title: clamp(2.25rem, 5vw, 4rem);
+  --type-hero-title: clamp(2.65rem, 6vw, 4.75rem);
   --type-title: clamp(2.5rem, 5.4vw, 4.5rem);
-  --type-section: clamp(2rem, 3.8vw, 3.25rem);
+  --type-section: clamp(2.25rem, 4.5vw, 4rem);
   --type-page-title: clamp(2.25rem, 4.5vw, 3.5rem);
   --type-panel-title: 1.25rem;
   --type-price: 1.5rem;
@@ -140,7 +140,7 @@
   --form-width: 34rem;
   --section-space: clamp(4rem, 7vw, 7rem);
   --shadow-soft: 0 8px 32px rgba(9, 9, 9, 0.04);
-  --shadow-media: 0 20px 64px rgba(9, 9, 9, 0.10);
+  --shadow-media: none;
 }
 
 .passive-card {

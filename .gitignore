@@ -6,3 +6,4 @@ dist
 .claude
 .ui-review/
 *.[mM][dD]
+.DS_Store

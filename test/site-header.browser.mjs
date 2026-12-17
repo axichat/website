@@ -17,7 +17,7 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
     await evaluate('document.fonts.ready');
     const links = await evaluate('JSON.stringify([...document.querySelectorAll(".site-header nav a")].map(link => [link.textContent.trim(), link.getAttribute("href")]))');
     navigationLinks ??= links;
-    await check(`JSON.stringify([...document.querySelectorAll('.site-header nav a')].map(link => [link.textContent.trim(), link.getAttribute('href')])) === ${JSON.stringify(navigationLinks)} && document.querySelectorAll('.site-header nav[aria-label="Main navigation"] > a').length === 6 && document.querySelector('.site-header-actions > .account-cta') && document.querySelector('#github-star-count-value').textContent === '1.2K'`);
+    await check(`JSON.stringify([...document.querySelectorAll('.site-header nav a')].map(link => [link.textContent.trim(), link.getAttribute('href')])) === ${JSON.stringify(navigationLinks)} && document.querySelectorAll('.site-header nav[aria-label="Main navigation"] > a').length === 5 && document.querySelector('.site-header-actions > .account-cta') && document.querySelector('#github-star-count-value').textContent === '1.2K'`);
     const widths = page.route === '/' ? [320, 640, 960, 991, 992, 1024, 1100, 1152, 1200, 1279, 1440] : [390, 1024, 1440];
     for (const width of widths) for (const theme of ['light', 'dark']) {
       await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
@@ -70,16 +70,16 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
   await wait('!document.querySelector("#mobile-navigation").open');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
   await tap('#mobile-navigation > summary');
-  await tap('#mobile-navigation a[href="/plans/"]');
-  await wait('location.pathname === "/plans/" && document.querySelector("#pricing-catalog")');
-  await check('!document.querySelector("#mobile-navigation").open && document.querySelector(\'#mobile-navigation a[href="/plans/"]\').getAttribute("aria-current") === "page"');
+  await tap('#mobile-navigation a[href="/downloads/"]');
+  await wait('location.pathname === "/downloads/" && document.querySelector("#downloads-root")');
+  await check('!document.querySelector("#mobile-navigation").open && document.querySelector(\'#mobile-navigation a[href="/downloads/"]\').getAttribute("aria-current") === "page"');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: true });
   await cdp('Emulation.setScriptExecutionDisabled', { value: true });
   try {
     await go('/register/', false);
     await check('!document.querySelector("#github-star-count").dataset.visible && getComputedStyle(document.querySelector(".github-mark")).display !== "none"');
     await tap('#mobile-navigation > summary');
-    await check('document.querySelector("#mobile-navigation").open && document.querySelector(\'#mobile-navigation a[href="/plans/"]\').getBoundingClientRect().height >= 44');
+    await check('document.querySelector("#mobile-navigation").open && document.querySelector(\'#mobile-navigation a[href="/downloads/"]\').getBoundingClientRect().height >= 44');
   } finally {
     await cdp('Emulation.setScriptExecutionDisabled', { value: false });
   }

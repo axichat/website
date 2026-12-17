@@ -3,7 +3,9 @@ import { readFile, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
-const output = resolve(process.argv[2] || 'dist');
+const args = process.argv.slice(2);
+const staging = args.includes('--staging');
+const output = resolve(args.find(arg => arg !== '--staging') || 'dist');
 const base = process.env.VITE_BASE_PATH || '/';
 const pages = JSON.parse(await readFile(new URL('../src/pages.json', import.meta.url), 'utf8'));
 const routes = pages.map(page => page.file);
@@ -13,6 +15,10 @@ const logoBytes = await readFile(resolve(output, 'images/brand/app_icon_source.p
 const logo = 'https://axi.chat/images/brand/app_icon_source.png?v=' + createHash('sha256').update(logoBytes).digest('hex').slice(0, 12);
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
+  if (route === 'terms/index.html' || route === 'privacy/index.html') {
+    assert(!/Draft updated|to be announced before publication|\[effective date/i.test(html), route + ': remove policy placeholders');
+    assert(html.includes('This version takes effect when published on axi.chat.'), route + ': specify when the policy takes effect');
+  }
   assert(!html.includes('<!-- AXICHAT_'), `${route}: unresolved shared partial`);
   assert(!html.includes('%BASE_URL%'), `${route}: unresolved base path`);
   assert.equal((html.match(/<header\b/g) || []).length, 1, `${route}: shared header`);
@@ -21,6 +27,11 @@ for (const route of routes) {
     assert(header.includes(marker), `${route}: shared header missing ${marker}`);
   }
   assert.equal((html.match(/<footer\b/g) || []).length, 1, `${route}: shared footer`);
+  const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
+  assert(footer.includes('class="footer-navigation"'), route + ': grouped footer');
+  for (const path of ['plans/', 'billing/']) {
+    assert(!(header + footer).includes('href="' + base + path), route + ': no pricing or billing navigation while charging is paused');
+  }
   const themeScriptIndex = html.indexOf(`${base}theme.js?v=`);
   assert(themeScriptIndex >= 0, `${route}: shared theme initialization`);
   const themeColors = [...html.matchAll(/<meta\b[^>]*\bdata-theme-color="(light|dark)"[^>]*>/g)];
@@ -103,25 +114,32 @@ for (const [source, sha] of Object.entries(provenance.sha256)) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), sha, `brand export differs: ${source}`);
 }
 const plans = await readFile(resolve(output, 'plans/index.html'), 'utf8');
-assert(plans.includes('catalog-packages') && plans.includes(`href="${base}billing/"`), 'plans: public catalog and upgrade destination');
-assert(plans.includes('pricing-billing') && plans.includes('id="catalog-description"'), 'plans: shared billing region and catalog-derived feature list');
-assert(plans.includes('data-package-label') && plans.indexOf('data-package-price') < plans.indexOf('data-package-name'), 'plans: billing labels and prices precede offer text');
-assert(plans.includes('Upgrade to Axichat Pro') && plans.indexOf('pricing-actions') < plans.indexOf('pricing-disclosures'), 'plans: one Pro upgrade action precedes shared disclosures');
+assert(plans.includes('data-state="included"') && plans.includes('data-free-account-features'), 'plans: shared included access is available without catalog data');
+assert(plans.includes(`href="${base}register/"`) && !plans.includes(`href="${base}billing/`), 'plans: free registration without billing');
 assert(!plans.includes('billing-form') && !plans.includes('name="password"'), 'plans: browsing does not require credentials');
-assert(plans.includes('paid access continues'), 'plans: renewal and cancellation disclosure');
 const billing = await readFile(resolve(output, 'billing/index.html'), 'utf8');
 const signup = await readFile(resolve(output, 'register/index.html'), 'utf8');
-assert(signup.includes('catalog-packages') && signup.includes('recovery-form') && signup.includes('hero-downloads'), 'signup: shared pricing, recovery, and downloads are included');
+assert(!signup.includes('href="' + base + 'billing/'), 'signup: no subscriber management links');
+assert(signup.includes('data-state="included"') && signup.includes('recovery-form') && signup.includes('hero-downloads'), 'signup: shared included access, recovery, and downloads are included');
 assert(!signup.includes('data-continue-free') && !/data-completion-downloads\s+hidden/.test(signup), 'signup: downloads do not require a separate free-account action');
-assert(billing.includes('v0.9.0 or later') && billing.includes('id="purchase-panel"') && !billing.includes('compatible-client'), 'billing: compatibility guidance belongs to a new purchase without a checkbox');
-assert(billing.includes('<h1>Manage billing</h1>') && billing.includes('billing-register'), 'billing: clear management title and registration action');
-assert(billing.includes('billing-form') && billing.includes('management-link'), 'billing: account verification and subscription management');
 const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
+const config = JSON.parse(publicConfig.slice(publicConfig.indexOf('=') + 1).replace(/;\s*$/, ''));
+assert.equal(config.environment, staging ? 'sandbox' : 'production', 'build must match the requested environment');
+if (staging) {
+  assert(billing.includes('Sandbox only.') && billing.includes('id="billing-form"') && billing.includes('id="management-link"'), 'staging: sandbox management available');
+} else {
+  assert(billing.includes('We do not offer subscriptions.') && !/billing-form|management-link|name="password"/.test(billing), 'production: no billing credentials or portal');
+}
+for (const html of [plans, signup]) {
+  assert(html.includes('Sending from linked email accounts is free.'), 'linked email sending is included');
+}
+for (const [name, html] of [['plans', plans], ['signup', signup], ['billing', billing]]) {
+  assert(!/data-package-price|id="purchase-panel"|id="billing-checkout"|Upgrade to Axichat Pro|Continue to checkout|pay\.rev\.cat/.test(html), `${name}: deferred charging has no prices, trial offers, or new-purchase controls`);
+}
 assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
   assert(html.includes('data-status-badge="https://status.axi.chat/badge"'), `${route}: theme-aware Better Stack widget`);
   assert(!html.includes('footer-status-link'), `${route}: no redundant status link`);
-  assert(html.includes('class="footer-navigation"') && html.includes(`href="${base}billing/"`), `${route}: grouped footer with billing access`);
 }
 console.log(`Verified ${routes.length} pages, shared keyboard navigation, structured-data logos, local assets, ${Object.keys(provenance.exports).length} branding exports, and ordinary/maskable icons.`);

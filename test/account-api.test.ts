@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { AccountApi, ApiError, billingDecision, checkoutUrl, formatPackage, hasExternalSendingAccess, parseBillingIdentity, parseCatalog, parseChallenge, readPublicConfig, retryAfter, signupIdentity, signupUsernamePattern } from "../src/account-api";
+import { AccountApi, ApiError, formatPackage, hasExternalSendingAccess, parseBillingIdentity, parseCatalog, parseChallenge, readPublicConfig, retryAfter, signupIdentity, signupUsernamePattern } from "../src/account-api";
 import { OperationScope } from "../src/account-ui";
 
 const config = { backendBaseUrl: "https://stage.axi.im", accountDomain: "axi.im", turnstileSiteKey: "public", environment: "sandbox" as const };
@@ -31,34 +31,20 @@ describe("public prices and purchase authorization", () => {
     assert.equal(formatPackage({ ...catalog.packages[0], currency: "JPY", amount: "763" }, "en-US").price, "¥763");
     assert.match(formatPackage({ ...catalog.packages[0], currency: "KWD", amount: "7.630" }, "en-US").price, /7\.630/);
   });
-  it("requires affirmative server readiness, fresh environment-matched prices, and an explicit purchase request", () => {
-    const catalog = parseCatalog(catalogFixture()); const identity = parseBillingIdentity(identityFixture());
-    assert.equal(billingDecision(identity, catalog, "sandbox", true), "purchase");
-    for (const [i, c, env, confirmed] of [
-      [identity, catalog, "sandbox", false], [identity, { ...catalog, stale: true }, "sandbox", true],
-      [identity, null, "sandbox", true], [identity, catalog, "production", true],
-      [{ ...identity, billing_synced: false }, catalog, "sandbox", true],
-      [{ ...identity, checkout_ready: false }, catalog, "sandbox", true],
-      [{ ...identity, billing_action: "unavailable" }, catalog, "sandbox", true],
-    ] as const) assert.equal(billingDecision(i, c, env, confirmed), "unavailable");
-  });
-  it("directs an existing subscription to management even when access is false or sync fails", () => {
+  it("preserves subscription management details even when access is false or sync fails", () => {
     const identity = parseBillingIdentity({ ...identityFixture(), external_sending: false, subscription_management_required: true, checkout_ready: false, billing_synced: false, billing_action: "manage", management_url: "https://portal.example.invalid/existing" });
-    assert.equal(billingDecision(identity, null, "sandbox", false), "manage");
+    assert.equal(identity.billing_action, "manage");
+    assert.equal(identity.subscription_management_required, true);
     assert.equal(identity.management_url, "https://portal.example.invalid/existing");
     assert.deepEqual(identity.entitlements, []);
   });
   it("does not trust a bare HTTP-200 identity or a success redirect to grant access", () => {
     const identity = parseBillingIdentity({ customer_id: "axi_any", external_sending: false, access_expires_at: 0 });
-    assert.equal(billingDecision(identity, parseCatalog(catalogFixture()), "sandbox", true), "unavailable");
+    assert.equal(identity.billing_action, "unavailable");
     assert.equal(hasExternalSendingAccess(identity), false);
     const paid = { ...identity, external_sending: true, entitlements: ["external_sending"], access_expires_at: 2000 };
     assert.equal(hasExternalSendingAccess(paid, 1999000), true);
     assert.equal(hasExternalSendingAccess(paid, 2000000), false);
-  });
-  it("encodes only the backend identity as the final path segment", () => {
-    const catalog = parseCatalog(catalogFixture());
-    assert.equal(checkoutUrl(catalog, { ...parseBillingIdentity(identityFixture()), customer_id: "axi_/+?" }), "https://checkout.example.invalid/fixture/axi_%2F%2B%3F");
   });
   it("rejects malformed pricing and unsafe purchase links", () => {
     for (const amount of ["", "NaN", "Infinity", "-1", "1,23"]) {
