@@ -239,19 +239,16 @@ function siteFooter() {
       </footer>`;
 }
 export const landingTypefaces = {
+  atkinson: { name: "Atkinson Hyperlegible", description: "Distinct letter shapes and open counters" },
   inter: { name: "Inter", description: "Neutral, compact letterforms" },
   plex: { name: "IBM Plex Sans", description: "More distinctive, open letterforms" },
   source: { name: "Source Sans 3", description: "Softer, narrower letterforms" },
 } as const;
-export const defaultLandingTypeface = "inter";
+export const defaultLandingTypeface = "atkinson";
 
 export function renderSiteHtml(html: string, requestedTypeface: string = defaultLandingTypeface) {
-  const home = /<body\b[^>]*class="[^"]*\bhome-page\b/.test(html);
-  const account = /<body\b[^>]*class="[^"]*\b(?:account-page|content-page)\b/.test(html);
-  if (home || account) {
-    const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;
-    html = html.replace(/<html\b/, `<html data-landing-typeface="${typeface}"`);
-  }
+  const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;
+  html = html.replace(/<html\b/, `<html data-landing-typeface="${typeface}"`);
   const downloads = /<body\b[^>]*class="[^"]*\bdownloads-page\b/.test(html);
   const brand = brandHead.replace('<!-- AXICHAT_DOWNLOAD_STYLES -->', downloads
     ? '<link rel="stylesheet" href="%BASE_URL%download-grid.css?v=asset" />' : '');

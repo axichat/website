@@ -57,9 +57,17 @@ const bannerBytes = await readFile(resolve(output, 'images/brand/axichat_banner.
 const brand = 'https://axi.chat/images/brand/axichat_banner.png?v=' + createHash('sha256').update(bannerBytes).digest('hex').slice(0, 12);
 const logoBytes = await readFile(resolve(output, 'images/brand/app_icon_source.png'));
 const logo = 'https://axi.chat/images/brand/app_icon_source.png?v=' + createHash('sha256').update(logoBytes).digest('hex').slice(0, 12);
+const fonts = JSON.parse(await readFile(resolve(output, 'fonts/sources.json'), 'utf8'));
+for (const weight of ['Regular', 'Bold']) {
+  const name = `AtkinsonHyperlegible-${weight}.woff2`;
+  const bytes = await readFile(resolve(output, 'fonts', name));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), fonts[name].sha256, name + ': unexpected font file');
+  await access(resolve(output, 'fonts', fonts[name].license));
+}
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
   checkPolicy(html, route);
+  assert.match(html, /<html\b[^>]*data-landing-typeface="atkinson"/, route + ': use Atkinson Hyperlegible');
   if (route === 'terms/index.html' || route === 'privacy/index.html') {
     assert(!/Draft updated|to be announced before publication|\[effective date/i.test(html), route + ': remove policy placeholders');
     assert(html.includes('This version takes effect when published on axi.chat.'), route + ': specify when the policy takes effect');

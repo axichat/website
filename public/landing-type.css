@@ -1,4 +1,20 @@
 @font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "IBM Plex Sans";
   src: url("fonts/IBMPlexSans-roman.woff2") format("woff2");
   font-weight: 400 600;
@@ -14,23 +30,35 @@
   font-display: swap;
 }
 
-:is(.home-page, .account-page, .content-page) {
-  --landing-font: "Inter", ui-sans-serif, system-ui, sans-serif;
+html[data-landing-typeface] body {
+  --landing-font: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--landing-font);
   --font-display: var(--landing-font);
   --font-interface: var(--landing-font);
   font-family: var(--landing-font);
 }
 
-html[data-landing-typeface="plex"] :is(.home-page, .account-page, .content-page) {
+html[data-landing-typeface="inter"] body {
+  --landing-font: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-landing-typeface="atkinson"] :is(
+  h1, h2, h3, h4, .account-section-heading, .feature-groups strong,
+  .primary-action, .secondary-action, .button, .link
+),
+html[data-landing-typeface="atkinson"] .discovery-survey #discovery-poll-title {
+  letter-spacing: normal;
+}
+
+html[data-landing-typeface="plex"] body {
   --landing-font: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
-html[data-landing-typeface="source"] :is(.home-page, .account-page, .content-page) {
+html[data-landing-typeface="source"] body {
   --landing-font: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
 }
 
-:is(.home-page, .account-page, .content-page) :is(h1, h2, h3, h4, .card-title, .faq-item summary, .feature-groups strong) {
+html[data-landing-typeface] body :is(h1, h2, h3, h4, .card-title, .faq-item summary, .feature-groups strong) {
   font-family: var(--landing-font);
 }
 

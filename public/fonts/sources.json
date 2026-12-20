@@ -16,5 +16,23 @@
     "weights": "400\u2013600",
     "subset": "Latin",
     "sha256": "587435ca9d90732b8c1ce4958222c6ad3ade2b875500188e1d318efbcb61f4c5"
+  },
+  "AtkinsonHyperlegible-Regular.woff2": {
+    "family": "Atkinson Hyperlegible",
+    "source": "https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5.3.1/files/atkinson-hyperlegible-latin-400-normal.woff2",
+    "upstream": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible",
+    "license": "AtkinsonHyperlegible-LICENSE.txt",
+    "weights": "400",
+    "subset": "Latin",
+    "sha256": "d64ba838ef5472bba248620ec4fd8b5aa7cf0db2908e0bb230600caf279ba7bc"
+  },
+  "AtkinsonHyperlegible-Bold.woff2": {
+    "family": "Atkinson Hyperlegible",
+    "source": "https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5.3.1/files/atkinson-hyperlegible-latin-700-normal.woff2",
+    "upstream": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible",
+    "license": "AtkinsonHyperlegible-LICENSE.txt",
+    "weights": "700",
+    "subset": "Latin",
+    "sha256": "140e2bd25a7315c8a062508391426b0d8c3297400c947b8d847be28f73a199f0"
   }
 }
