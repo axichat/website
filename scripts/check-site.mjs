@@ -9,12 +9,57 @@ const output = resolve(args.find(arg => arg !== '--staging') || 'dist');
 const base = process.env.VITE_BASE_PATH || '/';
 const pages = JSON.parse(await readFile(new URL('../src/pages.json', import.meta.url), 'utf8'));
 const routes = pages.map(page => page.file);
+const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
+const config = JSON.parse(publicConfig.slice(publicConfig.indexOf('=') + 1).replace(/;\s*$/, ''));
+const headers = (await readFile(resolve(output, '_headers'), 'utf8')).replace(/\r\n?/g, '\n');
+assert(headers.startsWith('/*\n'), 'Security headers apply to every path');
+for (const rule of [
+  "Content-Security-Policy: frame-ancestors 'none'", 'X-Frame-Options: DENY',
+  'X-Content-Type-Options: nosniff', 'Strict-Transport-Security: max-age=31536000',
+  'Referrer-Policy: no-referrer',
+]) assert(headers.includes('  ' + rule + '\n'), 'Missing response header ' + rule);
+
+function checkPolicy(html, route) {
+  const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"\s*\/>/);
+  assert(meta && meta.index < html.search(/<(script|link|style)\b/), route + ': CSP must precede resource loading');
+  const directives = meta[1].split('; ');
+  for (const rule of [
+    "default-src 'none'", "base-uri 'none'", "form-action 'none'", "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
+  ]) {
+    assert(directives.includes(rule), route + ': missing ' + rule);
+  }
+  const registration = route === 'register/index.html';
+  const turnstile = 'https://challenges.cloudflare.com';
+  const frames = ['https://status.axi.chat'];
+  const connections = ["'self'", new URL(config.backendBaseUrl).origin, 'https://api.github.com'];
+  if (registration) {
+    frames.push(turnstile);
+    connections.push('https://api.pwnedpasswords.com', 'https://status.axi.chat');
+    if (config.pollBaseUrl) connections.push(new URL(config.pollBaseUrl).origin);
+  }
+  const images = ["'self'"];
+  if (route === 'donate/index.html') images.push('https://img.buymeacoffee.com', 'https://storage.ko-fi.com');
+  for (const [name, sources] of Object.entries({ 'frame-src': frames, 'connect-src': connections, 'img-src': images })) {
+    const actual = directives.find(rule => rule.startsWith(name + ' '))?.split(' ').slice(1);
+    assert.deepEqual(actual?.sort(), sources.sort(), route + ': unexpected ' + name + ' sources');
+  }
+  const scripts = directives.find(rule => rule.startsWith('script-src '))?.split(' ').slice(1);
+  const expected = ["'self'"];
+  if (registration) expected.push(turnstile);
+  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc=|type="application\/ld\+json"/i.test(attributes)) continue;
+    expected.push("'sha256-" + createHash('sha256').update(code.replace(/\r\n?/g, '\n')).digest('base64') + "'");
+  }
+  assert.deepEqual(scripts, expected, route + ': script allowlist must match the final page');
+}
 const bannerBytes = await readFile(resolve(output, 'images/brand/axichat_banner.png'));
 const brand = 'https://axi.chat/images/brand/axichat_banner.png?v=' + createHash('sha256').update(bannerBytes).digest('hex').slice(0, 12);
 const logoBytes = await readFile(resolve(output, 'images/brand/app_icon_source.png'));
 const logo = 'https://axi.chat/images/brand/app_icon_source.png?v=' + createHash('sha256').update(logoBytes).digest('hex').slice(0, 12);
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
+  checkPolicy(html, route);
   if (route === 'terms/index.html' || route === 'privacy/index.html') {
     assert(!/Draft updated|to be announced before publication|\[effective date/i.test(html), route + ': remove policy placeholders');
     assert(html.includes('This version takes effect when published on axi.chat.'), route + ': specify when the policy takes effect');
@@ -123,8 +168,6 @@ const signup = await readFile(resolve(output, 'register/index.html'), 'utf8');
 assert(signup.includes('recovery-form') && signup.includes('sending from linked email accounts') && signup.includes('hero-downloads'), 'signup: recovery and downloads');
 assert.equal((signup.match(/class="completion-step /g) || []).length, 2);
 assert(!signup.includes('data-continue-free') && !/data-completion-downloads\s+hidden/.test(signup), 'signup: downloads do not require a separate free-account action');
-const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
-const config = JSON.parse(publicConfig.slice(publicConfig.indexOf('=') + 1).replace(/;\s*$/, ''));
 assert.equal(config.environment, staging ? 'sandbox' : 'production', 'build must match the requested environment');
 assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
 for (const route of routes) {

@@ -16,6 +16,44 @@ const downloadGridPlaceholder = "<!-- AXICHAT_DOWNLOAD_GRID -->";
 const routeDirectories = pages.filter(page => page.route !== "/" && page.route.endsWith("/")).map(page => page.route.slice(0, -1));
 const basePrefix = base === "/" ? "" : base.replace(/\/$/, "");
 
+function securityPolicyPlugin(backend: URL, pollBaseUrl?: string): Plugin {
+  const turnstile = "https://challenges.cloudflare.com";
+  return {
+    name: "axichat-content-security-policy",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, context) {
+        const registration = context.path === "/register/index.html";
+        const donations = context.path === "/donate/index.html";
+        const scripts = ["'self'"];
+        const frames = ["https://status.axi.chat"];
+        const connections = ["'self'", backend.origin, "https://api.github.com"];
+        if (registration) {
+          scripts.push(turnstile);
+          frames.push(turnstile);
+          connections.push("https://api.pwnedpasswords.com", "https://status.axi.chat");
+          if (pollBaseUrl) connections.push(new URL(pollBaseUrl).origin);
+        }
+        for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/gi)) {
+          const digest = createHash("sha256").update(code.replace(/\r\n?/g, "\n")).digest("base64");
+          scripts.push(`'sha256-${digest}'`);
+        }
+        const content = [
+          "default-src 'none'", "base-uri 'none'", "form-action 'none'",
+          `script-src ${scripts.join(" ")}`, "script-src-attr 'none'",
+          "style-src 'self' 'unsafe-inline'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
+          "font-src 'self'", "manifest-src 'self'", "media-src 'self'",
+          donations ? "img-src 'self' https://img.buymeacoffee.com https://storage.ko-fi.com" : "img-src 'self'",
+          `connect-src ${connections.join(" ")}`, `frame-src ${frames.join(" ")}`,
+        ].join("; ");
+        return html.replace(/<meta charset="UTF-8" \/>/i, match =>
+          `${match}\n    <meta http-equiv="Content-Security-Policy" content="${content}" />`);
+      },
+    },
+  };
+}
+
 function fingerprintPublicAssets(html: string) {
   return html.replace(/((?:%BASE_URL%|https:\/\/axi\.chat\/)([^"'\s<>?]+))\?v=asset/g,
     (_match, url: string, path: string) => {
@@ -142,6 +180,7 @@ export default defineConfig(({ mode }) => {
   appType: "mpa",
   plugins: [
     configurationPlugin,
+    securityPolicyPlugin(backend, config.pollBaseUrl),
     cleanRoutePlugin(),
     typographyPreviewPlugin(),
     componentsPreviewPlugin(),

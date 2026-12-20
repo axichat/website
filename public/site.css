@@ -24,7 +24,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .site-navigation { display: none; align-items: center; gap: var(--space-4); white-space: nowrap; flex-shrink: 0; }
 .site-header-actions > .account-cta { display: none; }
 @container site-header (min-width: 56rem) {
-  .site-header-row { display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); }
+  .site-header .site-header-row { display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); }
   .site-header-row > .axi-title { justify-self: start; }
   .site-header-actions { justify-self: end; }
   .site-navigation { display: flex; }
