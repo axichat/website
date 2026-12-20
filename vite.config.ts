@@ -33,6 +33,11 @@ function cleanRoutePlugin(): Plugin {
         return;
       }
       const url = new URL(request.url, "http://vite.local");
+      if (url.pathname.startsWith(basePrefix) && /^\/(plans|billing|pricing)(?:\/(?:index\.html)?)?$/.test(url.pathname.slice(basePrefix.length))) {
+        response.writeHead(301, { Location: base });
+        response.end();
+        return;
+      }
       const route = routes.get(url.pathname);
       if (route) {
         response.statusCode = 308;
@@ -148,13 +153,7 @@ export default defineConfig(({ mode }) => {
           const typeface = context.server
             ? new URL(context.originalUrl || context.path, "http://vite.local").searchParams.get("type") || defaultLandingTypeface
             : defaultLandingTypeface;
-          // Keep test subscription management and its credential form out of public builds.
-          const sections = html
-            .replace(/<!-- AXICHAT_(PUBLIC_ACCESS|SANDBOX) -->([\s\S]*?)<!-- \/AXICHAT_\1 -->/g,
-              (_, target, content) => (target === "SANDBOX") === (mode === "staging") ? content : "")
-            .replace(/<!-- AXICHAT_PRICING -->/g, () => readFileSync(resolve(projectRoot, "src/pricing-section.html"), "utf8").trim())
-            .replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim())
-            .replace(/<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->/g, () => readFileSync(resolve(projectRoot, "src/free-account-features.html"), "utf8").trim());
+          const sections = html.replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim());
           return fingerprintPublicAssets(renderSiteHtml(renderAccountFields(sections).replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
         },
       },

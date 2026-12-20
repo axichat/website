@@ -19,6 +19,7 @@ for (const route of routes) {
     assert(!/Draft updated|to be announced before publication|\[effective date/i.test(html), route + ': remove policy placeholders');
     assert(html.includes('This version takes effect when published on axi.chat.'), route + ': specify when the policy takes effect');
   }
+  assert(!/Axichat Pro\b|included access|free for now|free trial|subscription|pay\.rev\.cat|\/api\/billing\//i.test(html), route + ': obsolete offer');
   assert(!html.includes('<!-- AXICHAT_'), `${route}: unresolved shared partial`);
   assert(!html.includes('%BASE_URL%'), `${route}: unresolved base path`);
   assert.equal((html.match(/<header\b/g) || []).length, 1, `${route}: shared header`);
@@ -30,7 +31,7 @@ for (const route of routes) {
   const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
   assert(footer.includes('class="footer-navigation"'), route + ': grouped footer');
   for (const path of ['plans/', 'billing/']) {
-    assert(!(header + footer).includes('href="' + base + path), route + ': no pricing or billing navigation while charging is paused');
+    assert(!(header + footer).includes('href="' + base + path), route + ': no retired navigation links');
   }
   const themeScriptIndex = html.indexOf(`${base}theme.js?v=`);
   assert(themeScriptIndex >= 0, `${route}: shared theme initialization`);
@@ -113,29 +114,18 @@ for (const [source, sha] of Object.entries(provenance.sha256)) {
   const bytes = await readFile(resolve(output, target));
   assert.equal(createHash('sha256').update(bytes).digest('hex'), sha, `brand export differs: ${source}`);
 }
-const plans = await readFile(resolve(output, 'plans/index.html'), 'utf8');
-assert(plans.includes('data-state="included"') && plans.includes('data-free-account-features'), 'plans: shared included access is available without catalog data');
-assert(plans.includes(`href="${base}register/"`) && !plans.includes(`href="${base}billing/`), 'plans: free registration without billing');
-assert(!plans.includes('billing-form') && !plans.includes('name="password"'), 'plans: browsing does not require credentials');
-const billing = await readFile(resolve(output, 'billing/index.html'), 'utf8');
+const sitemap = await readFile(resolve(output, 'sitemap.xml'), 'utf8');
+for (const path of ['plans', 'pricing', 'billing']) {
+  assert(!sitemap.includes('/' + path + '/'), path + ': retired URL in sitemap');
+  await assert.rejects(access(resolve(output, path, 'index.html')), { code: 'ENOENT' });
+}
 const signup = await readFile(resolve(output, 'register/index.html'), 'utf8');
-assert(!signup.includes('href="' + base + 'billing/'), 'signup: no subscriber management links');
-assert(signup.includes('data-state="included"') && signup.includes('recovery-form') && signup.includes('hero-downloads'), 'signup: shared included access, recovery, and downloads are included');
+assert(signup.includes('recovery-form') && signup.includes('sending from linked email accounts') && signup.includes('hero-downloads'), 'signup: recovery and downloads');
+assert.equal((signup.match(/class="completion-step /g) || []).length, 2);
 assert(!signup.includes('data-continue-free') && !/data-completion-downloads\s+hidden/.test(signup), 'signup: downloads do not require a separate free-account action');
 const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
 const config = JSON.parse(publicConfig.slice(publicConfig.indexOf('=') + 1).replace(/;\s*$/, ''));
 assert.equal(config.environment, staging ? 'sandbox' : 'production', 'build must match the requested environment');
-if (staging) {
-  assert(billing.includes('Sandbox only.') && billing.includes('id="billing-form"') && billing.includes('id="management-link"'), 'staging: sandbox management available');
-} else {
-  assert(billing.includes('We do not offer subscriptions.') && !/billing-form|management-link|name="password"/.test(billing), 'production: no billing credentials or portal');
-}
-for (const html of [plans, signup]) {
-  assert(html.includes('Sending from linked email accounts is free.'), 'linked email sending is included');
-}
-for (const [name, html] of [['plans', plans], ['signup', signup], ['billing', billing]]) {
-  assert(!/data-package-price|id="purchase-panel"|id="billing-checkout"|Upgrade to Axichat Pro|Continue to checkout|pay\.rev\.cat/.test(html), `${name}: deferred charging has no prices, trial offers, or new-purchase controls`);
-}
 assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');

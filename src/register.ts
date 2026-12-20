@@ -8,10 +8,9 @@ import {
   RegistrationStatusMonitor,
   type RegistrationStatusSnapshot,
 } from "./registration-monitor";
-import { signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./account-api";
+import { readPublicConfig, signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./account-api";
 import { normalizeSignupUsername } from "./signup-username";
 import { OperationScope } from "./account-ui";
-import { setUpPricingCatalog } from "./pricing-catalog";
 import { setUpRecoverySettings } from "./recovery-settings";
 import { resetPasswordFields, setUpAccountFields } from "./account-fields";
 
@@ -160,7 +159,7 @@ async function isPasswordPwned(password: string): Promise<boolean> {
     const suffix = hash.slice(5);
     const response = await fetch(
       `https://api.pwnedpasswords.com/range/${prefix}`,
-      controller ? { signal: controller.signal } : undefined
+      { signal: controller?.signal, credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer" }
     );
     if (!response.ok) {
       return false;
@@ -206,11 +205,7 @@ function readConfig(): { config: PublicAxiConfig; error: string | null } {
     };
   }
   try {
-    const url = new URL(normalized.backendBaseUrl);
-    const localHttp = url.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname);
-    if (url.protocol !== "https:" && !localHttp) {
-      return { config: normalized, error: "Registration backend must use HTTPS." };
-    }
+    readPublicConfig(config);
   } catch {
     return { config: normalized, error: "Registration backend URL is invalid." };
   }
@@ -877,16 +872,9 @@ function showCompleted(account: SignupSuccess) {
     label.textContent = "Step ";
     number.append(label, String(index + 1));
     title.prepend(number, " ");
-    if (section.hasAttribute("data-completion-optional")) {
-      const optional = document.createElement("span");
-      optional.className = "completion-step-note";
-      optional.textContent = "Optional";
-      title.append(optional);
-    }
   });
   setUpDownloadGrid(altView);
   setUpRecoverySettings(altView, { username: account.email, preferSetup: true, presentation: "embedded" });
-  setUpPricingCatalog(altView, { presentation: "completion" });
 }
 
 async function handleSignup(event: Event) {
@@ -946,7 +934,7 @@ async function handleSignup(event: Event) {
       signupInFlight = false;
       return;
     }
-    if (passwordInput.value !== password) {
+    if (generation !== signupGeneration || passwordInput.value !== password) {
       signupInFlight = false;
       return;
     }
@@ -1115,6 +1103,7 @@ function setUpSignupForm() {
   });
 
   passwordInput.addEventListener("input", () => {
+    weakSubmittedPassword = "";
     if (attempt && attempt.password !== passwordInput.value) attempt = null;
     if (pwnedCheck && pwnedCheck.password !== passwordInput.value) pwnedCheck = null;
     riskCheckbox.checked = false;

@@ -1,21 +1,5 @@
 export type PublicConfig = AxiPublicConfig;
 export type Credentials = { username: string; password: string };
-export type CatalogPackage = {
-  package_id: string; display_name: string; currency: string; amount: string;
-  interval: "month" | "year"; interval_count: number; tax_behavior: "inclusive" | "exclusive" | "unspecified";
-  trial_days?: number;
-  trial_duration?: "P1M" | "P30D";
-};
-export type Catalog = {
-  environment: string; packages: CatalogPackage[]; stale: boolean; refreshed_at: string;
-  checkout: { identified_purchase_link: string }; management: { url: string };
-};
-export type BillingIdentity = {
-  customer_id: string; external_sending: boolean; entitlements: string[];
-  access_expires_at: number; billing_action: "purchase" | "manage" | "unavailable";
-  checkout_ready: boolean; billing_synced: boolean; subscription_management_required: boolean;
-  management_url?: string;
-};
 export type RecoveryStatus = { email_enabled: boolean; email_masked?: string; totp_enabled: boolean };
 export type Capabilities = { email: boolean; totp: boolean };
 export type Challenge = { challenge_id: string; expires_in_seconds: number; email_masked?: string; secret?: string; otpauth_uri?: string };
@@ -29,12 +13,6 @@ export function retryAfter(value: string | null, now = Date.now()): number {
   const seconds = Number(value);
   const date = /^\d+(?:\.\d+)?$/.test(value.trim()) ? now + seconds * 1000 : Date.parse(value);
   return Number.isFinite(date) ? Math.max(now, date) : 0;
-}
-
-export function httpsUrl(value: unknown): string {
-  if (typeof value !== "string") return "";
-  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url.href : ""; }
-  catch { return ""; }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -67,48 +45,6 @@ export function signupIdentity(payload: unknown): { username: string; email: str
 }
 
 export { signupUsernamePattern, signupUsernameMessage } from "./signup-username";
-
-export function parseCatalog(payload: unknown): Catalog {
-  if (!isRecord(payload)) throw new ApiError("invalid_response");
-  const p = payload;
-  if (typeof p.environment !== "string" || p.entitlement !== "external_sending" || !Array.isArray(p.packages) || typeof p.stale !== "boolean" || !isRecord(p.checkout) || !isRecord(p.management)) throw new ApiError("invalid_response");
-  const checkout = p.checkout;
-  const management = p.management;
-  if (!httpsUrl(checkout.identified_purchase_link) || !httpsUrl(management.url)) throw new ApiError("invalid_response");
-  const packages: CatalogPackage[] = p.packages.map((item: unknown) => {
-    if (!isRecord(item) || typeof item.package_id !== "string" || typeof item.display_name !== "string" || typeof item.currency !== "string" || typeof item.amount !== "string" || !/^\d+(?:\.\d+)?$/.test(item.amount) || !Number.isFinite(Number(item.amount)) || (item.interval !== "month" && item.interval !== "year") || typeof item.interval_count !== "number" || !Number.isInteger(item.interval_count) || item.interval_count < 1 || (item.tax_behavior !== "inclusive" && item.tax_behavior !== "exclusive" && item.tax_behavior !== "unspecified")) throw new ApiError("invalid_response");
-    try { new Intl.NumberFormat(undefined, { style: "currency", currency: item.currency }).format(Number(item.amount)); } catch { throw new ApiError("invalid_response"); }
-    return { package_id: item.package_id, display_name: item.display_name, currency: item.currency, amount: item.amount, interval: item.interval, interval_count: item.interval_count, tax_behavior: item.tax_behavior,
-      trial_duration: item.trial_duration === undefined && item.trial_days === 30 ? "P30D"
-        : item.trial_duration === "P1M" || item.trial_duration === "P30D" ? item.trial_duration : undefined,
-      trial_days: typeof item.trial_days === "number" && Number.isSafeInteger(item.trial_days) && item.trial_days > 0 ? item.trial_days : 0 };
-  });
-  if (!packages.some(p => p.interval === "month" && p.interval_count === 1) || !packages.some(p => (p.interval === "year" && p.interval_count === 1) || (p.interval === "month" && p.interval_count === 12))) throw new ApiError("invalid_response");
-  const purchaseLink = new URL(httpsUrl(checkout.identified_purchase_link));
-  if (purchaseLink.search || purchaseLink.hash) throw new ApiError("invalid_response");
-  return { environment: p.environment, packages, stale: p.stale, refreshed_at: typeof p.refreshed_at === "string" ? p.refreshed_at : "", checkout: { identified_purchase_link: purchaseLink.href }, management: { url: httpsUrl(management.url) } };
-}
-
-export function formatPackage(item: CatalogPackage, locale?: string) {
-  const price = new Intl.NumberFormat(locale, { style: "currency", currency: item.currency }).format(Number(item.amount));
-  const interval = item.interval_count === 1 ? item.interval : `${item.interval_count} ${item.interval}s`;
-  return { price, period: `every ${interval}`, tax: item.tax_behavior === "inclusive" ? "Includes applicable tax." : item.tax_behavior === "exclusive" ? "Applicable taxes are added at checkout." : "Final taxes are shown at checkout." };
-}
-
-export function parseBillingIdentity(payload: unknown): BillingIdentity {
-  const p = payload as Partial<BillingIdentity> | null;
-  if (!p || typeof p.external_sending !== "boolean" || typeof p.access_expires_at !== "number" || !Number.isFinite(p.access_expires_at)) throw new ApiError("invalid_response");
-  return { customer_id: typeof p.customer_id === "string" ? p.customer_id : "", external_sending: p.external_sending,
-    entitlements: Array.isArray(p.entitlements) ? p.entitlements.filter((v): v is string => typeof v === "string") : [],
-    access_expires_at: p.access_expires_at, billing_action: ["purchase", "manage"].includes(p.billing_action ?? "") ? p.billing_action as BillingIdentity["billing_action"] : "unavailable",
-    checkout_ready: p.checkout_ready === true, billing_synced: p.billing_synced === true,
-    subscription_management_required: p.subscription_management_required === true,
-    management_url: httpsUrl(p.management_url) || undefined };
-}
-
-export function hasExternalSendingAccess(identity: BillingIdentity, now = Date.now()): boolean {
-  return identity.external_sending && identity.entitlements.includes("external_sending") && identity.access_expires_at * 1000 > now;
-}
 
 export function parseChallenge(payload: unknown, method: "email" | "totp"): Challenge {
   const p = payload as Challenge | null;
@@ -147,8 +83,6 @@ export class AccountApi {
   protectedPost<T>(path: string, credentials: Credentials, fields: Record<string, unknown> = {}, signal?: AbortSignal) {
     return this.request<T>(path, { method: "POST", body: { ...fields, username: credentials.username.trim(), password: credentials.password }, signal });
   }
-  async catalog(signal?: AbortSignal) { return parseCatalog(await this.request("/api/billing/catalog", { signal })); }
-  async billing(credentials: Credentials, signal?: AbortSignal) { return parseBillingIdentity(await this.protectedPost("/api/billing/identity", credentials, {}, signal)); }
   async recoveryStatus(credentials: Credentials, signal?: AbortSignal): Promise<RecoveryStatus> {
     const p = await this.protectedPost<RecoveryStatus>("/api/recovery/status", credentials, {}, signal);
     if (typeof p?.email_enabled !== "boolean" || typeof p?.totp_enabled !== "boolean") throw new ApiError("invalid_response");
@@ -176,8 +110,6 @@ export function errorMessage(error: unknown): string {
     recovery_email_unavailable: "The recovery email could not be sent right now. Try again later.",
     recovery_not_configured: "This recovery method is unavailable on this deployment.",
     rate_limited: "Too many requests. Wait before trying again.",
-    billing_not_configured: "Purchasing is unavailable on this deployment.",
-    billing_catalog_unavailable: "Current prices are temporarily unavailable. Please try again later.",
     email_and_password_required: "Enter your username and current account password.",
     username_required: "Enter your username or full account address.",
     identity_mismatch: "Check that you entered the correct account address.",

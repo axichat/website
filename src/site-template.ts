@@ -2,7 +2,8 @@ export const siteIconLinks = `<link rel="icon" type="image/x-icon" sizes="16x16 
     <link rel="icon" type="image/png" sizes="16x16" href="%BASE_URL%favicon-tab-16.png?v=asset" />
     <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-tab-32.png?v=asset" />`;
 
-const brandHead = `<meta name="theme-color" content="#ffffff" media="all" data-theme-color="light" />
+const brandHead = `<meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#ffffff" media="all" data-theme-color="light" />
     <meta name="theme-color" content="#090909" media="not all" data-theme-color="dark" />
     <meta property="og:image" content="https://axi.chat/images/brand/axichat_banner.png?v=asset" />
     <meta property="og:image:alt" content="Axichat banner" />

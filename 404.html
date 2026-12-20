@@ -9,9 +9,14 @@
     <meta name="robots" content="noindex" />
     <script>
       (function () {
-        var routes = ["/downloads", "/register", "/donate", "/terms", "/privacy"];
+        var routes = ["/downloads", "/register", "/donate", "/terms", "/privacy", "/recovery"];
         var base = "%BASE_URL%";
         var basePrefix = base === "/" ? "" : base.replace(/\/$/, "");
+        var path = window.location.pathname.slice(basePrefix.length);
+        if (/^\/(plans|billing|pricing)(?:\/(?:index\.html)?)?$/.test(path)) {
+          window.location.replace(base);
+          return;
+        }
         for (var index = 0; index < routes.length; index += 1) {
           var route = basePrefix + routes[index];
           if (window.location.pathname === route) {

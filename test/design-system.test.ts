@@ -12,7 +12,7 @@ async function fixture(context: TestContext) {
   const root = await mkdtemp(resolve(scratch, "design-system-test-"));
   context.after(() => rm(root, { recursive: true, force: true }));
   const pages = JSON.parse(await readFile(resolve(repository, "src/pages.json"), "utf8"));
-  for (const file of ["src/pages.json", "src/pricing-section.html", "src/recovery-section.html", "src/free-account-features.html", "public/sitemap.xml", "public/_redirects", "design/page-template.html", "design/components.html", "scripts/new-page.mjs", "scripts/check-design.mjs", ...pages.map((page: { file: string }) => page.file)]) {
+  for (const file of ["src/pages.json", "src/recovery-section.html", "public/sitemap.xml", "public/_redirects", "design/page-template.html", "design/components.html", "scripts/new-page.mjs", "scripts/check-design.mjs", ...pages.map((page: { file: string }) => page.file)]) {
     await mkdir(dirname(resolve(root, file)), { recursive: true });
     await copyFile(resolve(repository, file), resolve(root, file));
   }
@@ -39,15 +39,15 @@ test("new pages inherit the form recipe and join routing, build inputs, and chec
 
 test("page generation refuses an existing route without overwriting it", async context => {
   const root = await fixture(context);
-  const before = await readFile(resolve(root, "plans/index.html"));
-  assert.throws(() => generate(root, "plans"));
-  assert.deepEqual(await readFile(resolve(root, "plans/index.html")), before);
+  const before = await readFile(resolve(root, "recovery/index.html"));
+  assert.throws(() => generate(root, "recovery"));
+  assert.deepEqual(await readFile(resolve(root, "recovery/index.html")), before);
 });
 
 test("page generation refuses reserved source and asset directories", async context => {
   const root = await fixture(context);
   const before = await readFile(resolve(root, "src/pages.json"));
-  for (const route of ["public", "src/example", "../escape"]) assert.throws(() => generate(root, route));
+  for (const route of ["public", "src/example", "../escape", "plans", "pricing", "billing"]) assert.throws(() => generate(root, route));
   assert.deepEqual(await readFile(resolve(root, "src/pages.json")), before);
 });
 
@@ -109,6 +109,6 @@ test("new credential forms must reuse account fields and the shared footer", asy
   const source = await readFile(path, "utf8");
   await writeFile(path, source.replace('data-page-content></form>', 'data-page-content><input type="password" class="field-control" /></form>'));
   assert.match(check(root).stderr, /reuse AXICHAT_USERNAME and AXICHAT_PASSWORD/);
-  await writeFile(path, source.replace('</main>', '<p class="page-links"><a href="/plans/">Pricing</a></p></main>'));
+  await writeFile(path, source.replace('</main>', '<p class="page-links"><a href="/downloads/">Downloads</a></p></main>'));
   assert.match(check(root).stderr, /shared footer instead of a duplicate navigation row/);
 });

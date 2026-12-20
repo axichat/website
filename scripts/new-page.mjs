@@ -9,7 +9,7 @@ const { values, positionals } = parseArgs({
   options: { title: { type: 'string' }, description: { type: 'string' }, layout: { type: 'string', default: 'content' } },
 });
 const route = positionals[0];
-const reserved = new Set(['src', 'public', 'design', 'docs', 'test', 'scripts', 'node_modules', 'dist', 'marketing', 'incoming', 'poll-worker']);
+const reserved = new Set(['src', 'public', 'design', 'docs', 'test', 'scripts', 'node_modules', 'dist', 'marketing', 'incoming', 'poll-worker', 'plans', 'pricing', 'billing']);
 if (positionals.length !== 1 || !route || !/^[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/.test(route)
   || reserved.has(route.split('/')[0]) || !values.title?.trim() || !values.description?.trim() || !['content', 'form'].includes(values.layout)) {
   console.error('Usage: npm run page:new -- route --title "Page title" --description "Page description" [--layout content|form]');

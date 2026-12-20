@@ -5,15 +5,7 @@ export async function startFixtures(origin) {
   const calls = [];
   const publicCalls = [];
   const states = new Map();
-  const billingOverrides = new Map();
-  let catalogMode = 'fresh';
-  let taxMode = 'exclusive';
-  const trialDays = {};
-  const trialDurations = {};
-  const packageNames = {
-    monthly: 'Send email from your linked email accounts. Billed monthly.',
-    annual: 'Send email from your linked email accounts. Billed annually.',
-  };
+  let starsAvailable = true;
   let recoveryStatusRetryAfter = null;
   let recoveryCapabilitiesRetryAfter = null;
   let recoveryMethods = { email: true, totp: true };
@@ -32,14 +24,6 @@ export async function startFixtures(origin) {
     const send = (body, status = 200) => { response.writeHead(status); response.end(JSON.stringify(body)); };
     const path = new URL(request.url, 'http://fixture.invalid').pathname;
     if (request.method === 'GET') publicCalls.push(path);
-    if (path === '/api/billing/catalog') {
-      if (catalogMode === 'disabled') { send({ error: 'billing_not_configured' }, 404); return; }
-      if (catalogMode === 'unavailable') { response.setHeader('Retry-After', '300'); send({ error: 'billing_catalog_unavailable' }, 503); return; }
-      send({ environment: 'sandbox', entitlement: 'external_sending', offering_id: 'fixture',
-        packages: [{ package_id: 'annual', display_name: packageNames.annual, amount: '65.12', currency: 'USD', interval: 'year', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'inclusive' : taxMode, trial_days: trialDays.annual, trial_duration: trialDurations.annual },
-          { package_id: 'monthly', display_name: packageNames.monthly, amount: '7.63', currency: 'USD', interval: 'month', interval_count: 1, tax_behavior: taxMode === 'mixed' ? 'exclusive' : taxMode, trial_days: trialDays.monthly, trial_duration: trialDurations.monthly }],
-        checkout: { identified_purchase_link: 'https://checkout.example.invalid/fixture' }, management: { url: 'https://portal.example.invalid/fixture' }, stale: catalogMode === 'stale', refreshed_at: '2026-11-04T12:00:00Z' }); return;
-    }
     if (path === '/api/recovery/capabilities') {
       if (recoveryCapabilitiesRetryAfter !== null) {
         response.setHeader('Retry-After', recoveryCapabilitiesRetryAfter); recoveryCapabilitiesRetryAfter = null;
@@ -47,7 +31,11 @@ export async function startFixtures(origin) {
       }
       send({ ...recoveryMethods, phone: false, login_2fa: false }); return;
     }
-    if (path === '/api/github/stars') { send({ stars: 1234, stale: false }); return; }
+    if (path === '/api/github/stars') {
+      if (starsAvailable) send({ stars: 1234, stale: false });
+      else send({ error: 'missing' }, 404);
+      return;
+    }
     let body = '';
     for await (const chunk of request) { body += chunk; if (body.length > 8192) { send({ error: 'bad_json' }, 400); return; } }
     let data;
@@ -65,14 +53,6 @@ export async function startFixtures(origin) {
     }
     if (!data.username || data.password !== fixturePassword) { send({ error: 'auth_failed' }, 401); return; }
     if (data.username === 'limited') { response.setHeader('Retry-After', '2'); send({ error: 'rate_limited' }, 429); return; }
-    if (path === '/api/billing/identity') {
-      if (data.username === 'slow') await new Promise(resolve => setTimeout(resolve, 500));
-      const manage = ['paid', 'paused'].includes(data.username);
-      send({ customer_id: 'axi_fixture', external_sending: data.username === 'paid', entitlements: data.username === 'paid' ? ['external_sending'] : null,
-        access_expires_at: data.username === 'paid' ? Math.floor(Date.now() / 1000) + 86400 : 0,
-        billing_action: manage ? 'manage' : data.username === 'unsynced' ? 'unavailable' : 'purchase', checkout_ready: !manage && data.username !== 'unsynced',
-        billing_synced: data.username !== 'unsynced', subscription_management_required: manage, management_url: 'https://portal.example.invalid/existing', ...billingOverrides.get(data.username) }); return;
-    }
     const state = states.get(data.username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
     states.set(data.username, state);
     if (path === '/api/recovery/status') {
@@ -95,14 +75,14 @@ export async function startFixtures(origin) {
     send({ ok: true });
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  return { url: `http://127.0.0.1:${server.address().port}`, calls, publicCalls, fixturePassword, packageNames, trialDays, trialDurations,
+  return { url: `http://127.0.0.1:${server.address().port}`, calls, publicCalls, fixturePassword,
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
+    setStarsAvailable: available => { starsAvailable = available; },
     releaseSignup: () => releaseSignup(),
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },
     failNextRecoveryCapabilities: (seconds = 2) => { recoveryCapabilitiesRetryAfter = String(seconds); },
     setRecoveryMethods: methods => { recoveryMethods = methods; },
-    setBillingIdentity: (username, patch) => { if (patch) billingOverrides.set(username, patch); else billingOverrides.delete(username); },
-    setCatalogMode: mode => { catalogMode = mode; }, setTaxMode: mode => { taxMode = mode; }, close: () => {
+    close: () => {
       releaseSignup(); server.closeAllConnections(); return new Promise(resolve => server.close(resolve));
     } };
 }

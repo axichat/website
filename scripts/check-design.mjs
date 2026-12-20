@@ -8,7 +8,7 @@ const pages = JSON.parse(await readFile(resolve(root, 'src/pages.json'), 'utf8')
 const files = new Set();
 const routes = new Set();
 const ids = new Set();
-const layouts = new Set(['landing', 'centered', 'registration', 'downloads', 'article', 'pricing', 'form', 'content']);
+const layouts = new Set(['landing', 'centered', 'registration', 'downloads', 'article', 'form', 'content']);
 const sitemap = await readFile(resolve(root, 'public/sitemap.xml'), 'utf8');
 const excluded = new Set(['node_modules', 'dist', 'public', 'test', 'scripts', 'src', 'design', 'docs', 'incoming', 'marketing', 'poll-worker']);
 const specializedPages = new Set(['index.html', '404.html', 'register/index.html', 'downloads/index.html', 'donate/index.html', 'privacy/index.html', 'terms/index.html']);
@@ -29,13 +29,9 @@ for (const page of pages) {
   assert.equal(page.route, expectedRoute, `${page.file}: route must match its source file`);
   files.add(page.file); routes.add(page.route); ids.add(page.id);
   const source = await readFile(resolve(root, page.file), 'utf8');
-  if (['plans/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_PRICING -->'), `${page.file}: reuse the shared pricing section`);
   if (['recovery/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_RECOVERY -->'), `${page.file}: reuse the shared recovery section`);
-  const sections = source
-    .replace(/<!-- AXICHAT_PRICING -->/g, await readFile(resolve(root, 'src/pricing-section.html'), 'utf8'))
+  const html = source
     .replace(/<!-- AXICHAT_RECOVERY -->/g, await readFile(resolve(root, 'src/recovery-section.html'), 'utf8'));
-  if (['plans/index.html', 'register/index.html'].includes(page.file)) assert(sections.includes('<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->'), `${page.file}: reuse the shared free-account feature list`);
-  const html = sections.replace(/<!-- AXICHAT_FREE_ACCOUNT_FEATURES -->/g, await readFile(resolve(root, 'src/free-account-features.html'), 'utf8'));
   assert(!/<input\b[^>]*(?:type="password"|name="(?:username|password)"|autocomplete="(?:username|current-password|new-password)")/.test(html), `${page.file}: reuse AXICHAT_USERNAME and AXICHAT_PASSWORD fields`);
   assert(!/class="[^"]*\bpage-links\b/.test(html), `${page.file}: use the shared footer instead of a duplicate navigation row`);
   for (const partial of ['AXICHAT_BRAND_HEAD', 'AXICHAT_HEADER', 'AXICHAT_FOOTER']) {

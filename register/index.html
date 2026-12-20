@@ -35,7 +35,7 @@
 
         <div id="register-view-container" class="mt-6">
           <div id="signup-view">
-            <form id="signup-form">
+            <form id="signup-form" method="post">
               <noscript>
                 <div class="mb-5 border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
                   JavaScript is required to create an account. This form is disabled and will not send your username or password.
@@ -309,26 +309,22 @@
           <template id="signup-complete-template">
             <div class="completion-overview">
               <p id="completion-steps-title" class="account-section-heading">Recommended next steps</p>
-              <p class="completion-summary account-help">Work through these when you can, in any order. No payment details are required.</p>
+              <p class="completion-summary account-help">Axichat is free to use, including sending from linked email accounts.</p>
               <nav aria-labelledby="completion-steps-title">
                 <ol class="completion-step-links">
                   <li><a href="#completion-recovery-title"><span class="completion-step-number" aria-hidden="true">1</span>Recovery settings</a></li>
                   <li><a href="#completion-downloads-title"><span class="completion-step-number" aria-hidden="true">2</span>Download the app</a></li>
-                  <li><a href="#pro-title"><span class="completion-step-number" aria-hidden="true">3</span>Included access</a></li>
                 </ol>
               </nav>
             </div>
             <section class="completion-step completion-recovery account-shell" aria-labelledby="completion-recovery-title">
-              <h2 id="completion-recovery-title" class="pricing-product">Recovery settings</h2>
+              <h2 id="completion-recovery-title" class="account-section-heading">Recovery settings</h2>
               <p class="completion-help account-help">We recommend setting up each available recovery method so you can regain access if you forget your password.</p>
               <!-- AXICHAT_RECOVERY -->
             </section>
             <section class="completion-step completion-downloads max-w-2xl mx-auto" data-completion-downloads aria-labelledby="completion-downloads-title">
               <h2 id="completion-downloads-title" class="account-section-heading">Download the app</h2>
               <!-- AXICHAT_DOWNLOAD_GRID -->
-            </section>
-            <section class="completion-step completion-pricing account-shell" aria-labelledby="pro-title">
-              <!-- AXICHAT_PRICING -->
             </section>
           </template>
         </div>
