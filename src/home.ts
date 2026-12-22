@@ -73,7 +73,7 @@ function setUpHeroVideo() {
 }
 
 setUpDownloadGrid(document, {
-  onRelease: (release) => showRelease(release.version, release.publishedAt),
+  onRelease: (release) => showRelease(release.tag_name, release.published_at),
   onReleaseUnavailable: () => showRelease("unavailable", ""),
 });
 setUpHeroVideo();

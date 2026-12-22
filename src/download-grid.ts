@@ -56,7 +56,7 @@ export const downloadGridTemplate = `
 
     <a
       id="hero-windows-download"
-      href="https://github.com/axichat/axichat/releases/latest/download/axichat-windows-setup.exe"
+      href="https://github.com/axichat/axichat/releases/download/v0.8.9/axichat-windows-setup.exe"
       class="hero-custom-download platform-download hero-windows-download order-5 self-center transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-black/25"
     >
       <span class="platform-download__meta">
@@ -70,7 +70,7 @@ export const downloadGridTemplate = `
     </a>
 
     <a
-      href="https://github.com/axichat/axichat/releases/latest/download/axichat-macos.dmg"
+      href="https://github.com/axichat/axichat/releases/download/v0.8.9/axichat-macos.dmg"
       target="_blank"
       rel="noreferrer"
       class="hero-custom-download platform-download hero-macos-download order-4 self-center transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-black/25 sm:order-3 lg:order-4"

@@ -71,7 +71,7 @@
             <a
               id="primary-windows-download"
               class="primary-download-button windows"
-              href="https://github.com/axichat/axichat/releases/latest/download/axichat-windows-setup.exe"
+              href="https://github.com/axichat/axichat/releases/download/v0.8.9/axichat-windows-setup.exe"
               target="_blank"
               rel="noreferrer"
             >
@@ -86,7 +86,7 @@
             </a>
             <a
               class="primary-download-button apple"
-              href="https://github.com/axichat/axichat/releases/latest/download/axichat-macos.dmg"
+              href="https://github.com/axichat/axichat/releases/download/v0.8.9/axichat-macos.dmg"
               target="_blank"
               rel="noreferrer"
             >
@@ -123,11 +123,9 @@
 
     <!-- AXICHAT_FOOTER -->
 
-    <script>
-      const RELEASE_API_URL = "https://api.github.com/repos/axichat/axichat/releases/latest";
+    <script type="module">
+      import { setUpDownloadGrid } from "../src/downloads.ts";
       const RELEASES_PAGE_URL = "https://github.com/axichat/axichat/releases/latest";
-      const CACHE_KEY = "axichat.downloads.latest.v3";
-      const CACHE_TTL_MS = 5 * 60 * 1000;
       const downloadsRoot = document.getElementById("downloads-root");
       const releaseMeta = document.getElementById("release-meta");
       function escapeHtml(value) {
@@ -167,36 +165,6 @@
           day: "numeric",
           year: "numeric"
         }).format(parsed);
-      }
-
-      function readCache() {
-        try {
-          const raw = window.localStorage.getItem(CACHE_KEY);
-          if (!raw) {
-            return null;
-          }
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") {
-            return null;
-          }
-          if (!Number.isFinite(parsed.fetchedAt) || !parsed.release || !Array.isArray(parsed.release.assets)) {
-            return null;
-          }
-          return parsed;
-        } catch {
-          return null;
-        }
-      }
-
-      function writeCache(payload) {
-        try {
-          window.localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-        } catch {
-        }
-      }
-
-      function isFresh(entry) {
-        return Date.now() - entry.fetchedAt <= CACHE_TTL_MS;
       }
 
       function isChecksumAssetName(name) {
@@ -359,6 +327,7 @@
           return {
             ...view,
             rawName: asset.name,
+            version: asset.version,
             href: asset.browser_download_url,
             size: formatBytes(asset.size),
             checksums: (checksumMap.get(asset.name) || []).sort((left, right) => left.name.localeCompare(right.name))
@@ -384,6 +353,7 @@
             description: checksumSuffix(asset.name) + " verification file",
             action: "Download " + checksumSuffix(asset.name),
             rawName: asset.name,
+            version: asset.version,
             href: asset.browser_download_url,
             size: formatBytes(asset.size),
             checksums: []
@@ -493,7 +463,7 @@
         const details = platformDetails(platform, primaryEntry);
         const cardClass = primaryEntry ? "platform-card" : "platform-card disabled";
         const meta = primaryEntry
-          ? [primaryEntry.title, primaryEntry.size].filter(Boolean).join(" • ")
+          ? [primaryEntry.title, primaryEntry.version, primaryEntry.size].filter(Boolean).join(" • ")
           : "";
         const action = primaryEntry
           ? '<a class="button" href="' + escapeHtml(primaryEntry.href) + '" target="_blank" rel="noreferrer">' + escapeHtml(primaryEntry.action) + "</a>"
@@ -530,7 +500,7 @@
           '<section class="section-block">' +
             '<div class="section-heading">' +
               "<h2>More downloads</h2>" +
-              "<p>Extra packages, direct APKs, checksums, and source archives from the latest release.</p>" +
+              "<p>Extra packages, direct APKs, checksums, and source archives from GitHub Releases.</p>" +
             "</div>" +
             '<div class="platform-grid">' +
               platformOrder
@@ -547,7 +517,7 @@
       }
 
       function renderSimpleRow(entry) {
-        const meta = [entry.description, entry.size].filter(Boolean).join(" • ");
+        const meta = [entry.description, entry.version, entry.size].filter(Boolean).join(" • ");
         return (
           '<div class="simple-row">' +
             '<div class="simple-copy">' +
@@ -574,28 +544,9 @@
         );
       }
 
-      function syncPrimaryWindowsDownload(entries) {
-        const button = document.getElementById("primary-windows-download");
-        const formatLabel = document.getElementById("primary-windows-download-format");
-        if (!button || !formatLabel) {
-          return;
-        }
-
-        const installer = entries.find((entry) => entry.rawName && entry.rawName.toLowerCase() === "axichat-windows-setup.exe");
-        const zip = entries.find((entry) => entry.rawName && entry.rawName.toLowerCase() === "axichat-windows.zip");
-        const entry = installer || zip;
-        if (!entry || !entry.href) {
-          return;
-        }
-
-        button.href = entry.href;
-        formatLabel.textContent = installer ? "EXE" : "ZIP";
-      }
-
       function renderRelease(release) {
         const entries = buildReleaseEntries(release).filter((entry) => entry.platform !== "linux");
         const remainingEntries = entries.filter((entry) => entry.section === "advanced" || entry.section === "developer");
-        syncPrimaryWindowsDownload(entries);
 
         releaseMeta.innerHTML =
           "<strong>" + escapeHtml(release.tag_name || release.name || "Latest release") + "</strong>" +
@@ -625,47 +576,10 @@
           "</div>";
       }
 
-      async function fetchLatestRelease() {
-        const response = await fetch(RELEASE_API_URL, {
-          headers: {
-            Accept: "application/vnd.github+json"
-          }
-        });
-        if (!response.ok) {
-          throw new Error("release_lookup_" + response.status);
-        }
-        return response.json();
-      }
-
-      async function loadRelease() {
-        const cached = readCache();
-        if (cached && cached.release) {
-          renderRelease(cached.release);
-          if (isFresh(cached)) {
-            return;
-          }
-        }
-
-        try {
-          const release = await fetchLatestRelease();
-          writeCache({
-            fetchedAt: Date.now(),
-            release: release
-          });
-          renderRelease(release);
-        } catch (error) {
-          if (cached && cached.release) {
-            renderRelease(cached.release);
-            return;
-          }
-          const message = error && typeof error.message === "string"
-            ? "Could not load the latest release automatically (" + error.message + ")."
-            : "Could not load the latest release automatically.";
-          renderFailure(message);
-        }
-      }
-
-      void loadRelease();
+      void setUpDownloadGrid(document, {
+        onRelease: renderRelease,
+        onReleaseUnavailable: () => renderFailure("Could not load the latest release automatically.")
+      });
     </script>
   </body>
 </html>

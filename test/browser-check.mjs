@@ -70,20 +70,30 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
     data: { type: 'status_page', relationships: { resources: { data: [{ type: 'status_page_resource', id: 'mail' }] }, status_reports: { data: maintenanceActive ? [{ type: 'status_report', id: 'maintenance' }] : [] } } },
     included: [{ type: 'status_page_resource', id: 'mail', attributes: { public_name: 'axi.im' } }, ...(maintenanceActive ? [{ type: 'status_report', id: 'maintenance', attributes: { report_type: 'maintenance', starts_at: new Date(Date.now() - 1000).toISOString(), ends_at: new Date(Date.now() + 60000).toISOString(), affected_resources: [{ status_page_resource_id: 'mail' }] } }] : [])],
   });
-  else body = JSON.stringify({
-    tag_name: 'v0.8.9',
-    zipball_url: 'https://api.github.com/repos/axichat/axichat/zipball/v0.8.9',
-    tarball_url: 'https://api.github.com/repos/axichat/axichat/tarball/v0.8.9',
-    assets: ['axichat-windows-setup.exe', 'axichat-macos.dmg', 'axichat-macos.dmg.sha256'].map(name => ({
-      name, browser_download_url: 'https://github.com/axichat/axichat/releases/download/v0.8.9/' + name,
-    })),
-  });
+  else {
+    const release = (version, names) => ({
+      tag_name: version,
+      zipball_url: 'https://api.github.com/repos/axichat/axichat/zipball/' + version,
+      tarball_url: 'https://api.github.com/repos/axichat/axichat/tarball/' + version,
+      assets: names.map(name => ({
+        name, browser_download_url: 'https://github.com/axichat/axichat/releases/download/' + version + '/' + name,
+      })),
+    });
+    body = JSON.stringify([
+      release('v1.2.0', ['app-production-release.apk']),
+      release('v1.1.0', ['axichat-macos.dmg', 'axichat-macos.dmg.sha256']),
+      release('v1.0.0', ['axichat-windows-setup.exe']),
+    ]);
+  }
   void cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: request.url.includes('config.js') ? 'application/javascript' : 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
 });
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={render:(element,options)=>{queueMicrotask(()=>options.callback('local-fixture-only'));return 'fixture-widget';},remove:()=>{},reset:()=>{}};` });
 
 async function verifyWebsite() {
   await go('/');
+  await wait('document.querySelector("#latest-version").textContent === "v1.2.0"');
+  await assertPage('document.querySelector(".hero-macos-download").href.endsWith("/v1.1.0/axichat-macos.dmg")');
+  await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
   if (!process.argv.includes('--account-flows')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
@@ -93,9 +103,11 @@ async function verifyWebsite() {
   await wait('document.querySelector("#github-star-count-value").textContent === "4.3K"');
   fixtures.setStarsAvailable(true);
   await evaluate('localStorage.removeItem("axichat.github-stars.v1")');
-  await evaluate('localStorage.removeItem("axichat.downloads.latest.v3")');
+  await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
   await go('/downloads/');
-  await wait('document.querySelector("#primary-windows-download").href.endsWith("/v0.8.9/axichat-windows-setup.exe")');
+  await wait('document.querySelector("#release-meta strong").textContent === "v1.2.0"');
+  await assertPage('document.querySelector(".primary-download-button.apple").href.endsWith("/v1.1.0/axichat-macos.dmg")');
+  await wait('document.querySelector("#primary-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   await assertPage(`document.querySelector('#downloads-root a[href$="axichat-macos.dmg.sha256"]')`);
   for (const policy of ['terms', 'privacy']) {
     await go('/' + policy + '/');
@@ -211,6 +223,8 @@ async function verifyWebsite() {
   await assertPage('document.querySelector("#signup-password").value === "" && document.querySelector("#signup-password-confirm").value === "" && !document.body.textContent.includes("Expires in")');
   await assertPage('document.querySelector("#signup-password").type === "password" && document.querySelector(\'[data-password-toggle="signup-password"]\').getAttribute("aria-label") === "Show password"');
   await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
+  await wait('document.querySelector(".hero-macos-download")?.href.endsWith("/v1.1.0/axichat-macos.dmg")');
+  await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 2');
   await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title" && !document.querySelector(".completion-step-note")');
   await assertPage('document.querySelector(".completion-help").textContent.includes("each available recovery method") && document.querySelector(".completion-summary").textContent.includes("sending from linked email accounts")');
