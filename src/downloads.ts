@@ -13,6 +13,7 @@ type ReleaseAsset = {
 
 type Release = {
   tag_name: string;
+  body?: string;
   published_at: string;
   draft?: boolean;
   prerelease?: boolean;

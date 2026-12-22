@@ -8,24 +8,42 @@ function formatReleaseDate(value: string) {
   if (Number.isNaN(releasedAt.getTime())) {
     return "";
   }
-  const parts = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).formatToParts(releasedAt);
+  const parts = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).formatToParts(releasedAt);
   const day = parts.find((part) => part.type === "day")?.value;
   const month = parts.find((part) => part.type === "month")?.value;
   const year = parts.find((part) => part.type === "year")?.value;
   return day && month && year ? `${day} ${month} ${year}` : "";
 }
 
-function showRelease(version: string, publishedAt: string) {
+const featuredVersion = document.getElementById("latest-version")?.textContent;
+
+function showRelease(version: string, publishedAt: string, body?: string) {
   const versionEl = document.getElementById("latest-version");
   const dateEl = document.getElementById("latest-release-date");
-  if (versionEl) {
-    versionEl.textContent = version || "unavailable";
+  const link = document.querySelector<HTMLAnchorElement>("#release-link");
+  const preview = document.querySelector(".hero-preview");
+  const full = document.querySelector(".hero-release .hero-updates-list");
+  if (!versionEl || !dateEl || !link || !preview || !full) return;
+
+  if (version !== featuredVersion || versionEl.textContent !== version) {
+    const lines = typeof body === "string" ? body.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
+    const bullets = lines.filter(line => /^[-*+]\s/.test(line));
+    const notes = (bullets.length ? bullets : lines).map(line =>
+      line.replace(/^([-*+]|#+)\s+/, "").replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
+    const items = notes.map(note => {
+      const item = document.createElement("li");
+      item.textContent = note;
+      return item;
+    });
+    full.replaceChildren(...items);
+    preview.replaceChildren(...items.slice(0, 3).map(item => item.cloneNode(true)));
+    const last = preview.lastElementChild;
+    if (last && items.length > 3) last.textContent = last.textContent?.replace(/[.\s…]+$/, "") + "…";
   }
-  const formatted = formatReleaseDate(publishedAt);
-  if (dateEl) {
-    dateEl.textContent = formatted ? `Released ${formatted}` : "";
-    dateEl.hidden = !formatted;
-  }
+  versionEl.textContent = version;
+  const date = formatReleaseDate(publishedAt);
+  dateEl.textContent = date ? `, released ${date}` : "";
+  link.href = "https://github.com/axichat/axichat/releases/tag/" + encodeURIComponent(version);
 }
 
 function setUpHeroVideo() {
@@ -73,7 +91,6 @@ function setUpHeroVideo() {
 }
 
 setUpDownloadGrid(document, {
-  onRelease: (release) => showRelease(release.tag_name, release.published_at),
-  onReleaseUnavailable: () => showRelease("unavailable", ""),
+  onRelease: (release) => showRelease(release.tag_name, release.published_at, release.body),
 });
 setUpHeroVideo();

@@ -73,6 +73,7 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
   else {
     const release = (version, names) => ({
       tag_name: version,
+      published_at: "2026-12-22T04:05:16Z",
       zipball_url: 'https://api.github.com/repos/axichat/axichat/zipball/' + version,
       tarball_url: 'https://api.github.com/repos/axichat/axichat/tarball/' + version,
       assets: names.map(name => ({
@@ -80,7 +81,8 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
       })),
     });
     body = JSON.stringify([
-      release('v1.2.0', ['app-production-release.apk']),
+      { ...release('v1.2.0', ['app-production-release.apk']),
+        body: 'Release highlights\r\n- First update\r\n- Second update\r\n- Third update\r\n- Fourth **update**' },
       release('v1.1.0', ['axichat-macos.dmg', 'axichat-macos.dmg.sha256']),
       release('v1.0.0', ['axichat-windows-setup.exe']),
     ]);
@@ -92,6 +94,18 @@ await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={
 async function verifyWebsite() {
   await go('/');
   await wait('document.querySelector("#latest-version").textContent === "v1.2.0"');
+  await assertPage('document.querySelector(".hero-release-heading").textContent === "What\'s new in v1.2.0, released 22 Dec 2026" && document.querySelector(".hero-preview li:last-child").textContent === "Third update…"');
+  await assertPage('document.querySelector(".hero-preview").offsetHeight > 0 && document.querySelectorAll(".hero-preview li").length === 3');
+  await click('.hero-release summary');
+  await assertPage('document.querySelector(".hero-release").open && !document.querySelector(".hero-preview").offsetHeight');
+  await assertPage('document.querySelector(".hero-release li:last-child").textContent === "Fourth update" && document.querySelector("#release-link").href.endsWith("/tag/v1.2.0")');
+  await click('.hero-release summary');
+  await assertPage('!document.querySelector(".hero-release").open && document.querySelector(".hero-preview").offsetHeight > 0');
+  await evaluate(`localStorage.setItem('axichat.platform-releases.v1', JSON.stringify({
+    fetchedAt: 0, release: { tag_name: 'v1.2.0', body: '- Outdated notes', assets: [] }
+  }))`);
+  await go('/');
+  await wait('document.querySelector(".hero-preview li:last-child")?.textContent === "Third update…"');
   await assertPage('document.querySelector(".hero-macos-download").href.endsWith("/v1.1.0/axichat-macos.dmg")');
   await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
