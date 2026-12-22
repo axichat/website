@@ -61,6 +61,7 @@ await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
 events.set('Network.loadingFailed', failure => networkFailures.push({ error: failure.errorText, cors: failure.corsErrorStatus }));
 await cdp('Emulation.setLocaleOverride', { locale: 'en-US' });
 await cdp('Fetch.enable', { patterns: [{ urlPattern: '*/config.js' }, { urlPattern: 'https://api.pwnedpasswords.com/*' }, { urlPattern: 'https://api.github.com/repos/axichat/axichat*' }, { urlPattern: 'https://status.axi.chat/index.json' }] });
+let serveFeaturedRelease = false;
 events.set('Fetch.requestPaused', ({ requestId, request }) => {
   let body;
   if (new URL(request.url).pathname.endsWith('/config.js')) body = `window.AXI_CONFIG = ${JSON.stringify({ backendBaseUrl: fixtures.url, accountDomain: 'axi.im', environment: 'sandbox', turnstileSiteKey: '0x4AAAAAADehgiH6s4PnL66Z' })};`;
@@ -80,7 +81,7 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
         name, browser_download_url: 'https://github.com/axichat/axichat/releases/download/' + version + '/' + name,
       })),
     });
-    body = JSON.stringify([
+    body = JSON.stringify(serveFeaturedRelease ? [release('v0.9.0', [])] : [
       { ...release('v1.2.0', ['app-production-release.apk']),
         body: 'Release highlights\r\n- First update\r\n- Second update\r\n- Third update\r\n- Fourth **update**' },
       release('v1.1.0', ['axichat-macos.dmg', 'axichat-macos.dmg.sha256']),
@@ -92,6 +93,8 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={render:(element,options)=>{queueMicrotask(()=>options.callback('local-fixture-only'));return 'fixture-widget';},remove:()=>{},reset:()=>{}};` });
 
 async function verifyWebsite() {
+  await go('/404.html');
+  await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
   await go('/');
   await wait('document.querySelector("#latest-version").textContent === "v1.2.0"');
   await assertPage('document.querySelector(".hero-release-heading").textContent === "What\'s new in v1.2.0, released 22 Dec 2026" && document.querySelector(".hero-preview li:last-child").textContent === "Third update…"');
@@ -108,6 +111,22 @@ async function verifyWebsite() {
   await wait('document.querySelector(".hero-preview li:last-child")?.textContent === "Third update…"');
   await assertPage('document.querySelector(".hero-macos-download").href.endsWith("/v1.1.0/axichat-macos.dmg")');
   await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
+  serveFeaturedRelease = true;
+  await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
+  await go('/');
+  const refreshed = 'JSON.parse(localStorage.getItem("axichat.platform-releases.v1"))?.release.tag_name === "v0.9.0"';
+  const lists = 'Array.from(document.querySelectorAll(".hero-updates-list"), list => list.innerHTML)';
+  await wait(refreshed);
+  const featured = await evaluate(lists);
+  await assertPage('document.querySelectorAll(".hero-preview li").length === 3 && !!document.querySelector(".hero-release li strong")');
+  await evaluate(`localStorage.setItem('axichat.platform-releases.v1', JSON.stringify({
+    fetchedAt: 0, release: { tag_name: 'v0.8.9', body: '- Previous release', assets: [] }
+  }))`);
+  await go('/');
+  await wait(refreshed);
+  assert.deepEqual(await evaluate(lists), featured, 'Refreshing an old cache must restore both featured lists');
+  serveFeaturedRelease = false;
+  await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
   const siteFont = await evaluate('getComputedStyle(document.body).fontFamily');
   if (!process.argv.includes('--account-flows')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });

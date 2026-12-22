@@ -16,16 +16,21 @@ function formatReleaseDate(value: string) {
 }
 
 const featuredVersion = document.getElementById("latest-version")?.textContent;
+const preview = document.querySelector(".hero-preview");
+const full = document.querySelector(".hero-release .hero-updates-list");
+const featuredPreview = Array.from(preview?.childNodes ?? []);
+const featuredNotes = Array.from(full?.childNodes ?? []);
 
 function showRelease(version: string, publishedAt: string, body?: string) {
   const versionEl = document.getElementById("latest-version");
   const dateEl = document.getElementById("latest-release-date");
   const link = document.querySelector<HTMLAnchorElement>("#release-link");
-  const preview = document.querySelector(".hero-preview");
-  const full = document.querySelector(".hero-release .hero-updates-list");
   if (!versionEl || !dateEl || !link || !preview || !full) return;
 
-  if (version !== featuredVersion || versionEl.textContent !== version) {
+  if (version === featuredVersion) {
+    preview.replaceChildren(...featuredPreview);
+    full.replaceChildren(...featuredNotes);
+  } else {
     const lines = typeof body === "string" ? body.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
     const bullets = lines.filter(line => /^[-*+]\s/.test(line));
     const notes = (bullets.length ? bullets : lines).map(line =>
