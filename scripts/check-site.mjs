@@ -70,7 +70,7 @@ for (const route of routes) {
   assert.match(html, /<html\b[^>]*data-landing-typeface="atkinson"/, route + ': use Atkinson Hyperlegible');
   if (route === 'terms/index.html' || route === 'privacy/index.html') {
     assert(!/Draft updated|to be announced before publication|\[effective date/i.test(html), route + ': remove policy placeholders');
-    assert(html.includes('This version takes effect when published on axi.chat.'), route + ': specify when the policy takes effect');
+    assert(html.includes('Effective date: December 22, 2026'), route + ': specify when the policy takes effect');
   }
   assert(!/Axichat Pro\b|included access|free for now|free trial|subscription|pay\.rev\.cat|\/api\/billing\//i.test(html), route + ': obsolete offer');
   assert(!html.includes('<!-- AXICHAT_'), `${route}: unresolved shared partial`);
