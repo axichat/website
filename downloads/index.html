@@ -7,17 +7,17 @@
     <title>Axichat Downloads</title>
     <meta
       name="description"
-      content="Axichat downloads for iOS, Android, Windows, and macOS, with Linux coming soon."
+      content="Axichat downloads for iOS, Android, Windows, macOS, and Linux."
     />
     <link rel="canonical" href="https://axi.chat/downloads/" />
     <meta property="og:title" content="Axichat Downloads" />
-    <meta property="og:description" content="Axichat downloads for iOS, Android, Windows, and macOS, with Linux coming soon." />
+    <meta property="og:description" content="Axichat downloads for iOS, Android, Windows, macOS, and Linux." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://axi.chat/downloads/" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Axichat Downloads" />
-    <meta name="twitter:description" content="Axichat downloads for iOS, Android, Windows, and macOS, with Linux coming soon." />
+    <meta name="twitter:description" content="Axichat downloads for iOS, Android, Windows, macOS, and Linux." />
 
 
   </head>
@@ -99,10 +99,21 @@
                 <path d="M12 4.5v9.75M8.75 11.5 12 14.75l3.25-3.25M5.5 18.5h13" />
               </svg>
             </a>
-            <button type="button" class="coming-soon-download linux" disabled>
-              <span class="coming-soon-download-kicker">Coming soon</span>
-              <span class="coming-soon-download-platform">Linux</span>
-            </button>
+            <a data-linux-download
+              class="primary-download-button linux"
+              href="https://github.com/axichat/axichat/releases/download/v0.9.0/axichat-x86_64.AppImage"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span class="platform-download__meta">
+                <span>Download the</span>
+                <span class="platform-download__format">AppImage</span>
+              </span>
+              <span class="platform-download__platform">Linux</span>
+              <svg class="platform-download__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 4.5v9.75M8.75 11.5 12 14.75l3.25-3.25M5.5 18.5h13" />
+              </svg>
+            </a>
           </div>
           <div id="release-meta" class="release-meta">
             <strong>Latest release</strong>
@@ -545,7 +556,7 @@
       }
 
       function renderRelease(release) {
-        const entries = buildReleaseEntries(release).filter((entry) => entry.platform !== "linux");
+        const entries = buildReleaseEntries(release);
         const remainingEntries = entries.filter((entry) => entry.section === "advanced" || entry.section === "developer");
 
         releaseMeta.innerHTML =

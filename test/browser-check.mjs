@@ -85,7 +85,7 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
       { ...release('v1.2.0', ['app-production-release.apk']),
         body: 'Release highlights\r\n- First update\r\n- Second update\r\n- Third update\r\n- Fourth **update**' },
       release('v1.1.0', ['axichat-macos.dmg', 'axichat-macos.dmg.sha256']),
-      release('v1.0.0', ['axichat-windows-setup.exe']),
+      release('v1.0.0', ['axichat-windows-setup.exe', 'axichat-linux-amd64.deb', 'axichat-linux-amd64.deb.sha256', 'axichat-x86_64.AppImage', 'axichat-linux.tar.gz']),
     ]);
   }
   void cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: request.url.includes('config.js') ? 'application/javascript' : 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
@@ -110,6 +110,7 @@ async function verifyWebsite() {
   await go('/');
   await wait('document.querySelector(".hero-preview li:last-child")?.textContent === "Third update…"');
   await assertPage('document.querySelector(".hero-macos-download").href.endsWith("/v1.1.0/axichat-macos.dmg")');
+  await assertPage('document.querySelector("[data-linux-download]").href.endsWith("/v1.0.0/axichat-x86_64.AppImage")');
   await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   serveFeaturedRelease = true;
   await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
@@ -142,6 +143,10 @@ async function verifyWebsite() {
   await assertPage('document.querySelector(".primary-download-button.apple").href.endsWith("/v1.1.0/axichat-macos.dmg")');
   await wait('document.querySelector("#primary-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   await assertPage(`document.querySelector('#downloads-root a[href$="axichat-macos.dmg.sha256"]')`);
+  await assertPage('document.querySelector("[data-linux-download]").href.endsWith("/v1.0.0/axichat-x86_64.AppImage")');
+  for (const file of ['axichat-linux-amd64.deb', 'axichat-linux.tar.gz', 'axichat-linux-amd64.deb.sha256', 'axichat-x86_64.AppImage']) {
+    await assertPage(`document.querySelector('#downloads-root a[href$="/v1.0.0/${file}"]')`);
+  }
   for (const policy of ['terms', 'privacy']) {
     await go('/' + policy + '/');
     await assertPage(`document.querySelector('main a[href^="/axichat_${policy}.pdf?v="]')`);
@@ -257,6 +262,7 @@ async function verifyWebsite() {
   await assertPage('document.querySelector("#signup-password").type === "password" && document.querySelector(\'[data-password-toggle="signup-password"]\').getAttribute("aria-label") === "Show password"');
   await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
   await wait('document.querySelector(".hero-macos-download")?.href.endsWith("/v1.1.0/axichat-macos.dmg")');
+  await assertPage('document.querySelector("[data-linux-download]").href.endsWith("/v1.0.0/axichat-x86_64.AppImage")');
   await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 2');
   await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title" && !document.querySelector(".completion-step-note")');

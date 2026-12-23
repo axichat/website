@@ -85,15 +85,22 @@ export const downloadGridTemplate = `
       </svg>
     </a>
 
-    <button
-      type="button"
-      class="coming-soon-download order-6"
+    <a data-linux-download
+      href="https://github.com/axichat/axichat/releases/download/v0.9.0/axichat-x86_64.AppImage"
+      target="_blank"
+      rel="noreferrer"
       style="width: 209px"
-      disabled
+      class="hero-custom-download platform-download hero-linux-download order-6 self-center transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-black/25"
     >
-      <span class="coming-soon-download__kicker">Coming soon</span>
-      <span class="coming-soon-download__platform">Linux</span>
-    </button>
+      <span class="platform-download__meta">
+        <span>Download the</span>
+        <span class="platform-download__format">AppImage</span>
+      </span>
+      <span class="platform-download__platform">Linux</span>
+      <svg class="platform-download__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 4.5v9.75M8.75 11.5 12 14.75l3.25-3.25M5.5 18.5h13" />
+      </svg>
+    </a>
   </div>
 
   <div class="mt-3 text-xs text-black/55">You can verify checksums on GitHub Releases.</div>

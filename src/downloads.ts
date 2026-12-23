@@ -28,7 +28,14 @@ type DownloadGridOptions = {
   onReleaseUnavailable?: () => void;
 };
 
+const linuxFormats = {
+  "axichat-x86_64.AppImage": "AppImage",
+  "axichat-linux-amd64.deb": ".deb",
+  "axichat-linux.tar.gz": "tar.gz",
+};
+
 const platforms = [
+  Object.keys(linuxFormats),
   ["axichat-windows-setup.exe", "axichat-windows.zip"],
   ["axichat-macos.dmg"],
   ["app-production-release.apk", "app-arm64-v8a-production-release.apk"],
@@ -84,6 +91,17 @@ function applyRelease(root: ParentNode, options: DownloadGridOptions, release: R
   const mac = find("axichat-macos.dmg");
   const macButton = root.querySelector<HTMLAnchorElement>(".hero-macos-download, .primary-download-button.apple");
   if (mac && macButton) macButton.href = mac.browser_download_url;
+  const linuxButton = root.querySelector<HTMLAnchorElement>("[data-linux-download]");
+  const linuxFormat = linuxButton?.querySelector(".platform-download__format");
+  if (linuxButton && linuxFormat) {
+    for (const [name, format] of Object.entries(linuxFormats)) {
+      const asset = find(name);
+      if (!asset) continue;
+      linuxButton.href = asset.browser_download_url;
+      linuxFormat.textContent = format;
+      break;
+    }
+  }
   options.onRelease?.(release);
 }
 
