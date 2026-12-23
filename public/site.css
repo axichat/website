@@ -99,6 +99,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .hero-registration .primary-action { width: min(100%, 19rem); min-height: 3.75rem; padding-inline: var(--space-6); font-size: 1rem; }
 .hero-note { text-wrap: balance; margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--type-small); line-height: 1.6; }
 .hero-download-label { margin: var(--space-4) 0 0; color: var(--ink-muted); font-size: var(--type-small); line-height: 1.6; }
+.hero-more-downloads { margin-top: var(--space-2); }
+.hero-more-downloads .text-action { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--type-small); }
 .product-preview { max-width: 67rem; margin: var(--space-8) auto 0; }
 .hero-media { position: relative; border: 1px solid var(--line); border-radius: var(--media-radius); background: var(--surface-raise); box-shadow: var(--shadow-media); }
 .hero-media video { width: 100%; display: block; }
