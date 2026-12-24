@@ -240,6 +240,7 @@ function siteFooter() {
 }
 export const landingTypefaces = {
   atkinson: { name: "Atkinson Hyperlegible", description: "Distinct letter shapes and open counters" },
+  next: { name: "Atkinson Hyperlegible Next", description: "Variable weights and updated letter shapes" },
   inter: { name: "Inter", description: "Neutral, compact letterforms" },
   plex: { name: "IBM Plex Sans", description: "More distinctive, open letterforms" },
   source: { name: "Source Sans 3", description: "Softer, narrower letterforms" },

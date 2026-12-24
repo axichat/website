@@ -1,4 +1,12 @@
 @font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/AtkinsonHyperlegibleNext-roman.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Atkinson Hyperlegible";
   src: url("fonts/AtkinsonHyperlegible-Regular.woff2") format("woff2");
   font-weight: 400;
@@ -42,11 +50,15 @@ html[data-landing-typeface="inter"] body {
   --landing-font: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
-:root[data-landing-typeface="atkinson"] :is(
+html[data-landing-typeface="next"] body {
+  --landing-font: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:is([data-landing-typeface="atkinson"], [data-landing-typeface="next"]) :is(
   h1, h2, h3, h4, .account-section-heading, .feature-groups strong,
   .primary-action, .secondary-action, .button, .link
 ),
-html[data-landing-typeface="atkinson"] .discovery-survey #discovery-poll-title {
+html:is([data-landing-typeface="atkinson"], [data-landing-typeface="next"]) .discovery-survey #discovery-poll-title {
   letter-spacing: normal;
 }
 
