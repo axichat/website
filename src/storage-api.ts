@@ -6,12 +6,13 @@ export type Mail = {
   id: string; subject: string; from: string; receivedAt: string;
   size: number; folderIds: string[]; hasAttachment: boolean;
 };
-export type StorageStatus = { usedBytes: number; limitBytes: number; folders: { id: string; name: string }[] };
+export type StorageStatus = { usedBytes: number | null; limitBytes: number; folders: { id: string; name: string }[] };
 export type Page = { messages: Mail[]; total: number; offset: number };
 export type Preview = { messages: Mail[]; token: string; count: number; bytes: number };
 export type ExportPlan = { token: string; count: number; parts: number; bytes: number };
 export const pageSize = 50;
 export const selectionLimit = 100;
+export const transferTimeoutMs = 180_000;
 
 function check(ok: unknown): asserts ok {
   if (!ok) throw new ApiError("invalid_response");
@@ -35,7 +36,8 @@ function mailIds(messages: Mail[]) {
 }
 
 export function parseStatus(data: StorageStatus) {
-  check(data && number(data.usedBytes) && number(data.limitBytes) && Array.isArray(data.folders));
+  check(data && number(data.limitBytes) && Array.isArray(data.folders));
+  check(data.usedBytes === null ? data.limitBytes === 0 : number(data.usedBytes));
   check(data.folders.every(f => f && typeof f.name === "string") && unique(data.folders.map(f => f.id)));
   return data;
 }
@@ -72,7 +74,7 @@ export async function download(api: AccountApi, credentials: StorageCredentials,
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(abort, 180000);
+  const timer = setTimeout(abort, transferTimeoutMs);
   try {
     if (signal.aborted) throw new ApiError("cancelled");
     const response = await fetch(api.config.backendBaseUrl + "/api/storage/" + (original ? "download" : "export"), {

@@ -2,7 +2,7 @@ import { AccountApi, ApiError, readPublicConfig } from "./account-api";
 import { setUpAccountFields } from "./account-fields";
 import { byId, clearFields, credentialsFrom, message } from "./account-ui";
 import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, selectionLimit,
-  storageError, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
+  storageError, transferTimeoutMs, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
 const button = (id: string) => byId<HTMLButtonElement>(id);
@@ -148,7 +148,10 @@ async function run(task: (signal: AbortSignal) => Promise<void>) {
 }
 
 async function post<T>(signal: AbortSignal, path: string, fields: Record<string, unknown> = {}) {
-  const data = await api.request<T>("/api/storage/" + path, { method: "POST", body: { ...fields, ...credentials }, signal });
+  const data = await api.request<T>("/api/storage/" + path, {
+    method: "POST", body: { ...fields, ...credentials }, signal,
+    timeoutMs: path === "export" ? transferTimeoutMs : undefined,
+  });
   if (signal.aborted) throw new ApiError("cancelled");
   return data;
 }
@@ -220,10 +223,16 @@ function showStatus(data: StorageStatus) {
   const { usedBytes, limitBytes } = data;
   const usage = byId<HTMLProgressElement>("usage");
   usage.hidden = !limitBytes;
-  usage.max = limitBytes || 1;
-  usage.value = usedBytes;
-  byId("capacity").textContent = size(usedBytes) + " used · " + (limitBytes ?
-    size(Math.max(0, limitBytes - usedBytes)) + " free of " + size(limitBytes) : "No configured limit");
+  const capacity = byId("capacity");
+  if (limitBytes && usedBytes !== null) {
+    usage.max = limitBytes;
+    usage.value = usedBytes;
+    capacity.textContent = size(usedBytes) + " used · " + size(Math.max(0, limitBytes - usedBytes)) + " free of " + size(limitBytes);
+  } else {
+    usage.removeAttribute("max");
+    usage.removeAttribute("value");
+    capacity.textContent = (usedBytes === null ? "" : size(usedBytes) + " used · ") + "No configured limit";
+  }
   folders = new Map(data.folders.map(f => [f.id, f.name]));
   folder.replaceChildren(new Option("All folders", ""), ...data.folders.map(f => new Option(f.name, f.id)));
 }

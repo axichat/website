@@ -7,6 +7,15 @@ const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds:
 const other = { ...mail, id: "m2" };
 const ids = ["m1", "m2"];
 
+test("unknown storage usage is valid only for an explicit zero limit", () => {
+  const unlimited = { usedBytes: null, limitBytes: 0, folders: [] };
+  assert.equal(parseStatus(unlimited).usedBytes, null);
+  for (const change of [{ limitBytes: 1 }, { limitBytes: undefined }, { limitBytes: "0" },
+    { usedBytes: undefined }, { usedBytes: -1 }, { usedBytes: "0" }]) {
+    assert.throws(() => parseStatus({ ...unlimited, ...change } as Parameters<typeof parseStatus>[0]));
+  }
+});
+
 test("unlimited and over-limit usage are valid, malformed storage status is rejected", () => {
   for (const limitBytes of [0, 1, 200]) assert.equal(parseStatus({ limitBytes, usedBytes: 100, folders: [] }).limitBytes, limitBytes);
   assert.throws(() => parseStatus({ limitBytes: -1, usedBytes: 0, folders: [] }));

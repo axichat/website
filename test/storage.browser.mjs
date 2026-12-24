@@ -7,6 +7,7 @@ export function storageFixture(path, data, response, send) {
     subject: index ? 'Project update ' + index : '<img src=x onerror=alert(1)>',
     size: 1000000, folderIds: ['inbox'], hasAttachment: true,
   }));
+  if (path === 'status' && data.username === 'unlimited') return send({usedBytes: null, limitBytes: 0, folders: [{id:'inbox', name:'Inbox'}]});
   if (path === 'status') return send({usedBytes: 103000000, limitBytes: 200000000, folders: [{id:'inbox', name:'Inbox'}]});
   if (path === 'messages') return send({messages:rows.slice(data.offset, data.offset+50), total:rows.length, offset:data.offset});
   if (path === 'delete/preview') return send({token:'preview', bytes:data.ids.length*1000000, count:data.ids.length, messages:rows.filter(m=>data.ids.includes(m.id))});
@@ -67,7 +68,12 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     if(await evaluate('document.documentElement.dataset.theme')!==theme)await click('[data-theme-toggle]');
     await evaluate('scrollTo({top:0,behavior:"instant"})');
     await shot('login-'+width+theme);
+    await signIn('unlimited');
+    await assertPage('document.querySelector("#capacity").textContent === "No configured limit" && document.querySelector("#usage").hidden && !document.querySelector("#usage").hasAttribute("value")');
+    await shot('unlimited-'+width+theme);
+    await click('#sign-out');
     await signIn('+001alice@axi.im');
+    await assertPage('!document.querySelector("#usage").hidden && document.querySelector("#usage").value === 103000000');
     await assertPage('document.querySelector("#storage-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
     await shot('list-'+width+theme);
     await click('#messages input');await click('#review');await ready();
@@ -86,14 +92,22 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#select-page'); await click('#next'); await ready(); await click('#select-page');
   await click('#next'); await ready();
   await assertPage('document.querySelector("#messages input").disabled && document.querySelector("#selected").textContent.startsWith("100 ")');
+  await evaluate(`window.timeouts = []; window.nativeTimeout = window.setTimeout;
+    window.setTimeout = (fn, delay, ...args) => {
+      if (delay === 45000 || delay === 180000) window.timeouts.push(delay);
+      return window.nativeTimeout(fn, delay, ...args);
+    };`);
   await click('#export-selected');await ready();
   assert.equal(calls('export').at(-1).data.ids.length,100);
   await click('#parts button:nth-child(2)');await ready();
   assert.equal(calls('export').at(-1).data.part,2);
+  assert.deepEqual(await evaluate('window.timeouts.splice(0)'), [180000,180000]);
   await click('#close');
   await click("#options summary");
   await fill('#after','2026-12-01');await fill('#minimum','0.5');await fill('#sort','oldest');await click('#attachments');
   await click('#filters button[type=submit]');await ready();
+  assert.deepEqual(await evaluate('window.timeouts.splice(0)'), [45000]);
+  await evaluate('window.setTimeout = window.nativeTimeout');
   assert.equal(calls('messages').at(-1).data.sort,'oldest');
   await assertPage('document.querySelector("#review").hidden && document.querySelector("#selected").textContent.startsWith("0 ")');
   await click('#export-filter');await ready();
