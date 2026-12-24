@@ -193,11 +193,7 @@ export default defineConfig(({ mode }) => {
             ? new URL(context.originalUrl || context.path, "http://vite.local").searchParams.get("type") || defaultLandingTypeface
             : defaultLandingTypeface;
           const sections = html.replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim());
-          const moreDownloads = /<body\b[^>]*class="[^"]*\bhome-page\b/.test(sections)
-            ? '<div class="hero-more-downloads"><a href="%BASE_URL%downloads/" class="text-action">More downloads</a></div>'
-            : "";
-          const grid = downloadGridTemplate.replace("<!-- AXICHAT_MORE_DOWNLOADS -->", moreDownloads);
-          return fingerprintPublicAssets(renderSiteHtml(renderAccountFields(sections).replace(downloadGridPlaceholder, grid.trim()), typeface));
+          return fingerprintPublicAssets(renderSiteHtml(renderAccountFields(sections).replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
         },
       },
     },

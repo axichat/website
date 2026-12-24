@@ -66,6 +66,9 @@ for (const name of ['AtkinsonHyperlegibleNext-roman.woff2', 'AtkinsonHyperlegibl
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
   checkPolicy(html, route);
+  if (route === 'index.html' || route === 'register/index.html') {
+    assert.match(html, /id="hero-downloads"[\s\S]*?<a href="[^"]*\/downloads\/"[^>]*>More downloads<\/a>[\s\S]*?verify checksums/, route + ': shared download links');
+  }
   assert.match(html, /<html\b[^>]*data-landing-typeface="next"/, route + ': use Atkinson Hyperlegible Next');
   if (route === 'terms/index.html' || route === 'privacy/index.html') {
     assert(!/Draft updated|to be announced before publication|\[effective date/i.test(html), route + ': remove policy placeholders');

@@ -103,7 +103,7 @@ export const downloadGridTemplate = `
     </a>
   </div>
 
-  <!-- AXICHAT_MORE_DOWNLOADS -->
+  <div class="hero-more-downloads"><a href="%BASE_URL%downloads/" class="text-action">More downloads</a></div>
   <div class="mt-3 text-xs text-black/55">You can verify checksums on GitHub Releases.</div>
 `;
 
