@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, storageError } from "../src/storage-api";
 import { AccountApi, ApiError } from "../src/account-api";
+import { validateArchive } from "../src/storage-archive";
+import { folders, original, zipFixture } from "./storage-fixtures.mjs";
 
 const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
 const other = { ...mail, id: "m2" };
@@ -81,4 +83,26 @@ test("original downloads omit cookies, reject redirects, wrong types and truncat
   await assert.rejects(run);
   length = "3";
   assert.equal(await (await run()).text(), "eml");
+});
+
+test("ZIP exports require intact messages and a matching folder manifest", async () => {
+  const signal = new AbortController().signal;
+  const verify = (data: Uint8Array) => validateArchive(new Blob([data]), signal);
+  await verify(await zipFixture());
+  const stored = await zipFixture(undefined, 0);
+  await verify(stored);
+  await assert.rejects(verify(stored.slice(0, -15)));
+  const offset = Buffer.from(stored).indexOf(original);
+  assert(offset > 0);
+  stored[offset] ^= 1;
+  await assert.rejects(verify(stored));
+  for (const entries of [
+    { "folders.json": folders },
+    { "message.eml": original },
+    { "message.eml": original, "folders.json": "{" },
+    { "message.eml": original, "folders.json": '{"other.eml":["inbox"]}' },
+    { "message.eml": original, "folders.json": '{"message.eml":[42]}' },
+    { "message.eml": original, "folders.json": folders, "extra.eml": original },
+    { "message.eml": original, "folders.json": folders, "unexpected.txt": "data" },
+  ]) await assert.rejects(verify(await zipFixture(entries)));
 });

@@ -12,6 +12,7 @@ const loginFields = form.querySelector("fieldset")!;
 const filters = byId<HTMLFormElement>("filters");
 const folder = byId<HTMLSelectElement>("folder");
 const workspace = byId<HTMLFieldSetElement>("workspace");
+const browse = byId<HTMLFieldSetElement>("browse");
 const archive = byId<HTMLDialogElement>("archive");
 const feedback = byId("feedback");
 const selection = new Set<string>();
@@ -48,38 +49,47 @@ function closeReview() {
   clearTimeout(reviewTimer);
   preview = undefined;
   byId("review-panel").hidden = true;
-  byId("browse").hidden = false;
+  browse.hidden = !page;
   byId("preview").replaceChildren();
   byId("summary").textContent = byId("prompt").textContent = input("count").value = "";
   button("delete").disabled = true;
 }
 
-function signOut(reason = "") {
-  request?.abort();
-  request = undefined;
-  credentials = page = undefined;
-  clearTimeout(expiry);
-  closeExport();
+function clearMailbox() {
+  page = undefined;
   closeReview();
-  urls.forEach(url => URL.revokeObjectURL(url));
-  urls.clear();
+  browse.disabled = true;
+  byId("mailbox-info").hidden = true;
+  button("retry-refresh").hidden = false;
   selection.clear();
   folders.clear();
   filter = {};
   sort = "largest";
-  form.reset();
-  chatFields.hidden = chatFields.disabled = true;
   filtersEdited = false;
-  clearFields(form);
-  input("storage-username").value = "";
   filters.reset();
   byId<HTMLDetailsElement>("options").open = false;
   input("select-page").checked = input("select-page").indeterminate = false;
   folder.replaceChildren();
   byId("messages").replaceChildren();
-  for (const id of ["address", "results", "capacity", "selected"]) byId(id).textContent = "";
+  for (const id of ["results", "capacity", "selected"]) byId(id).textContent = "";
   byId("usage").removeAttribute("value");
   byId("usage").removeAttribute("max");
+}
+
+function signOut(reason = "") {
+  request?.abort();
+  request = undefined;
+  credentials = undefined;
+  clearTimeout(expiry);
+  closeExport();
+  clearMailbox();
+  urls.forEach(url => URL.revokeObjectURL(url));
+  urls.clear();
+  form.reset();
+  chatFields.hidden = chatFields.disabled = true;
+  clearFields(form);
+  input("storage-username").value = "";
+  byId("address").textContent = "";
   byId("mailbox").hidden = true;
   byId("login").hidden = false;
   loginFields.disabled = !api;
@@ -237,10 +247,14 @@ function showStatus(data: StorageStatus) {
   folder.replaceChildren(new Option("All folders", ""), ...data.folders.map(f => new Option(f.name, f.id)));
 }
 
-async function list(signal: AbortSignal, offset: number, query?: { filter: Filter; sort: string }) {
+async function list(signal: AbortSignal, offset: number, query?: { filter: Filter; sort: string; status?: StorageStatus }) {
   const { filter: applied, sort: order } = query ?? { filter, sort };
   const data = parsePage(await post<Page>(signal, "messages", { filter: applied, sort: order, offset }), offset);
   if (signal.aborted) return;
+  if (query?.status) {
+    showStatus(query.status);
+    filters.reset();
+  }
   if (query) {
     selection.clear();
     filtersEdited = false;
@@ -259,15 +273,17 @@ async function list(signal: AbortSignal, offset: number, query?: { filter: Filte
     (Object.keys(filter).length ? " matching messages" : " messages") : "No messages on this page.";
   byId("messages").replaceChildren(...data.messages.map(m => renderMail(m, true)));
   updateSelection();
+  if (query?.status) {
+    browse.disabled = browse.hidden = false;
+    byId("mailbox-info").hidden = false;
+    button("retry-refresh").hidden = true;
+  }
 }
 
 async function refresh(signal: AbortSignal) {
   const status = parseStatus(await post<StorageStatus>(signal, "status"));
   if (signal.aborted) return;
-  await list(signal, 0, { filter: {}, sort: "largest" });
-  if (signal.aborted) return;
-  showStatus(status);
-  filters.reset();
+  await list(signal, 0, { filter: {}, sort: "largest", status });
 }
 
 function prepare(fields: { ids?: string[]; filter?: Filter }) {
@@ -320,7 +336,7 @@ function bindings() {
     });
   };
   button("sign-out").onclick = () => { signOut(); input("storage-username").focus(); };
-  button("refresh").onclick = () => run(refresh);
+  button("retry-refresh").onclick = button("refresh").onclick = () => run(refresh);
   button("to-selection").onclick = () => {
     byId("selection").scrollIntoView({ block: "center" });
     (selection.size ? button("export-selected") : input("select-page")).focus({ preventScroll: true });
@@ -353,8 +369,9 @@ function bindings() {
     });
   }
   input("select-page").onchange = () => {
+    const clearPage = !input("select-page").checked || selection.size >= selectionLimit;
     for (const mail of page!.messages) {
-      if (!input("select-page").checked) selection.delete(mail.id);
+      if (clearPage) selection.delete(mail.id);
       else if (selection.size < selectionLimit) selection.add(mail.id);
     }
     updateSelection();
@@ -375,7 +392,7 @@ function bindings() {
     const data = parsePreview(await post<Preview>(signal, "delete/preview", { ids }), ids);
     if (signal.aborted) return;
     preview = data;
-    byId("browse").hidden = true;
+    browse.hidden = true;
     byId("review-panel").hidden = false;
     byId("summary").textContent = data.count + " selected · " + size(data.bytes) + " (" + data.bytes.toLocaleString() + " bytes) · Preview valid for five minutes";
     byId("preview").replaceChildren(...data.messages.map(m => renderMail(m, false)));
@@ -395,9 +412,7 @@ function bindings() {
     const { token, count } = preview;
     const ids = [...selection];
     run(async signal => {
-      closeReview();
-      selection.clear();
-      updateSelection();
+      clearMailbox();
       let result;
       try {
         result = parseResult(await post<{ deleted: string[]; failed: string[] }>(signal, "delete/confirm", { token, count }), ids);
@@ -409,10 +424,6 @@ function bindings() {
       }
       if (signal.aborted) return;
       const report = result.deleted.length + " deleted · " + result.failed.length + " failed";
-      byId("messages").replaceChildren();
-      byId("results").textContent = "";
-      page = undefined;
-      button("previous").disabled = button("next").disabled = input("select-page").disabled = true;
       try {
         await refresh(signal);
         if (!signal.aborted) notify(report, !!result.failed.length);

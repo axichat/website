@@ -178,6 +178,7 @@ export default defineConfig(({ mode }) => {
   return {
   base,
   appType: "mpa",
+  optimizeDeps: { include: ["@zip.js/zip.js/lib/zip-core-native.js"] },
   plugins: [
     configurationPlugin,
     securityPolicyPlugin(backend, config.pollBaseUrl),

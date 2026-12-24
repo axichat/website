@@ -86,7 +86,18 @@ export async function download(api: AccountApi, credentials: StorageCredentials,
     check(response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === mime);
     const blob = await response.blob();
     const length = response.headers.get("Content-Length");
-    check(blob.size > 0 && (!length || response.headers.has("Content-Encoding") || blob.size === Number(length)));
+    check(blob.size > 0);
+    if (length !== null && response.type !== "cors" && !response.headers.has("Content-Encoding")) {
+      check(blob.size === Number(length));
+    }
+    if (!original) {
+      const { validateArchive } = await import("./storage-archive");
+      try {
+        await validateArchive(blob, controller.signal);
+      } catch {
+        throw new ApiError("invalid_archive");
+      }
+    }
     return blob;
   } finally {
     clearTimeout(timer);
@@ -96,6 +107,7 @@ export async function download(api: AccountApi, credentials: StorageCredentials,
 
 export function storageError(error: unknown) {
   if (error instanceof ApiError) {
+    if (error.code === "invalid_archive") return "Could not verify this ZIP. Download the part again before deleting any email.";
     if (error.status === 401) return "Check your username and password and sign in again.";
     if (error.status === 409) return "The mailbox or request has changed. Refresh your mailbox and start again.";
     if (error.status === 413) return "This export is too large. Choose a shorter date range, a single folder or fewer messages.";

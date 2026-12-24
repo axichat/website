@@ -367,6 +367,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .storage-fields > * { min-width: 0; }
 .storage-fields .account-check { min-height: 2.75rem; }
 #workspace { margin-top: var(--space-4); }
+#feedback:not(:empty) + #mailbox { margin-top: var(--space-4); }
+#retry-refresh { justify-self: start; }
 
 .storage-list { margin: 0; padding: 0; list-style: none; }
 .storage-list li { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-4); border-top: 1px solid var(--line); }
