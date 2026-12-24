@@ -245,7 +245,7 @@ export const landingTypefaces = {
   plex: { name: "IBM Plex Sans", description: "More distinctive, open letterforms" },
   source: { name: "Source Sans 3", description: "Softer, narrower letterforms" },
 } as const;
-export const defaultLandingTypeface = "atkinson";
+export const defaultLandingTypeface = "next";
 
 export function renderSiteHtml(html: string, requestedTypeface: string = defaultLandingTypeface) {
   const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;

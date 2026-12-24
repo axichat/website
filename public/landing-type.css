@@ -39,7 +39,7 @@
 }
 
 html[data-landing-typeface] body {
-  --landing-font: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --landing-font: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--landing-font);
   --font-display: var(--landing-font);
   --font-interface: var(--landing-font);
@@ -50,8 +50,8 @@ html[data-landing-typeface="inter"] body {
   --landing-font: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
-html[data-landing-typeface="next"] body {
-  --landing-font: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+html[data-landing-typeface="atkinson"] body {
+  --landing-font: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root:is([data-landing-typeface="atkinson"], [data-landing-typeface="next"]) :is(
