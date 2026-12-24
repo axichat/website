@@ -1,12 +1,13 @@
-import { AccountApi, ApiError, readPublicConfig, type Credentials } from "./account-api";
+import { AccountApi, ApiError, readPublicConfig } from "./account-api";
 import { setUpAccountFields } from "./account-fields";
 import { byId, clearFields, credentialsFrom, message } from "./account-ui";
 import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, selectionLimit,
-  storageError, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageStatus } from "./storage-api";
+  storageError, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
 const button = (id: string) => byId<HTMLButtonElement>(id);
 const form = byId<HTMLFormElement>("login-form");
+const chatFields = byId<HTMLFieldSetElement>("chat-fields");
 const loginFields = form.querySelector("fieldset")!;
 const filters = byId<HTMLFormElement>("filters");
 const folder = byId<HTMLSelectElement>("folder");
@@ -16,12 +17,13 @@ const feedback = byId("feedback");
 const selection = new Set<string>();
 const urls = new Set<string>();
 let api: AccountApi;
-let credentials: Credentials | undefined;
+let credentials: StorageCredentials | undefined;
 let request: AbortController | undefined;
 let folders = new Map<string, string>();
 let page: Page | undefined;
 let filter: Filter = {};
 let sort = "largest";
+let filtersEdited = false;
 let preview: Preview | undefined;
 let idleAt = Date.now();
 let hiddenAt: number | undefined;
@@ -30,9 +32,8 @@ let reviewTimer: number | undefined;
 let exportTimer: number | undefined;
 
 function size(bytes: number) {
-  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
-  const unit = Math.min(units.length - 1, Math.floor(Math.log10(Math.max(1, bytes)) / 3));
-  return (bytes / 1000 ** unit).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + units[unit];
+  if (bytes > 0 && bytes < 0.01 * 1024 ** 2) return "<0.01 MiB";
+  return (bytes / 1024 ** 2).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " MiB";
 }
 
 function closeExport() {
@@ -67,6 +68,8 @@ function signOut(reason = "") {
   filter = {};
   sort = "largest";
   form.reset();
+  chatFields.hidden = chatFields.disabled = true;
+  filtersEdited = false;
   clearFields(form);
   input("storage-username").value = "";
   filters.reset();
@@ -87,7 +90,8 @@ function signOut(reason = "") {
 
 function checkTime(activity = false) {
   const now = Date.now();
-  if ((credentials || input("storage-password").value || input("storage-username").value) &&
+  const sensitive = credentials || input("storage-password").value || input("storage-chat-password").value || input("storage-username").value;
+  if (sensitive &&
       (now - idleAt >= 600000 || (hiddenAt !== undefined && now - hiddenAt >= 60000))) {
     signOut("Session cleared. Sign in again to check storage.");
     idleAt = now;
@@ -97,7 +101,7 @@ function checkTime(activity = false) {
   if (activity || now - idleAt >= 600000) idleAt = now;
   hiddenAt = document.hidden ? hiddenAt ?? now : undefined;
   clearTimeout(expiry);
-  if (!credentials && !input("storage-password").value && !input("storage-username").value) return;
+  if (!sensitive) return;
   expiry = window.setTimeout(checkTime, Math.min(idleAt + 600000, (hiddenAt ?? Infinity) + 60000) - now);
 }
 
@@ -144,7 +148,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>) {
 }
 
 async function post<T>(signal: AbortSignal, path: string, fields: Record<string, unknown> = {}) {
-  const data = await api.protectedPost<T>("/api/storage/" + path, credentials!, fields, signal);
+  const data = await api.request<T>("/api/storage/" + path, { method: "POST", body: { ...fields, ...credentials }, signal });
   if (signal.aborted) throw new ApiError("cancelled");
   return data;
 }
@@ -224,17 +228,22 @@ function showStatus(data: StorageStatus) {
   folder.replaceChildren(new Option("All folders", ""), ...data.folders.map(f => new Option(f.name, f.id)));
 }
 
-async function list(signal: AbortSignal, offset: number, applied = filter, order = sort) {
+async function list(signal: AbortSignal, offset: number, query?: { filter: Filter; sort: string }) {
+  const { filter: applied, sort: order } = query ?? { filter, sort };
   const data = parsePage(await post<Page>(signal, "messages", { filter: applied, sort: order, offset }), offset);
   if (signal.aborted) return;
+  if (query) {
+    selection.clear();
+    filtersEdited = false;
+  }
   page = data;
   filter = applied;
   sort = order;
-  byId<HTMLDetailsElement>("options").open = false;
+  byId<HTMLDetailsElement>("options").open = filtersEdited;
   button("previous").disabled = !offset;
   button("next").disabled = offset + pageSize >= data.total;
   button("export-filter").hidden = !Object.keys(filter).length;
-  button("export-filter").disabled = !data.total;
+  button("export-filter").disabled = filtersEdited || !data.total;
   button("to-selection").hidden = !data.messages.length;
   byId("results").textContent = data.messages.length ?
     (offset + 1) + "–" + (offset + data.messages.length) + " of " + data.total +
@@ -246,12 +255,10 @@ async function list(signal: AbortSignal, offset: number, applied = filter, order
 async function refresh(signal: AbortSignal) {
   const status = parseStatus(await post<StorageStatus>(signal, "status"));
   if (signal.aborted) return;
-  await list(signal, 0, {}, "largest");
+  await list(signal, 0, { filter: {}, sort: "largest" });
   if (signal.aborted) return;
   showStatus(status);
   filters.reset();
-  selection.clear();
-  updateSelection();
 }
 
 function prepare(fields: { ids?: string[]; filter?: Filter }) {
@@ -283,10 +290,15 @@ function prepare(fields: { ids?: string[]; filter?: Filter }) {
 }
 
 function bindings() {
+  input("split-password").onchange = () => {
+    chatFields.hidden = chatFields.disabled = !input("split-password").checked;
+    if (chatFields.disabled) clearFields(chatFields);
+  };
   form.onsubmit = event => {
     event.preventDefault();
     if (request || !api) return;
     credentials = credentialsFrom(form);
+    if (input("split-password").checked) credentials.xmpp_password = input("storage-chat-password").value;
     checkTime(true);
     clearFields(form);
     run(async signal => {
@@ -304,24 +316,26 @@ function bindings() {
     byId("selection").scrollIntoView({ block: "center" });
     (selection.size ? button("export-selected") : input("select-page")).focus({ preventScroll: true });
   };
-  filters.oninput = () => { button("export-filter").disabled = true; };
+  filters.oninput = filters.onchange = () => { filtersEdited = button("export-filter").disabled = true; };
   filters.onsubmit = event => {
     event.preventDefault();
     const applied: Filter = {};
     if (folder.value) applied.folderId = folder.value;
     if (input("attachments").checked) applied.hasAttachment = true;
-    if (input("minimum").value) applied.minBytes = Math.round(input("minimum").valueAsNumber * 1000000);
+    if (input("minimum").value) applied.minBytes = Math.ceil(input("minimum").valueAsNumber * 1024 ** 2);
     if (input("after").value) applied.after = input("after").valueAsDate!.toISOString();
     if (input("before").value) applied.before = input("before").valueAsDate!.toISOString();
     if (applied.after && applied.before && applied.after >= applied.before) {
       notify("Choose a start date earlier than the end date.", true);
       return;
     }
-    run(signal => list(signal, 0, applied, byId<HTMLSelectElement>("sort").value));
+    run(signal => list(signal, 0, { filter: applied, sort: byId<HTMLSelectElement>("sort").value }));
   };
   button("reset-filters").onclick = () => {
-    filters.reset();
-    run(signal => list(signal, 0, {}, "largest"));
+    run(async signal => {
+      await list(signal, 0, { filter: {}, sort: "largest" });
+      if (!signal.aborted) filters.reset();
+    });
   };
   for (const [id, increment] of [["previous", -pageSize], ["next", pageSize]] as const) {
     button(id).onclick = () => run(async signal => {
@@ -338,7 +352,7 @@ function bindings() {
   };
   button("clear").onclick = () => { selection.clear(); updateSelection(); };
   button("export-all").onclick = () => prepare({});
-  button("export-filter").onclick = () => prepare({ filter });
+  button("export-filter").onclick = () => { if (!filtersEdited) prepare({ filter }); };
   button("export-selected").onclick = button("backup").onclick = () => prepare({ ids: [...selection] });
   button("close").onclick = closeExport;
   archive.oncancel = event => { event.preventDefault(); closeExport(); };
@@ -354,7 +368,7 @@ function bindings() {
     preview = data;
     byId("browse").hidden = true;
     byId("review-panel").hidden = false;
-    byId("summary").textContent = data.count + " selected · " + data.bytes.toLocaleString() + " bytes · Preview valid for five minutes";
+    byId("summary").textContent = data.count + " selected · " + size(data.bytes) + " (" + data.bytes.toLocaleString() + " bytes) · Preview valid for five minutes";
     byId("preview").replaceChildren(...data.messages.map(m => renderMail(m, false)));
     byId("prompt").textContent = "Type " + data.count + " to confirm permanent deletion";
     byId("review-title").scrollIntoView({ block: "start" });

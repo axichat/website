@@ -20,6 +20,7 @@ export function storageFixture(path, data, response, send) {
     if (data.username === 'stale') return send({error:'stale'},409);
     return send({deleted:['m0'],failed:['m1']});
   }
+  if (path === 'export' && data.username === 'oversized') return send({error:'export_too_large'},413);
   if (path === 'export' && !data.token) {
     const count = data.ids?.length ?? rows.length;
     return send({token:'archive', count, bytes:count*1000000, parts:Math.min(count,2)});
@@ -74,7 +75,14 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await click('#cancel');await click('#sign-out');
     await assertPage('!document.querySelector("#messages").childElementCount && !document.querySelector("#storage-username").value');
   }
-  await signIn('+001alice');
+  await click('#split-password');
+  await fill('#storage-chat-password','temporary');
+  await click('#split-password');
+  await assertPage('document.querySelector("#storage-chat-password").value==="" && document.querySelector("#chat-fields").disabled');
+  await click('#split-password');
+  await fill('#storage-chat-password','mock-chat');
+  await signIn('split');
+  await assertPage('document.querySelector("#storage-chat-password").value==="" && document.querySelector("#capacity").textContent.startsWith("98.23 MiB")');
   await click('#select-page'); await click('#next'); await ready(); await click('#select-page');
   await click('#next'); await ready();
   await assertPage('document.querySelector("#messages input").disabled && document.querySelector("#selected").textContent.startsWith("100 ")');
@@ -82,15 +90,22 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   assert.equal(calls('export').at(-1).data.ids.length,100);
   await click('#parts button:nth-child(2)');await ready();
   assert.equal(calls('export').at(-1).data.part,2);
-  await click('#close');await click('#clear');
+  await click('#close');
   await click("#options summary");
   await fill('#after','2026-12-01');await fill('#minimum','0.5');await fill('#sort','oldest');await click('#attachments');
   await click('#filters button[type=submit]');await ready();
   assert.equal(calls('messages').at(-1).data.sort,'oldest');
+  await assertPage('document.querySelector("#review").hidden && document.querySelector("#selected").textContent.startsWith("0 ")');
   await click('#export-filter');await ready();
-  assert.deepEqual(calls('export').at(-1).data.filter,{after:'2026-12-01T00:00:00.000Z',minBytes:500000,hasAttachment:true});
-  await click('#close');await click('#export-all');await ready();
-  assert.deepEqual(Object.keys(calls('export').at(-1).data).sort(),['password','username']);
+  assert.deepEqual(calls('export').at(-1).data.filter,{after:'2026-12-01T00:00:00.000Z',minBytes:524288,hasAttachment:true});
+  await click('#close');
+  await click('#messages input');await click('#options summary');await fill('#minimum','1.5');
+  await click('#next');await ready();
+  await assertPage('document.querySelector("#export-filter").disabled && document.querySelector("#selected").textContent.startsWith("1 ")');
+  await click('#reset-filters');await ready();
+  await assertPage('document.querySelector("#export-filter").hidden && document.querySelector("#review").hidden');
+  await click('#export-all');await ready();
+  assert.deepEqual(Object.keys(calls('export').at(-1).data).sort(),['password','username','xmpp_password']);
   await click('#close');await click('#messages button');await ready();
   await assertPage('files.join(",")==="email-part-2.zip,message.eml"');
   await click('#messages input');await click('#messages li:nth-child(2) input');await click('#review');await ready();
@@ -99,6 +114,12 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await fill('#count','2');await click('#delete');await ready();
   assert.equal(calls('delete/confirm').length,1);
   await assertPage('document.querySelector("#feedback").textContent.includes("1 failed")');
+  const split = fixtures.calls.filter(c=>c.data.username==='split');
+  assert(split.every(c=>c.data.password===fixtures.fixturePassword && c.data.xmpp_password==='mock-chat'));
+  await click('#sign-out');
+  await assertPage('document.querySelector("#chat-fields").hidden && !document.querySelector("#split-password").checked');
+  await signIn('oversized');await click('#export-all');await ready();
+  await assertPage('document.querySelector("#feedback").textContent.includes("shorter date range") && !document.querySelector("#archive").open');
   await click('#sign-out');await signIn('stale');await click('#messages input');await click('#review');await ready();
   await fill('#count','1');await click('#delete');await ready();
   assert.equal(calls('delete/confirm').length,2);
@@ -129,5 +150,6 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#feedback").textContent.includes("Session cleared")');
   }
   await assertPage('window.confirmRequests === 4');
+  assert(fixtures.calls.filter(c=>c.data.username!=='split').every(c=>!('xmpp_password' in c.data)));
   console.log('Storage fixture checks passed.');
 }

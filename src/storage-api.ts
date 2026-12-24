@@ -1,5 +1,6 @@
 import { AccountApi, ApiError, type Credentials } from "./account-api";
 
+export type StorageCredentials = Credentials & { xmpp_password?: string };
 export type Filter = { folderId?: string; after?: string; before?: string; minBytes?: number; hasAttachment?: true };
 export type Mail = {
   id: string; subject: string; from: string; receivedAt: string;
@@ -64,7 +65,7 @@ export function parseExport(data: ExportPlan, selected?: string[]) {
   return data;
 }
 
-export async function download(api: AccountApi, credentials: Credentials, signal: AbortSignal,
+export async function download(api: AccountApi, credentials: StorageCredentials, signal: AbortSignal,
   request: { id: string } | { token: string; part: number }) {
   const original = "id" in request;
   const mime = original ? "message/rfc822" : "application/zip";
@@ -95,6 +96,7 @@ export function storageError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401) return "Check your username and password and sign in again.";
     if (error.status === 409) return "The mailbox or request has changed. Refresh your mailbox and start again.";
+    if (error.status === 413) return "This export is too large. Choose a shorter date range, a single folder or fewer messages.";
     if (error.status === 429) return "Too many requests. Wait a moment before trying again.";
     if (error.status === 400) return "Check the request and try again.";
     if (error.status === 503) return "Email storage is temporarily unavailable. Try again later.";
