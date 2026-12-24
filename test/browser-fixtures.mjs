@@ -9,6 +9,7 @@ export async function startFixtures(origin) {
   let starsAvailable = true;
   let recoveryStatusRetryAfter = null;
   let recoveryCapabilitiesRetryAfter = null;
+  let storageFailure;
   let recoveryMethods = { email: true, totp: true };
   let heldSignup = '';
   let releaseSignup = () => {};
@@ -54,6 +55,11 @@ export async function startFixtures(origin) {
     }
     if (!data.username || data.password !== fixturePassword) { send({ error: 'auth_failed' }, 401); return; }
     if (data.username === 'limited') { response.setHeader('Retry-After', '2'); send({ error: 'rate_limited' }, 429); return; }
+    if (storageFailure?.path === path) {
+      const {status} = storageFailure;
+      storageFailure = undefined;
+      return send({error: status === 401 ? 'auth_failed' : 'unavailable'}, status);
+    }
     if (path.startsWith("/api/storage/")) return storageFixture(path.slice("/api/storage/".length), data, response, send);
     const state = states.get(data.username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
     states.set(data.username, state);
@@ -78,6 +84,7 @@ export async function startFixtures(origin) {
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   return { url: `http://127.0.0.1:${server.address().port}`, calls, publicCalls, fixturePassword,
+    failNextStorageRequest: (endpoint, status) => { storageFailure = {path:'/api/storage/'+endpoint, status}; },
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
     setStarsAvailable: available => { starsAvailable = available; },
     releaseSignup: () => releaseSignup(),

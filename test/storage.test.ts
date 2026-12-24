@@ -3,7 +3,7 @@ import test from "node:test";
 import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, storageError } from "../src/storage-api";
 import { AccountApi, ApiError } from "../src/account-api";
 import { validateArchive } from "../src/storage-archive";
-import { folders, original, zipFixture } from "./storage-fixtures.mjs";
+import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mjs";
 
 const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
 const other = { ...mail, id: "m2" };
@@ -88,7 +88,7 @@ test("original downloads omit cookies, reject redirects, wrong types and truncat
 test("ZIP exports require intact messages and a matching folder manifest", async () => {
   const signal = new AbortController().signal;
   const verify = (data: Uint8Array) => validateArchive(new Blob([data]), signal);
-  await verify(await zipFixture());
+  assert.equal(await verify(await zipFixture()), 1);
   const stored = await zipFixture(undefined, 0);
   await verify(stored);
   await assert.rejects(verify(stored.slice(0, -15)));
@@ -105,4 +105,37 @@ test("ZIP exports require intact messages and a matching folder manifest", async
     { "message.eml": original, "folders.json": folders, "extra.eml": original },
     { "message.eml": original, "folders.json": folders, "unexpected.txt": "data" },
   ]) await assert.rejects(verify(await zipFixture(entries)));
+});
+
+test("ZIP parts match the plan across out-of-order downloads and retries", async context => {
+  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" });
+  const credentials = { username: "fixture", password: "synthetic" };
+  const signal = new AbortController().signal;
+  const plan = { token: "opaque", count: 5, parts: 2, bytes: 500 };
+  const counts = new Map<number, number>();
+  let messages = 0;
+  context.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    const body = JSON.parse(String(options.body));
+    assert.deepEqual(body, { ...credentials, token: plan.token, part: body.part });
+    return new Response(await messageZip(messages, body.part), { headers: { "Content-Type": "application/zip" } });
+  });
+  const run = (part: number, size: number) => {
+    messages = size;
+    return download(api, credentials, signal, { plan, part, counts });
+  };
+  const mismatch = { code: "export_count_mismatch" };
+  await assert.rejects(run(2, 5), mismatch);
+  await run(2, 3);
+  await run(2, 3);
+  await assert.rejects(run(1, 1), mismatch);
+  await assert.rejects(run(1, 3), mismatch);
+  assert.deepEqual([...counts], [[2, 3]]);
+  await run(1, 2);
+  await run(2, 3);
+  assert.deepEqual([...counts], [[2, 3], [1, 2]]);
+  counts.clear();
+  plan.parts = 1;
+  await assert.rejects(run(1, 4), mismatch);
+  await assert.rejects(run(1, 6), mismatch);
+  await run(1, 5);
 });

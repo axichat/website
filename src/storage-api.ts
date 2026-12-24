@@ -10,6 +10,8 @@ export type StorageStatus = { usedBytes: number | null; limitBytes: number; fold
 export type Page = { messages: Mail[]; total: number; offset: number };
 export type Preview = { messages: Mail[]; token: string; count: number; bytes: number };
 export type ExportPlan = { token: string; count: number; parts: number; bytes: number };
+type ExportPart = { plan: ExportPlan; part: number; counts: Map<number, number> };
+export type DownloadRequest = { id: string } | ExportPart;
 export const pageSize = 50;
 export const selectionLimit = 100;
 export const transferTimeoutMs = 180_000;
@@ -67,8 +69,20 @@ export function parseExport(data: ExportPlan, selected?: string[]) {
   return data;
 }
 
+function recordPart({ plan, part, counts }: ExportPart, count: number) {
+  let total = count;
+  for (const [index, messages] of counts) {
+    if (index !== part) total += messages;
+  }
+  const remaining = plan.parts - counts.size - (counts.has(part) ? 0 : 1);
+  if (total > plan.count - remaining || (remaining === 0 && total !== plan.count)) {
+    throw new ApiError("export_count_mismatch");
+  }
+  counts.set(part, count);
+}
+
 export async function download(api: AccountApi, credentials: StorageCredentials, signal: AbortSignal,
-  request: { id: string } | { token: string; part: number }) {
+  request: DownloadRequest) {
   const original = "id" in request;
   const mime = original ? "message/rfc822" : "application/zip";
   const controller = new AbortController();
@@ -80,7 +94,8 @@ export async function download(api: AccountApi, credentials: StorageCredentials,
     const response = await fetch(api.config.backendBaseUrl + "/api/storage/" + (original ? "download" : "export"), {
       method: "POST", credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json", Accept: mime },
-      body: JSON.stringify({ ...credentials, ...request }), signal: controller.signal,
+      body: JSON.stringify({ ...credentials, ...(original ? { id: request.id } : { token: request.plan.token, part: request.part }) }),
+      signal: controller.signal,
     });
     if (response.status !== 200) throw new ApiError("download_failed", response.status);
     check(response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === mime);
@@ -92,11 +107,13 @@ export async function download(api: AccountApi, credentials: StorageCredentials,
     }
     if (!original) {
       const { validateArchive } = await import("./storage-archive");
+      let count;
       try {
-        await validateArchive(blob, controller.signal);
+        count = await validateArchive(blob, controller.signal);
       } catch {
         throw new ApiError("invalid_archive");
       }
+      recordPart(request, count);
     }
     return blob;
   } finally {
@@ -107,6 +124,7 @@ export async function download(api: AccountApi, credentials: StorageCredentials,
 
 export function storageError(error: unknown) {
   if (error instanceof ApiError) {
+    if (error.code === "export_count_mismatch") return "The message count doesn’t match the export. Prepare a new export before deleting any email.";
     if (error.code === "invalid_archive") return "Could not verify this ZIP. Download the part again before deleting any email.";
     if (error.status === 401) return "Check your username and password and sign in again.";
     if (error.status === 409) return "The mailbox or request has changed. Refresh your mailbox and start again.";

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { original, zipFixture } from './storage-fixtures.mjs';
+import { original, messageZip } from './storage-fixtures.mjs';
 
 export async function storageFixture(path, data, response, send) {
   const rows = Array.from({length: 103}, (_, index) => ({
@@ -26,7 +26,8 @@ export async function storageFixture(path, data, response, send) {
   if (path === 'export' && data.username === 'oversized') return send({error:'export_too_large'},413);
   if (path === 'export' && !data.token) {
     const count = data.ids?.length ?? rows.length;
-    return send({token:'archive', count, bytes:count*1000000, parts:Math.min(count,2)});
+    const parts = data.username === 'incomplete' ? 1 : Math.min(count,2);
+    return send({token:'archive-'+count, count, bytes:count*1000000, parts});
   }
   if (path === 'download') {
     response.setHeader('Content-Type','message/rfc822');
@@ -44,7 +45,9 @@ export async function storageFixture(path, data, response, send) {
   if (path === 'export') {
     if (data.username === 'expired') return send({error:'stale'},409);
     response.setHeader('Content-Type','application/zip');
-    response.end(data.username === 'badarchive' ? 'Synthetic content' : await zipFixture());
+    const count = Number(data.token.split('-')[1]);
+    const partSize = data.part === 1 ? Math.ceil(count/2) : Math.floor(count/2);
+    response.end(data.username === 'badarchive' ? 'Synthetic content' : await messageZip(partSize, data.part));
     return;
   }
   send({error:'invalid_request'},400);
@@ -53,6 +56,17 @@ export async function storageFixture(path, data, response, send) {
 export async function checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials }) {
   const calls = (name) => fixtures.calls.filter(c=>c.path === '/api/storage/'+name);
   const ready = () => wait('!document.querySelector("#workspace").disabled');
+  const enter = async selector => {
+    await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+    await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});
+    await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await ready();
+  };
+  const reviewPair = async () => {
+    await click('#messages input');
+    await click('#messages li:nth-child(2) input');
+    await enter('#review');
+  };
   const signIn = async name => {
     await credentials(name,'storage');
     await click('#login-form button[type=submit]');
@@ -96,9 +110,12 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await assertPage('document.querySelector("#storage-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
     await assertPage('document.querySelector("#messages li small:last-child").textContent.includes(" · Inbox · ")');
     await shot('list-'+width+theme);
-    await click('#messages input');await click('#review');await ready();
+    await click('#messages input');await enter('#review');
+    await assertPage('document.activeElement.id === "review-title" && document.activeElement.getAttribute("aria-describedby") === "summary deletion-warning"');
     await shot('preview-'+width+theme);
-    await click('#cancel');await click('#sign-out');
+    await enter('#cancel');
+    await assertPage('document.activeElement.id === "review"');
+    await click('#sign-out');
     await assertPage('!document.querySelector("#messages").childElementCount && !document.querySelector("#storage-username").value');
   }
   await click('#split-password');
@@ -220,6 +237,43 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#feedback").textContent.includes("Session cleared")');
   }
   await assertPage('window.confirmRequests === 4');
+  await signIn('incomplete');
+  await reviewPair();
+  await click('#backup');await ready();
+  await click('#parts button');await ready();
+  await assertPage('files.length===2 && document.querySelector("#archive-feedback").textContent.includes("message count")');
+  await click('#close');await enter('#back');
+  await assertPage('document.activeElement.id === "review"');
+  await click('#sign-out');
+  await signIn('multipart');
+  await reviewPair();
+  await click('#backup');await ready();
+  for (const part of [2,2,1]) {
+    await click('#parts button:nth-child('+part+')');await ready();
+  }
+  await assertPage('files.slice(2).join(",")==="email-part-2.zip,email-part-2.zip,email-part-1.zip"');
+  await click('#close');await enter('#cancel');await click('#sign-out');
+  for (const [endpoint, status] of [['status',401],['messages',503]]) {
+    await signIn('postdelete');
+    await reviewPair();
+    fixtures.failNextStorageRequest(endpoint,status);
+    await fill('#count','2');await enter('#delete');
+    const report = () => assertPage('document.activeElement.id === "feedback" && document.activeElement.textContent.includes("1 deleted · 1 failed")');
+    await report();
+    if (status === 401) {
+      await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#storage-password").value && !document.querySelector("#address").textContent && document.activeElement.textContent.includes("sign in again")');
+      await signIn('fresh');
+      await assertPage('!document.querySelector("#feedback").textContent');
+    } else {
+      await locked();
+      fixtures.failNextStorageRequest('status',503);
+      await enter('#retry-refresh');await locked();await report();
+      await enter('#retry-refresh');await report();
+      await assertPage('!document.querySelector("#browse").hidden && document.querySelector("#retry-refresh").hidden');
+    }
+    await click('#sign-out');
+  }
+  await assertPage('window.confirmRequests === 6');
   assert(fixtures.calls.filter(c=>c.data.username!=='split').every(c=>!('xmpp_password' in c.data)));
   console.log('Storage fixture checks passed.');
 }

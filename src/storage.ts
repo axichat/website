@@ -2,7 +2,7 @@ import { AccountApi, ApiError, readPublicConfig } from "./account-api";
 import { setUpAccountFields } from "./account-fields";
 import { byId, clearFields, credentialsFrom, message } from "./account-ui";
 import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, selectionLimit,
-  storageError, transferTimeoutMs, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
+  storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
 const button = (id: string) => byId<HTMLButtonElement>(id);
@@ -26,6 +26,7 @@ let filter: Filter = {};
 let sort = "largest";
 let filtersEdited = false;
 let preview: Preview | undefined;
+let deletionReport: { text: string; failed: boolean } | undefined;
 let idleAt = Date.now();
 let hiddenAt: number | undefined;
 let expiry: number | undefined;
@@ -80,6 +81,7 @@ function signOut(reason = "") {
   request?.abort();
   request = undefined;
   credentials = undefined;
+  deletionReport = undefined;
   clearTimeout(expiry);
   closeExport();
   clearMailbox();
@@ -95,7 +97,7 @@ function signOut(reason = "") {
   loginFields.disabled = !api;
   workspace.disabled = false;
   message(feedback, reason);
-  if (reason) feedback.scrollIntoView({ block: "nearest" });
+  if (reason) feedback.focus();
 }
 
 function checkTime(activity = false) {
@@ -127,13 +129,13 @@ async function run(task: (signal: AbortSignal) => Promise<void>) {
   loginFields.disabled = workspace.disabled = true;
   workspace.setAttribute("aria-busy", "true");
   byId("parts").inert = true;
-  message(feedback, "");
+  if (!deletionReport) message(feedback, "");
   message(byId("archive-feedback"), "");
   try {
     await task(controller.signal);
   } catch (error) {
     if (controller.signal.aborted) return;
-    const reason = storageError(error);
+    const reason = (deletionReport ? deletionReport.text + ". " : "") + storageError(error);
     if (!byId("login").hidden || (error instanceof ApiError && error.status === 401)) {
       signOut(reason);
     } else {
@@ -146,6 +148,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>) {
         closeReview();
       }
       notify(reason, true);
+      if (!page) feedback.focus();
     }
   } finally {
     if (request === controller) request = undefined;
@@ -182,7 +185,7 @@ function updateSelection() {
   for (const id of ["review", "export-selected", "clear"]) button(id).hidden = !selection.size;
 }
 
-async function save(signal: AbortSignal, fields: { id: string } | { token: string; part: number }) {
+async function save(signal: AbortSignal, fields: DownloadRequest) {
   const blob = await download(api, credentials!, signal, fields);
   if (signal.aborted) return;
   const link = document.createElement("a");
@@ -284,6 +287,12 @@ async function refresh(signal: AbortSignal) {
   const status = parseStatus(await post<StorageStatus>(signal, "status"));
   if (signal.aborted) return;
   await list(signal, 0, { filter: {}, sort: "largest", status });
+  if (signal.aborted) return;
+  if (deletionReport) {
+    notify(deletionReport.text, deletionReport.failed);
+    deletionReport = undefined;
+    feedback.focus();
+  }
 }
 
 function prepare(fields: { ids?: string[]; filter?: Filter }) {
@@ -293,6 +302,7 @@ function prepare(fields: { ids?: string[]; filter?: Filter }) {
     byId("export-summary").textContent = plan.count + (plan.count === 1 ? " message" : " messages") +
       " · " + size(plan.bytes) + " · " + plan.parts + (plan.parts === 1 ? " ZIP file" : " ZIP files");
     const parts = byId("parts");
+    const counts = new Map<number, number>();
     const render = (first: number) => {
       parts.replaceChildren();
       const action = (name: string, handler: () => void) => {
@@ -304,7 +314,7 @@ function prepare(fields: { ids?: string[]; filter?: Filter }) {
       };
       if (first > 1) action("Previous parts", () => render(first - 10));
       for (let part = first; part < first + 10 && part <= plan.parts; part++) {
-        action("Download part " + part, () => run(s => save(s, { token: plan.token, part })));
+        action("Download part " + part, () => run(s => save(s, { plan, part, counts })));
       }
       if (first + 10 <= plan.parts) action("More parts", () => render(first + 10));
     };
@@ -397,10 +407,13 @@ function bindings() {
     byId("summary").textContent = data.count + " selected · " + size(data.bytes) + " (" + data.bytes.toLocaleString() + " bytes) · Preview valid for five minutes";
     byId("preview").replaceChildren(...data.messages.map(m => renderMail(m, false)));
     byId("prompt").textContent = "Type " + data.count + " to confirm permanent deletion";
-    byId("review-title").scrollIntoView({ block: "start" });
+    const title = byId("review-title");
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: "start" });
     reviewTimer = window.setTimeout(() => {
       closeReview();
       message(feedback, "Preview expired. Review the selection again.");
+      if (!archive.open) feedback.focus();
     }, 300000);
   });
   input("count").oninput = () => {
@@ -420,17 +433,16 @@ function bindings() {
         if (signal.aborted || (error instanceof ApiError && error.status === 401)) throw error;
         notify(error instanceof ApiError && error.status === 409 ? storageError(error) :
           "Deletion could not be confirmed. Refresh the mailbox before taking further action. " + storageError(error), true);
+        feedback.focus();
         return;
       }
       if (signal.aborted) return;
-      const report = result.deleted.length + " deleted · " + result.failed.length + " failed";
-      try {
-        await refresh(signal);
-        if (!signal.aborted) notify(report, !!result.failed.length);
-      } catch (error) {
-        if (signal.aborted || (error instanceof ApiError && error.status === 401)) throw error;
-        notify(report + ". Refresh the mailbox to see current usage.", true);
-      }
+      deletionReport = {
+        text: result.deleted.length + " deleted · " + result.failed.length + " failed",
+        failed: result.failed.length > 0,
+      };
+      notify(deletionReport.text, deletionReport.failed);
+      await refresh(signal);
     });
   };
 }
