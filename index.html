@@ -70,7 +70,7 @@
                 <h1>The best of email, chat, and calendar in one.</h1>
                 <p class="hero-description">Email's next evolution</p>
                 <div class="hero-registration">
-                  <p class="hero-note">Axichat is currently under the radar, so you must register here</p>
+                  <p class="hero-note">Axichat is free, including sending from linked email accounts.</p>
                   <a href="%BASE_URL%register/" class="account-cta primary-action primary-action-lg axi-button-bounce" aria-label="Claim your name at axi.im"><span>Claim your name</span><span class="username-shimmer">@axi.im</span></a>
                 </div>
               </div>
@@ -107,8 +107,8 @@
                   <ul class="feature-groups" role="list">
                     <li><strong>Unified inbox</strong> <span>for chat + email side by side</span></li>
                     <li><strong>Group chats</strong> <span>and per-conversation settings</span></li>
-                    <li><strong>Private direct chats</strong> <span>OMEMO end-to-end encryption for XMPP messages and attachments</span></li>
-                    <li><strong>Stream management</strong> <span>with automatic reconnect to keep messages from dropping</span></li>
+                    <li><strong>Direct XMPP chats</strong> <span>End-to-end encrypted by default with OMEMO</span></li>
+                    <li><strong>Folders and rules</strong> <span>Sort incoming email automatically</span></li>
                     <li><strong>Delivery and read receipts</strong> <span>with typing indicators</span></li>
                     <li><strong>First-party push notifications</strong> <span>and offline sync</span></li>
                     <li><strong>Rich attachments</strong> <span>and inline previews</span></li>
@@ -116,6 +116,7 @@
                     <li><strong>Reply, quote, and forward messages</strong></li>
                     <li><strong>Message drafts, starred items, and pinned messages</strong></li>
                     <li><strong>Emoji reactions</strong></li>
+                    <li><strong>Automatic reconnect</strong></li>
                   </ul></div><div class="feature-media"><picture>
                       <source srcset="%BASE_URL%images/screenshots/mobile/02.webp" type="image/webp" />
                       <img src="%BASE_URL%images/screenshots/mobile/02.png" alt="Axichat mobile screenshot 2 showing unified inbox flow" class="h-full w-full object-contain" loading="lazy" />
@@ -127,12 +128,14 @@
               <article class="feature-row"><div class="feature-copy"><h3>Schedule your weeks in minutes</h3>
                   <p class="mt-4 text-sm leading-relaxed text-black/70">Forget less, focus more, and keep events tied to the conversations where work actually happens.</p>
                   <ul class="feature-groups" role="list">
-                    <li><strong>Drag-and-drop event editing</strong></li>
+                    <li><strong>Schedule meetings</strong> <span>Send email invitations and track RSVPs</span></li>
+                    <li><strong>Guest mode</strong> <span>Plan offline without signing in</span></li>
+                    <li><strong>Drag-and-drop editing</strong> <span>Move events on your calendar</span></li>
                     <li><strong>Calendar export/import</strong> <span>for backups and migrations</span></li>
-                    <li><strong>Explicit scheduling controls</strong> <span>for dates, times, and recurrence</span></li>
+                    <li><strong>Recurring events</strong> <span>Set dates, times, and repeat schedules</span></li>
                     <li><strong>Tasks, reminders, and calendar</strong> <span>in one view</span></li>
                     <li><strong>One-tap add-to-calendar</strong> <span>from simple text messages</span></li>
-                    <li><strong>Critical paths and agenda focus</strong> <span>to surface what's next</span></li>
+                    <li><strong>Turn messages into tasks</strong> <span>Add a checklist for the next steps</span></li>
                   </ul></div><div class="feature-media"><picture>
                       <source srcset="%BASE_URL%images/screenshots/mobile/05.webp" type="image/webp" />
                       <img src="%BASE_URL%images/screenshots/mobile/05.png" alt="Axichat mobile screenshot 5 showing calendar workflow" class="h-full w-full object-contain" loading="lazy" />
@@ -211,9 +214,12 @@
 
               <details class="faq-item scroll-mt-24"><summary>Can I still receive email from my previous address?</summary><div class="card-copy">
                   <p>
-                    Yes, forward emails from your existing provider to your new "@axi.im" address. If you use Gmail or
-                    Outlook, here are some quick links:
-                    <a href="https://support.google.com/mail/answer/10957" target="_blank" rel="noreferrer" class="underline underline-offset-4">Gmail</a>,
+                    Yes. Link your email account in <strong>Settings → Account</strong> to send and receive mail from that address for free.
+                    Your provider must support password-based IMAP and SMTP and may require an app password.
+                  </p>
+                  <p>
+                    You can also forward mail to your @axi.im address from
+                    <a href="https://support.google.com/mail/answer/10957" target="_blank" rel="noreferrer" class="underline underline-offset-4">Gmail</a> or
                     <a
                       href="https://support.microsoft.com/en-us/office/turn-on-automatic-forwarding-in-outlook-7f2670a1-7fff-4475-8a3c-5822d63b0c8e"
                       target="_blank"
@@ -319,6 +325,11 @@
                     <div class="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-black/50">Feb 2026</div>
                     <p class="text-sm leading-relaxed text-black/75">Sending photos, files, and other attachments in chats and email</p>
                   </div>
+                  <div class="roadmap-item relative p-3">
+                    <span class="absolute -left-[27px] top-4 h-2.5 w-2.5 rounded-full bg-emerald-700 ring-4 ring-white"></span>
+                    <div class="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-black/50">Dec 2026</div>
+                    <p class="text-sm leading-relaxed text-black/75">Linked email and XMPP accounts, default OMEMO encryption for direct XMPP chats, email folders and rules, and meeting scheduling</p>
+                  </div>
                 </div>
               </article>
 
@@ -329,13 +340,11 @@
                 <div class="relative ml-2 space-y-3 border-l-2 border-amber-800/40 pl-5">
                   <div class="roadmap-item relative p-3">
                     <span class="absolute -left-[27px] top-4 h-2.5 w-2.5 rounded-full bg-amber-600 ring-4 ring-white"></span>
-                    <div class="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-black/50">2026</div>
                     <p class="text-sm leading-relaxed text-black/75">Voice and video calls</p>
                   </div>
                   <div class="roadmap-item relative p-3">
                     <span class="absolute -left-[27px] top-4 h-2.5 w-2.5 rounded-full bg-amber-600 ring-4 ring-white"></span>
-                    <div class="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-black/50">2026</div>
-                    <p class="text-sm leading-relaxed text-black/75">Use Axichat with your existing Gmail or Outlook account</p>
+                    <p class="text-sm leading-relaxed text-black/75">Sign in to email accounts with OAuth</p>
                   </div>
                 </div>
                 <div class="mt-5">
