@@ -125,6 +125,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
                   <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
+                  <a href="%BASE_URL%storage/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Email storage</a>
                   <button
                     type="button"
                     class="theme-toggle-menu inline-flex w-full items-center gap-3 squircle-control px-3 py-2 text-left text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black sm:hidden"
@@ -183,6 +184,7 @@ function siteFooter() {
               <div class="footer-links">
                 <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="footer-register axi-button-bounce"><span>Register</span> <span class="username-shimmer">@axi.im</span></a>
                 <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
+                <a href="%BASE_URL%storage/" class="text-sm text-black/70 transition hover:text-black">Email storage</a>
               </div>
             </div>
 

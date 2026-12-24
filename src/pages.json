@@ -6,5 +6,6 @@
   { "id": "donate", "file": "donate/index.html", "route": "/donate/", "layout": "centered" },
   { "id": "privacy", "file": "privacy/index.html", "route": "/privacy/", "layout": "article" },
   { "id": "terms", "file": "terms/index.html", "route": "/terms/", "layout": "article" },
-  { "id": "recovery", "file": "recovery/index.html", "route": "/recovery/", "layout": "form" }
+  { "id": "recovery", "file": "recovery/index.html", "route": "/recovery/", "layout": "form" },
+  { "id": "storage", "file": "storage/index.html", "route": "/storage/", "layout": "form" }
 ]

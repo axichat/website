@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { writeFile } from 'node:fs/promises';
+
+export function storageFixture(path, data, response, send) {
+  const rows = Array.from({length: 103}, (_, index) => ({
+    id: 'm' + index, receivedAt: '2026-12-20T10:00:00Z', from: 'Sender <sender@example.net>',
+    subject: index ? 'Project update ' + index : '<img src=x onerror=alert(1)>',
+    size: 1000000, folderIds: ['inbox'], hasAttachment: true,
+  }));
+  if (path === 'status') return send({usedBytes: 103000000, limitBytes: 200000000, folders: [{id:'inbox', name:'Inbox'}]});
+  if (path === 'messages') return send({messages:rows.slice(data.offset, data.offset+50), total:rows.length, offset:data.offset});
+  if (path === 'delete/preview') return send({token:'preview', bytes:data.ids.length*1000000, count:data.ids.length, messages:rows.filter(m=>data.ids.includes(m.id))});
+  if (path === 'delete/confirm') {
+    if (data.username === 'interrupted') return response.destroy();
+    if (data.username === 'truncated') {
+      response.writeHead(200, {'Content-Length': 100});
+      response.write('{"deleted":', () => response.destroy());
+      return;
+    }
+    if (data.username === 'stale') return send({error:'stale'},409);
+    return send({deleted:['m0'],failed:['m1']});
+  }
+  if (path === 'export' && !data.token) {
+    const count = data.ids?.length ?? rows.length;
+    return send({token:'archive', count, bytes:count*1000000, parts:Math.min(count,2)});
+  }
+  if (path === 'download' || path === 'export') {
+    if (path === 'export' && data.username === 'expired') return send({error:'stale'},409);
+    response.setHeader('Content-Type',path === 'download' ? 'message/rfc822' : 'application/zip');
+    response.end('Synthetic content');
+    return;
+  }
+  send({error:'invalid_request'},400);
+}
+
+export async function checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials }) {
+  const calls = (name) => fixtures.calls.filter(c=>c.path === '/api/storage/'+name);
+  const ready = () => wait('!document.querySelector("#workspace").disabled');
+  const signIn = async name => {
+    await credentials(name,'storage');
+    await click('#login-form button[type=submit]');
+    await wait('!document.querySelector("#mailbox").hidden');
+    await ready();
+  };
+  const shot = async name => {
+    await assertPage('document.documentElement.scrollWidth <= innerWidth');
+    if (process.env.AXI_STORAGE_SHOTS) {
+      const image = await cdp('Page.captureScreenshot',{format:'png'});
+      await writeFile('.ui-review/storage-'+name+'.png',Buffer.from(image.data,'base64'));
+    }
+  };
+  const counter = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const originalFetch = window.fetch;
+    window.confirmRequests = 0;
+    window.fetch = (url, init) => {
+      if (String(url).endsWith('/api/storage/delete/confirm')) window.confirmRequests++;
+      return originalFetch(url, init);
+    };
+  ` });
+  await go('/storage/');
+  await cdp('Page.removeScriptToEvaluateOnNewDocument', counter);
+  await assertPage('window.AXI_CONFIG.backendBaseUrl.startsWith("http://127.0.0.1:")');
+  await evaluate(`window.files=[];HTMLAnchorElement.prototype.click=function(){window.files.push(this.download)}`);
+  for(const width of [320,1440]) for(const theme of ['dark','light']) {
+    await cdp('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:width<600});
+    if(await evaluate('document.documentElement.dataset.theme')!==theme)await click('[data-theme-toggle]');
+    await evaluate('scrollTo({top:0,behavior:"instant"})');
+    await shot('login-'+width+theme);
+    await signIn('+001alice@axi.im');
+    await assertPage('document.querySelector("#storage-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
+    await shot('list-'+width+theme);
+    await click('#messages input');await click('#review');await ready();
+    await shot('preview-'+width+theme);
+    await click('#cancel');await click('#sign-out');
+    await assertPage('!document.querySelector("#messages").childElementCount && !document.querySelector("#storage-username").value');
+  }
+  await signIn('+001alice');
+  await click('#select-page'); await click('#next'); await ready(); await click('#select-page');
+  await click('#next'); await ready();
+  await assertPage('document.querySelector("#messages input").disabled && document.querySelector("#selected").textContent.startsWith("100 ")');
+  await click('#export-selected');await ready();
+  assert.equal(calls('export').at(-1).data.ids.length,100);
+  await click('#parts button:nth-child(2)');await ready();
+  assert.equal(calls('export').at(-1).data.part,2);
+  await click('#close');await click('#clear');
+  await click("#options summary");
+  await fill('#after','2026-12-01');await fill('#minimum','0.5');await fill('#sort','oldest');await click('#attachments');
+  await click('#filters button[type=submit]');await ready();
+  assert.equal(calls('messages').at(-1).data.sort,'oldest');
+  await click('#export-filter');await ready();
+  assert.deepEqual(calls('export').at(-1).data.filter,{after:'2026-12-01T00:00:00.000Z',minBytes:500000,hasAttachment:true});
+  await click('#close');await click('#export-all');await ready();
+  assert.deepEqual(Object.keys(calls('export').at(-1).data).sort(),['password','username']);
+  await click('#close');await click('#messages button');await ready();
+  await assertPage('files.join(",")==="email-part-2.zip,message.eml"');
+  await click('#messages input');await click('#messages li:nth-child(2) input');await click('#review');await ready();
+  await click('#backup');await ready();await click('#close');
+  await fill('#count','02');await assertPage('document.querySelector("#delete").disabled');
+  await fill('#count','2');await click('#delete');await ready();
+  assert.equal(calls('delete/confirm').length,1);
+  await assertPage('document.querySelector("#feedback").textContent.includes("1 failed")');
+  await click('#sign-out');await signIn('stale');await click('#messages input');await click('#review');await ready();
+  await fill('#count','1');await click('#delete');await ready();
+  assert.equal(calls('delete/confirm').length,2);
+  await assertPage('document.querySelector("#review-panel").hidden && document.querySelector("#feedback").textContent.includes("Refresh")');
+  await evaluate('window.dispatchEvent(new Event("pagehide"))');
+  await assertPage('!document.querySelector("#messages").childElementCount && !document.querySelector("#preview").childElementCount');
+  await signIn('truncated');
+  await click('#messages input');await click('#review');await ready();
+  await fill('#count','1');await click('#delete');await ready();
+  await assertPage('document.querySelector("#review-panel").hidden && document.querySelector("#feedback").textContent.includes("could not be confirmed")');
+  assert.equal(calls('delete/confirm').length,3);
+  await click('#sign-out');await signIn('interrupted');
+  await click('#messages input');await click('#review');await ready();
+  await fill('#count','1');await click('#delete');await ready();
+  await assertPage('window.confirmRequests === 4 && document.querySelector("#review-panel").hidden && document.querySelector("#feedback").textContent.includes("could not be confirmed")');
+  const interrupted = calls('delete/confirm').slice(3);
+  assert(interrupted.length >= 1 && interrupted.every(call => call.data.token === 'preview' && call.data.count === 1));
+  console.log('Pre-header disconnect: one application request, server receipts:', interrupted.length);
+  await click('#sign-out');await signIn('expired');
+  await click('#export-all');await ready();await click('#parts button');await ready();
+  await assertPage('!document.querySelector("#archive").open && !document.querySelector("#parts").childElementCount');
+  await click('#export-all');await ready();
+  await assertPage('document.querySelector("#archive").open');
+  await click('#close');await click('#sign-out');
+  for (const hidden of [true, false]) {
+    await signIn("expiry");
+    await evaluate(`{const now = Date.now; Object.defineProperty(document,"hidden",{configurable:true,value:${hidden}});document.dispatchEvent(new Event("visibilitychange")); Date.now = () => now() + ${hidden ? 60001 : 600001};delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));Date.now=now;}`);
+    await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#feedback").textContent.includes("Session cleared")');
+  }
+  await assertPage('window.confirmRequests === 4');
+  console.log('Storage fixture checks passed.');
+}

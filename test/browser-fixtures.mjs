@@ -1,3 +1,4 @@
+import { storageFixture } from "./storage.browser.mjs";
 import { createServer } from 'node:http';
 
 // Local-only synthetic data. This server is not included in the website build.
@@ -53,6 +54,7 @@ export async function startFixtures(origin) {
     }
     if (!data.username || data.password !== fixturePassword) { send({ error: 'auth_failed' }, 401); return; }
     if (data.username === 'limited') { response.setHeader('Retry-After', '2'); send({ error: 'rate_limited' }, 429); return; }
+    if (path.startsWith("/api/storage/")) return storageFixture(path.slice("/api/storage/".length), data, response, send);
     const state = states.get(data.username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
     states.set(data.username, state);
     if (path === '/api/recovery/status') {

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
+    <title>Email storage - Axichat</title>
+    <meta name="description" content="Check mailbox space, export email and remove messages from your Axichat account." />
+    <link rel="canonical" href="https://axi.chat/storage/" />
+    <meta property="og:title" content="Email storage - Axichat" />
+    <meta property="og:description" content="Check mailbox space, export email and remove messages from your Axichat account." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://axi.chat/storage/" />
+  </head>
+  <body class="account-page">
+    <!-- AXICHAT_HEADER -->
+    <main id="main-content" class="site-shell page-layout account-shell">
+      <div class="page-heading">
+        <h1>Email storage</h1>
+        <p>Check mailbox space, export email and remove messages from your Axichat account.</p>
+      </div>
+      <p id="deployment-notice" class="deployment-notice" hidden>Sandbox preview — use a coordinated test account.</p>
+      <section id="login" class="account-section" aria-labelledby="login-title">
+        <div class="account-section__heading">
+          <h2 class="account-section-heading" id="login-title">Your account</h2>
+          <p class="account-help">You’ll be signed out when you leave this page, after 10 minutes of inactivity or after one minute in the background.</p>
+        </div>
+        <div class="account-section__body">
+          <form id="login-form" method="post" autocomplete="off">
+            <fieldset class="form-stack" disabled>
+              <!-- AXICHAT_USERNAME {"id":"storage-username"} -->
+              <!-- AXICHAT_PASSWORD {"id":"storage-password"} -->
+              <div class="form-actions"><button type="submit" class="primary-action">Check storage</button></div>
+            </fieldset>
+          </form>
+          <noscript>JavaScript is required to check storage.</noscript>
+        </div>
+      </section>
+      <p id="feedback" class="status-message" role="status" tabindex="-1"></p>
+      <div id="mailbox" hidden>
+        <div class="storage-line">
+          <h2 class="account-section-heading" id="address" tabindex="-1"></h2>
+          <button id="sign-out" class="text-action" type="button">Sign out</button>
+        </div>
+        <fieldset id="workspace" class="form-stack">
+          <div>
+            <progress id="usage" aria-label="Mailbox space used"></progress>
+            <p id="capacity" class="account-help"></p>
+          </div>
+          <p class="account-help">Downloads contain private data. Encrypted messages stay encrypted. Email exports do not back up your chats.</p>
+          <section id="browse" class="form-stack" aria-label="Mailbox messages">
+            <details id="options">
+              <summary>Sort and filter</summary>
+              <form id="filters" class="form-stack" method="post" autocomplete="off">
+                <div class="storage-fields">
+                  <div class="form-field"><label for="folder">Folder</label><select id="folder" class="field-control"></select></div>
+                  <div class="form-field"><label for="sort">Sort by</label><select id="sort" class="field-control"><option value="largest">Largest first</option><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></div>
+                  <div class="form-field"><label for="after">On or after (UTC)</label><input type="date" id="after" class="field-control"></div>
+                  <div class="form-field"><label for="before">Before (UTC)</label><input type="date" id="before" class="field-control"></div>
+                  <div class="form-field"><label for="minimum">Minimum size (MB)</label><input class="field-control" type="number" min="0" step="0.01" max="9000000000" id="minimum"></div>
+                  <label class="account-check"><input type="checkbox" id="attachments">With attachments</label>
+                </div>
+                <div class="storage-line">
+                  <button class="secondary-action" type="submit">Apply filters</button>
+                  <button class="text-action" type="button" id="reset-filters">Clear filters</button>
+                </div>
+              </form>
+            </details>
+            <div class="storage-line">
+              <button class="text-action" type="button" id="refresh">Refresh mailbox</button>
+              <button class="secondary-action" type="button" id="export-all">Export all email</button>
+              <button class="secondary-action" type="button" id="export-filter" hidden>Export filtered results</button>
+            </div>
+            <div class="storage-line" id="selection">
+              <label class="account-check"><input id="select-page" type="checkbox">Select page</label>
+              <span id="selected" role="status"></span>
+              <button class="text-action" type="button" id="clear">Clear selection</button>
+              <button class="secondary-action" type="button" id="export-selected">Export selected</button>
+              <button class="text-action" type="button" id="review">Review deletion</button>
+            </div>
+            <p id="results" tabindex="-1" class="account-help"></p>
+            <ul id="messages" class="storage-list"></ul>
+            <div class="storage-line">
+              <button class="text-action" id="to-selection" type="button">Back to selection</button>
+              <button class="secondary-action" type="button" id="previous">Previous</button>
+              <button class="secondary-action" type="button" id="next">Next</button>
+            </div>
+          </section>
+          <section id="review-panel" class="form-stack" aria-labelledby="review-title" hidden>
+            <h2 id="review-title" class="account-section-heading" tabindex="-1">Review permanent deletion</h2>
+            <p id="summary"></p>
+            <p class="account-notice">These messages will be permanently deleted from every folder. Copies may remain on your devices. Queued mail may still arrive.</p>
+            <div class="storage-line">
+              <button id="backup" type="button" class="secondary-action">Export before deleting</button>
+              <button id="cancel" type="button" class="text-action">Cancel</button>
+            </div>
+            <ul id="preview" class="storage-list"></ul>
+            <form id="confirm" class="form-stack page-form" autocomplete="off" method="post">
+              <div class="form-field"><label for="count" id="prompt"></label><input id="count" class="field-control" inputmode="numeric" required></div>
+              <div class="storage-line">
+                <button id="delete" type="submit" class="primary-action" disabled>Delete permanently</button>
+                <button id="back" class="text-action" type="button">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </fieldset>
+      </div>
+      <dialog id="archive" aria-labelledby="archive-title">
+        <div class="form-stack">
+          <div class="storage-line">
+            <h2 id="archive-title" class="account-section-heading">Download export</h2>
+            <button id="close" class="text-action" type="button">Close</button>
+          </div>
+          <p id="export-summary"></p>
+          <p class="account-help">Download each ZIP separately within 30 minutes. Each part includes the original .eml files and a folders.json manifest. Keep these files private.</p>
+          <div class="storage-line" id="parts"></div>
+          <p id="archive-feedback" class="status-message" role="status"></p>
+        </div>
+      </dialog>
+    </main>
+    <!-- AXICHAT_FOOTER -->
+    <script type="module" src="/src/storage.ts"></script>
+  </body>
+</html>

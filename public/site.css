@@ -360,3 +360,29 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 @media (max-width: 539px) {
   .form-actions__secondary { justify-content: flex-start; column-gap: var(--space-6); }
 }
+
+.storage-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
+.storage-line h2 { margin-right: auto; overflow-wrap: anywhere; }
+.storage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); align-items: end; }
+.storage-fields > * { min-width: 0; }
+.storage-fields .account-check { min-height: 2.75rem; }
+#workspace { margin-top: var(--space-4); }
+
+.storage-list { margin: 0; padding: 0; list-style: none; }
+.storage-list li { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-4); border-top: 1px solid var(--line); }
+.storage-list li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.storage-list strong, .storage-list small { display: block; unicode-bidi: plaintext; }
+.storage-list small { color: var(--ink-muted); font-size: var(--type-small); line-height: 1.55; }
+#archive { margin: auto; width: min(32rem, 92vw); padding: var(--space-6); color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+#archive::backdrop { background: rgb(0 0 0 / 55%); }
+#usage { width: 100%; appearance: none; height: .625rem; background: var(--line); border: 0; }
+#usage::-webkit-progress-bar { background: var(--line); }
+#usage::-webkit-progress-value { background: var(--ink); }
+#usage::-moz-progress-bar { background: var(--ink); }
+#options { border-block: 1px solid var(--line); }
+#options summary { padding-block: var(--space-4); cursor: pointer; font-weight: var(--weight-label); }
+#filters { padding-bottom: var(--space-4); }
+#review-panel .account-notice { margin: 0; }
+#mailbox :is(#selection, #review-title, #results), #feedback { scroll-margin-top: var(--space-24); }
+#selection { font-size: var(--type-small); }
+.storage-list .account-check > span { min-width: 0; }

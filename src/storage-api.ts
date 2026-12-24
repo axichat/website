@@ -1,0 +1,103 @@
+import { AccountApi, ApiError, type Credentials } from "./account-api";
+
+export type Filter = { folderId?: string; after?: string; before?: string; minBytes?: number; hasAttachment?: true };
+export type Mail = {
+  id: string; subject: string; from: string; receivedAt: string;
+  size: number; folderIds: string[]; hasAttachment: boolean;
+};
+export type StorageStatus = { usedBytes: number; limitBytes: number; folders: { id: string; name: string }[] };
+export type Page = { messages: Mail[]; total: number; offset: number };
+export type Preview = { messages: Mail[]; token: string; count: number; bytes: number };
+export type ExportPlan = { token: string; count: number; parts: number; bytes: number };
+export const pageSize = 50;
+export const selectionLimit = 100;
+
+function check(ok: unknown): asserts ok {
+  if (!ok) throw new ApiError("invalid_response");
+}
+function number(value: number) { return Number.isSafeInteger(value) && value >= 0; }
+function identifier(value: string) { return typeof value === "string" && value.length > 0; }
+function unique(ids: string[]) {
+  return Array.isArray(ids) && ids.every(identifier) && new Set(ids).size === ids.length;
+}
+function sameIds(expected: string[], actual: string[]) {
+  check(expected.length > 0 && expected.length <= selectionLimit && unique(expected));
+  check(unique(actual) && expected.length === actual.length && expected.every(id => actual.includes(id)));
+}
+function mailIds(messages: Mail[]) {
+  check(Array.isArray(messages) && messages.every(m => m && typeof m.subject === "string" &&
+    typeof m.from === "string" && identifier(m.receivedAt) && Number.isFinite(Date.parse(m.receivedAt)) &&
+    number(m.size) && unique(m.folderIds) && typeof m.hasAttachment === "boolean"));
+  const ids = messages.map(m => m.id);
+  check(unique(ids));
+  return ids;
+}
+
+export function parseStatus(data: StorageStatus) {
+  check(data && number(data.usedBytes) && number(data.limitBytes) && Array.isArray(data.folders));
+  check(data.folders.every(f => f && typeof f.name === "string") && unique(data.folders.map(f => f.id)));
+  return data;
+}
+
+export function parsePage(data: Page, offset: number) {
+  check(data && number(data.total) && data.offset === offset && number(offset));
+  const ids = mailIds(data.messages);
+  check(ids.length === Math.min(pageSize, Math.max(0, data.total - offset)));
+  return data;
+}
+
+export function parsePreview(data: Preview, ids: string[]) {
+  check(data && identifier(data.token) && number(data.bytes) && data.count === ids.length);
+  sameIds(ids, mailIds(data.messages));
+  return data;
+}
+
+export function parseResult(data: { deleted: string[]; failed: string[] }, ids: string[]) {
+  check(data && Array.isArray(data.deleted) && Array.isArray(data.failed));
+  sameIds(ids, [...data.deleted, ...data.failed]);
+  return data;
+}
+
+export function parseExport(data: ExportPlan, selected?: string[]) {
+  check(data && identifier(data.token) && number(data.bytes) && number(data.parts) && data.parts > 0 &&
+    number(data.count) && data.count > 0 && data.parts <= data.count && (!selected || data.count === selected.length));
+  return data;
+}
+
+export async function download(api: AccountApi, credentials: Credentials, signal: AbortSignal,
+  request: { id: string } | { token: string; part: number }) {
+  const original = "id" in request;
+  const mime = original ? "message/rfc822" : "application/zip";
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 180000);
+  try {
+    if (signal.aborted) throw new ApiError("cancelled");
+    const response = await fetch(api.config.backendBaseUrl + "/api/storage/" + (original ? "download" : "export"), {
+      method: "POST", credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "application/json", Accept: mime },
+      body: JSON.stringify({ ...credentials, ...request }), signal: controller.signal,
+    });
+    if (response.status !== 200) throw new ApiError("download_failed", response.status);
+    check(response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === mime);
+    const blob = await response.blob();
+    const length = response.headers.get("Content-Length");
+    check(blob.size > 0 && (!length || response.headers.has("Content-Encoding") || blob.size === Number(length)));
+    return blob;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
+}
+
+export function storageError(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return "Check your username and password and sign in again.";
+    if (error.status === 409) return "The mailbox or request has changed. Refresh your mailbox and start again.";
+    if (error.status === 429) return "Too many requests. Wait a moment before trying again.";
+    if (error.status === 400) return "Check the request and try again.";
+    if (error.status === 503) return "Email storage is temporarily unavailable. Try again later.";
+  }
+  return "Could not verify the server response. Check your connection and try again.";
+}

@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, storageError } from "../src/storage-api";
+import { AccountApi, ApiError } from "../src/account-api";
+
+const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
+const other = { ...mail, id: "m2" };
+const ids = ["m1", "m2"];
+
+test("unlimited and over-limit usage are valid, malformed storage status is rejected", () => {
+  for (const limitBytes of [0, 1, 200]) assert.equal(parseStatus({ limitBytes, usedBytes: 100, folders: [] }).limitBytes, limitBytes);
+  assert.throws(() => parseStatus({ limitBytes: -1, usedBytes: 0, folders: [] }));
+  assert.throws(() => parseStatus({ limitBytes: 1, usedBytes: 0, folders: [{id:"1",name:"a"}, {id:"1",name:"b"}] }));
+});
+
+test("message pages reject malformed, truncated, duplicate and mismatched results", () => {
+  const page = { messages: [mail], total: 51, offset: 50 };
+  assert.equal(parsePage(page, 50), page);
+  assert.throws(() => parsePage(page, 0));
+  assert.throws(() => parsePage({ ...page, total: 52 }, 50));
+  assert.throws(() => parsePage({ ...page, total: 52, messages: [mail, mail] }, 50));
+  for (const field of [{ receivedAt: "invalid" }, { size: -1 }, { from: {} }, { subject: null }, { hasAttachment: 1 }]) {
+    assert.throws(() => parsePage({ ...page, messages: [{ ...mail, ...field }] } as typeof page, 50));
+  }
+});
+
+test("only an exact selection may proceed to confirmation, in any order", () => {
+  const preview = { token: "opaque", count: 2, bytes: 84, messages: [other, mail] };
+  assert.equal(parsePreview(preview, ids), preview);
+  for (const change of [{ count: 1 }, { token: "" }, { messages: [mail] }, { messages: [mail, mail] }]) {
+    assert.throws(() => parsePreview({ ...preview, ...change }, ids));
+  }
+  assert.throws(() => parsePreview(preview, ["m1", "m3"]));
+  const tooMany = Array.from({ length: 101 }, (_, i) => ({ ...mail, id: String(i) }));
+  assert.throws(() => parsePreview({ ...preview, count: 101, messages: tooMany }, tooMany.map(m => m.id)));
+  assert.deepEqual(parseResult({ deleted: ["m2"], failed: ["m1"] }, ids).failed, ["m1"]);
+  assert.throws(() => parseResult({ deleted: ["m2"], failed: ["m2"] }, ids));
+  assert.throws(() => parseResult({ deleted: ["m1"], failed: [] }, ids));
+});
+
+test("export plans validate selected count, token and part bounds", () => {
+  const plan = { token: "opaque", count: 2, bytes: 84, parts: 2 };
+  assert.equal(parseExport(plan, ids), plan);
+  assert.throws(() => parseExport(plan, ["m1"]));
+  for (const parts of [0, 1.5, 3, Infinity]) assert.throws(() => parseExport({ ...plan, parts }));
+  assert.throws(() => parseExport({ ...plan, token: "" }));
+});
+
+test("storage errors never echo server data", () => {
+  for (const status of [400, 401, 409, 429, 503, 500]) assert(!storageError(new ApiError("private", status)).includes("private"));
+});
+
+test("original downloads omit cookies, reject redirects, wrong types and truncated bodies", async context => {
+  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" });
+  const credentials = { username: "+001alice", password: "synthetic" };
+  const signal = new AbortController().signal;
+  const run = () => download(api, credentials, signal, { id: "m1" });
+  let mime = "text/html";
+  let length = "3";
+  context.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    assert.equal(url, "https://example.invalid/api/storage/download");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.cache, "no-store");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.method, "POST");
+    assert.deepEqual(JSON.parse(String(options.body)), { ...credentials, id: "m1" });
+    return new Response("eml", { headers: { "Content-Type": mime, "Content-Length": length } });
+  });
+  await assert.rejects(run);
+  mime = "message/rfc822";
+  length = "20";
+  await assert.rejects(run);
+  length = "3";
+  assert.equal(await (await run()).text(), "eml");
+});

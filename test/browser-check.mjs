@@ -1,3 +1,4 @@
+import { checkStorage } from "./storage.browser.mjs";
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { startFixtures } from './browser-fixtures.mjs';
@@ -396,7 +397,10 @@ async function verifyWebsite() {
 try {
   if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
   else if (process.argv.includes('--header')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
-  else await verifyWebsite();
+  else {
+    await checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials });
+    if (!process.argv.includes("--storage")) await verifyWebsite();
+  }
 } catch (error) {
   console.error('Fixture browser check failed. Network failures:', networkFailures);
   throw error;
