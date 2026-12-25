@@ -19,7 +19,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .text-link { display: inline-flex; min-height: 2.75rem; align-items: center; font-size: var(--type-small); text-decoration: underline; }
 .site-header { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--line); background: var(--surface); }
 .site-header > .site-shell { container: site-header / inline-size; }
-.site-header-row { height: 4.75rem; }
 .site-header-row > .axi-title, .site-header-actions { flex-shrink: 0; }
 .site-navigation { display: none; align-items: center; gap: var(--space-4); white-space: nowrap; flex-shrink: 0; }
 .site-header-actions > .account-cta { display: none; }
@@ -264,7 +263,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .home-link { display: inline-flex; min-height: 2.75rem; align-items: center; margin-top: var(--space-8); color: var(--ink-muted); font-size: var(--type-small); text-decoration: underline; }
 .not-found-page .page { min-height: 60vh; }
 @media (max-width: 1023px) {
-  .site-header-row { height: 4.25rem; }
   .feature-row { gap: var(--space-8); }
   .platform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .faq-section > .site-shell { grid-template-columns: 1fr; gap: 0; }
@@ -371,12 +369,19 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #retry-refresh { justify-self: start; }
 
 .storage-list { margin: 0; padding: 0; list-style: none; }
-.storage-list li { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-4); border-top: 1px solid var(--line); }
+.storage-list li { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-top: 1px solid var(--line); }
+.storage-list li:has(:checked) { background: var(--surface-raise); }
 .storage-list li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .storage-list strong, .storage-list small { display: block; unicode-bidi: plaintext; }
 .storage-list small { color: var(--ink-muted); font-size: var(--type-small); line-height: 1.55; }
-#archive { margin: auto; width: min(32rem, 92vw); padding: var(--space-6); color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
-#archive::backdrop { background: rgb(0 0 0 / 55%); }
+.storage-list small:nth-child(3), .storage-list small:nth-child(4) { display: inline; }
+.storage-list small:nth-child(4)::before { content: " · "; }
+@media (min-width: 900px) {
+  .storage-list li > :first-child > span { display: grid; flex: 1; grid-template-columns: 1.2fr 1fr 12rem 6rem; column-gap: var(--space-4); }
+  .storage-list small:last-child { grid-column: 1 / -1; }
+  .storage-list small:nth-child(4) { text-align: end; }
+  .storage-list small:nth-child(4)::before { content: none; }
+}
 #usage { width: 100%; appearance: none; height: .625rem; background: var(--line); border: 0; }
 #usage::-webkit-progress-bar { background: var(--line); }
 #usage::-webkit-progress-value { background: var(--ink); }
@@ -385,6 +390,14 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #options summary { padding-block: var(--space-4); cursor: pointer; font-weight: var(--weight-label); }
 #filters { padding-bottom: var(--space-4); }
 #review-panel .account-notice { margin: 0; }
-#mailbox :is(#selection, #review-title, #results), #feedback { scroll-margin-top: var(--space-24); }
-#selection { font-size: var(--type-small); }
+#mailbox :is(button, input, [tabindex]), #feedback { scroll-margin-top: var(--space-24); }
+#selection { position: sticky; top: var(--space-16); z-index: 1; padding-block: var(--space-2); background: var(--surface); border-bottom: 1px solid var(--line); font-size: var(--type-small); gap: var(--space-1) var(--space-3); }
+#selected { flex: 1; }
+#messages :is(input, button) { scroll-margin-top: 12rem; }
+@media (max-width: 700px) {
+  #selection, #selection .account-check { font-size: var(--type-label); }
+  #selection #clear { width: 2.75rem; font-size: 0; text-decoration: none; }
+  #selection #clear::before { content: "×"; font-size: var(--type-body); }
+  #selection .storage-line { width: 100%; justify-content: space-between; gap: var(--space-1); }
+}
 .storage-list .account-check > span { min-width: 0; }

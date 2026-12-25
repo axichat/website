@@ -5,7 +5,7 @@ export async function validateArchive(blob: Blob, signal: AbortSignal) {
     useWebWorkers: false, strictness: "strict", filenameValidation: "strict",
     checkSignature: true, checkOverlappingEntry: true,
   });
-  const files = new Set<string>();
+  const files = new Map<string, string>();
   let manifest: unknown;
   try {
     for await (const entry of reader.getEntriesGenerator()) {
@@ -17,7 +17,7 @@ export async function validateArchive(blob: Blob, signal: AbortSignal) {
         manifest = JSON.parse(await entry.getData(new TextWriter(), { signal }));
       } else {
         if (!name.endsWith(".eml") || files.has(name)) throw new Error("Unexpected export entry");
-        files.add(name);
+        files.set(name, entry.uncompressedSize + "/" + entry.crc32);
         await entry.getData(new WritableStream<Uint8Array>(), { signal });
       }
     }
@@ -30,5 +30,5 @@ export async function validateArchive(blob: Blob, signal: AbortSignal) {
     files.has(name) && Array.isArray(ids) && ids.every(id => typeof id === "string" && id.length > 0))) {
     throw new Error("Invalid folder mapping");
   }
-  return files.size;
+  return { count: files.size, inventory: [...files.values()].sort().join(",") };
 }

@@ -6,7 +6,7 @@ export const folders = JSON.stringify({'message.eml': ['inbox']});
 export function messageZip(count, part = 1) {
   const names = Array.from({length: count}, (_, i) => `message-${part}-${i}.eml`);
   return zipFixture({
-    ...Object.fromEntries(names.map(name => [name, original])),
+    ...Object.fromEntries(names.map(name => [name, original + name])),
     'folders.json': JSON.stringify(Object.fromEntries(names.map(name => [name, ['inbox']]))),
   });
 }

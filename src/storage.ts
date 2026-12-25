@@ -2,7 +2,7 @@ import { AccountApi, ApiError, readPublicConfig } from "./account-api";
 import { setUpAccountFields } from "./account-fields";
 import { byId, clearFields, credentialsFrom, message } from "./account-ui";
 import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, selectionLimit,
-  storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
+  storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Parts, type Preview, type StorageCredentials, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
 const button = (id: string) => byId<HTMLButtonElement>(id);
@@ -13,7 +13,7 @@ const filters = byId<HTMLFormElement>("filters");
 const folder = byId<HTMLSelectElement>("folder");
 const workspace = byId<HTMLFieldSetElement>("workspace");
 const browse = byId<HTMLFieldSetElement>("browse");
-const archive = byId<HTMLDialogElement>("archive");
+const archive = byId("archive");
 const feedback = byId("feedback");
 const selection = new Set<string>();
 const urls = new Set<string>();
@@ -22,50 +22,42 @@ let credentials: StorageCredentials | undefined;
 let request: AbortController | undefined;
 let folders = new Map<string, string>();
 let page: Page | undefined;
-let filter: Filter = {};
-let sort = "largest";
+const defaultQuery: { filter: Filter; sort: string } = { filter: {}, sort: "largest" };
+let query = defaultQuery;
 let filtersEdited = false;
 let preview: Preview | undefined;
 let deletionReport: { text: string; failed: boolean } | undefined;
 let idleAt = Date.now();
 let hiddenAt: number | undefined;
 let expiry: number | undefined;
-let reviewTimer: number | undefined;
-let exportTimer: number | undefined;
+let panelTimer: number | undefined;
 
 function size(bytes: number) {
   if (bytes > 0 && bytes < 0.01 * 1024 ** 2) return "<0.01 MiB";
   return (bytes / 1024 ** 2).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " MiB";
 }
 
-function closeExport() {
-  clearTimeout(exportTimer);
-  archive.close();
-  byId("parts").replaceChildren();
-  byId("export-summary").textContent = "";
-  message(byId("archive-feedback"), "");
-}
-
-function closeReview() {
-  clearTimeout(reviewTimer);
+function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh") {
+  clearTimeout(panelTimer);
+  browse.disabled = browse.hidden = panel !== "browse";
+  byId("mailbox-info").hidden = panel === "retry-refresh";
+  button("retry-refresh").hidden = panel !== "retry-refresh";
+  byId("review-panel").hidden = panel !== "review-panel";
+  archive.hidden = panel !== "archive";
   preview = undefined;
-  byId("review-panel").hidden = true;
-  browse.hidden = !page;
   byId("preview").replaceChildren();
-  byId("summary").textContent = byId("prompt").textContent = input("count").value = "";
+  byId("parts").replaceChildren();
+  for (const id of ["summary", "prompt", "export-summary", "export-progress"]) byId(id).textContent = "";
+  input("count").value = "";
   button("delete").disabled = true;
 }
 
 function clearMailbox() {
   page = undefined;
-  closeReview();
-  browse.disabled = true;
-  byId("mailbox-info").hidden = true;
-  button("retry-refresh").hidden = false;
+  showPanel("retry-refresh");
   selection.clear();
   folders.clear();
-  filter = {};
-  sort = "largest";
+  query = defaultQuery;
   filtersEdited = false;
   filters.reset();
   byId<HTMLDetailsElement>("options").open = false;
@@ -83,7 +75,6 @@ function signOut(reason = "") {
   credentials = undefined;
   deletionReport = undefined;
   clearTimeout(expiry);
-  closeExport();
   clearMailbox();
   urls.forEach(url => URL.revokeObjectURL(url));
   urls.clear();
@@ -96,8 +87,8 @@ function signOut(reason = "") {
   byId("login").hidden = false;
   loginFields.disabled = !api;
   workspace.disabled = false;
-  message(feedback, reason);
-  if (reason) feedback.focus();
+  if (reason) notify(reason);
+  else message(feedback, "");
 }
 
 function checkTime(activity = false) {
@@ -118,55 +109,43 @@ function checkTime(activity = false) {
 }
 
 function notify(text: string, error = false) {
-  const target = archive.open ? byId("archive-feedback") : feedback;
-  message(target, text, error ? "error" : "neutral");
-  if (text) target.scrollIntoView({ block: "nearest" });
+  message(feedback, text, error ? "error" : "neutral");
+  feedback.focus();
 }
 
-async function run(task: (signal: AbortSignal) => Promise<void>) {
+async function run(task: (signal: AbortSignal) => Promise<void>, failure = "") {
   if (request || !credentials) return;
   const controller = request = new AbortController();
   loginFields.disabled = workspace.disabled = true;
   workspace.setAttribute("aria-busy", "true");
-  byId("parts").inert = true;
   if (!deletionReport) message(feedback, "");
-  message(byId("archive-feedback"), "");
   try {
     await task(controller.signal);
   } catch (error) {
     if (controller.signal.aborted) return;
-    const reason = (deletionReport ? deletionReport.text + ". " : "") + storageError(error);
-    if (!byId("login").hidden || (error instanceof ApiError && error.status === 401)) {
-      signOut(reason);
-    } else {
-      if (error instanceof ApiError && error.status === 409) {
-        if (archive.open) {
-          closeExport();
-          notify("Export expired or unavailable. Prepare a new export.", true);
-          return;
-        }
-        closeReview();
-      }
-      notify(reason, true);
-      if (!page) feedback.focus();
+    const reason = (deletionReport ? deletionReport.text + ". " : failure) + storageError(error);
+    const status = error instanceof ApiError ? error.status : 0;
+    if (!byId("login").hidden || status === 401) return signOut(reason);
+    if (!archive.hidden && status === 409) {
+      showPanel("browse");
+      return notify("Export expired or unavailable. Prepare a new export.", true);
     }
+    message(byId("export-progress"), "");
+    notify(reason, true);
   } finally {
     if (request === controller) request = undefined;
     if (!request) {
       loginFields.disabled = workspace.disabled = false;
       workspace.setAttribute("aria-busy", "false");
-      byId("parts").inert = false;
     }
   }
 }
 
-async function post<T>(signal: AbortSignal, path: string, fields: Record<string, unknown> = {}) {
-  const data = await api.request<T>("/api/storage/" + path, {
+function post<T>(signal: AbortSignal, path: string, fields: Record<string, unknown> = {}) {
+  return api.request<T>("/api/storage/" + path, {
     method: "POST", body: { ...fields, ...credentials }, signal,
     timeoutMs: path === "export" ? transferTimeoutMs : undefined,
   });
-  if (signal.aborted) throw new ApiError("cancelled");
-  return data;
 }
 
 function updateSelection() {
@@ -182,7 +161,7 @@ function updateSelection() {
   toggle.indeterminate = checked > 0 && checked < rows.length;
   toggle.disabled = !rows.length || (!checked && selection.size >= selectionLimit);
   byId("selected").textContent = selection.size + " of " + selectionLimit + " selected across pages";
-  for (const id of ["review", "export-selected", "clear"]) button(id).hidden = !selection.size;
+  button("clear").hidden = byId("selection-actions").hidden = !selection.size;
 }
 
 async function save(signal: AbortSignal, fields: DownloadRequest) {
@@ -201,35 +180,37 @@ function renderMail(mail: Mail, selectable: boolean) {
   const row = document.createElement("li");
   const label = document.createElement(selectable ? "label" : "div");
   const details = document.createElement("span");
-  const subject = document.createElement("strong");
-  subject.textContent = mail.subject || "(No subject)";
-  details.append(subject);
-  for (const line of [mail.from, [new Date(mail.receivedAt).toLocaleString(), size(mail.size),
-    ...mail.folderIds.map(id => folders.get(id) ?? id), mail.hasAttachment ? "Attachment" : ""].filter(Boolean).join(" · ")]) {
-    const meta = document.createElement("small");
-    meta.textContent = line;
-    details.append(meta);
+  const subject = mail.subject || "(No subject)";
+  for (const value of [subject, mail.from, new Date(mail.receivedAt).toLocaleString(), size(mail.size),
+    [...mail.folderIds.map(id => folders.get(id) ?? id), mail.hasAttachment ? "Attachment" : ""].filter(Boolean).join(" · ")]) {
+    const field = document.createElement(details.childElementCount ? "small" : "strong");
+    field.textContent = value;
+    details.append(field);
   }
   row.append(label);
   if (selectable) {
     label.className = "account-check";
     const box = document.createElement("input");
     box.type = "checkbox";
-    box.onchange = () => {
-      if (!box.checked) selection.delete(mail.id);
-      else if (selection.size < selectionLimit) selection.add(mail.id);
-      updateSelection();
-    };
+    box.onchange = () => select([mail], box.checked);
     label.append(box);
     const original = document.createElement("button");
     original.className = "text-action";
     original.textContent = "Save .eml";
-    original.setAttribute("aria-label", "Save .eml for " + subject.textContent);
+    original.setAttribute("aria-label", "Save .eml for " + subject);
     original.onclick = () => run(signal => save(signal, { id: mail.id }));
     row.append(original);
   }
   label.append(details);
   return row;
+}
+
+function select(messages: Mail[], checked: boolean) {
+  for (const { id } of messages) {
+    if (!checked) selection.delete(id);
+    else if (selection.size < selectionLimit) selection.add(id);
+  }
+  updateSelection();
 }
 
 function showStatus(data: StorageStatus) {
@@ -250,77 +231,87 @@ function showStatus(data: StorageStatus) {
   folder.replaceChildren(new Option("All folders", ""), ...data.folders.map(f => new Option(f.name, f.id)));
 }
 
-async function list(signal: AbortSignal, offset: number, query?: { filter: Filter; sort: string; status?: StorageStatus }) {
-  const { filter: applied, sort: order } = query ?? { filter, sort };
-  const data = parsePage(await post<Page>(signal, "messages", { filter: applied, sort: order, offset }), offset);
+async function list(signal: AbortSignal, offset: number, next?: typeof defaultQuery, status?: StorageStatus) {
+  const data = parsePage(await post<Page>(signal, "messages", { ...(next ?? query), offset }), offset);
   if (signal.aborted) return;
-  if (query?.status) {
-    showStatus(query.status);
-    filters.reset();
-  }
-  if (query) {
+  if (status) showStatus(status);
+  if (next) {
+    query = next;
+    if (next === defaultQuery) filters.reset();
     selection.clear();
     filtersEdited = false;
   }
   page = data;
-  filter = applied;
-  sort = order;
+  const filtered = Object.keys(query.filter).length > 0;
   byId<HTMLDetailsElement>("options").open = filtersEdited;
   button("previous").disabled = !offset;
   button("next").disabled = offset + pageSize >= data.total;
-  button("export-filter").hidden = !Object.keys(filter).length;
+  button("export-filter").hidden = !filtered;
   button("export-filter").disabled = filtersEdited || !data.total;
-  button("to-selection").hidden = !data.messages.length;
   byId("results").textContent = data.messages.length ?
     (offset + 1) + "–" + (offset + data.messages.length) + " of " + data.total +
-    (Object.keys(filter).length ? " matching messages" : " messages") : "No messages on this page.";
+    (filtered ? " matching messages" : " messages") : "No messages on this page.";
   byId("messages").replaceChildren(...data.messages.map(m => renderMail(m, true)));
   updateSelection();
-  if (query?.status) {
-    browse.disabled = browse.hidden = false;
-    byId("mailbox-info").hidden = false;
-    button("retry-refresh").hidden = true;
-  }
+  if (status) showPanel("browse");
 }
 
 async function refresh(signal: AbortSignal) {
   const status = parseStatus(await post<StorageStatus>(signal, "status"));
   if (signal.aborted) return;
-  await list(signal, 0, { filter: {}, sort: "largest", status });
+  await list(signal, 0, defaultQuery, status);
   if (signal.aborted) return;
   if (deletionReport) {
     notify(deletionReport.text, deletionReport.failed);
     deletionReport = undefined;
-    feedback.focus();
   }
 }
 
-function prepare(fields: { ids?: string[]; filter?: Filter }) {
+function renderParts(plan: ExportPlan, checked: Parts, first = 1) {
+  const parts = byId("parts");
+  parts.replaceChildren();
+  const action = (name: string, handler: () => void) => {
+    const item = document.createElement("button");
+    item.textContent = name;
+    item.className = "secondary-action";
+    item.onclick = handler;
+    parts.append(item);
+  };
+  if (first > 1) action("Previous parts", () => renderParts(plan, checked, first - 10));
+  for (let part = first; part < first + 10 && part <= plan.parts; part++) {
+    action("Download part " + part + (checked.has(part) ? " ✓" : ""), () => run(async signal => {
+      const progress = byId("export-progress");
+      message(progress, "Downloading part " + part + "…");
+      await save(signal, { plan, part, checked });
+      if (signal.aborted) return;
+      renderParts(plan, checked, first);
+      const repeated = new Set([...checked.values()].map(p => p.inventory)).size < checked.size;
+      message(progress, repeated ? "Two ZIP parts appear to contain the same messages. Check your backup before deleting email." :
+        checked.size + " of " + plan.parts + " requested. Check your downloads before deleting email.", repeated ? "error" : "neutral");
+      progress.focus();
+    }));
+  }
+  if (first + 10 <= plan.parts) action("More parts", () => renderParts(plan, checked, first + 10));
+}
+
+function prepare(origin: string, fields: { ids?: string[]; filter?: Filter }) {
   return run(async signal => {
+    if (preview) showPanel("browse");
+    notify("Preparing export…");
     const plan = parseExport(await post<ExportPlan>(signal, "export", fields), fields.ids);
     if (signal.aborted) return;
+    message(feedback, "");
+    showPanel("archive");
+    button("close").value = origin;
+    byId("archive-title").focus();
     byId("export-summary").textContent = plan.count + (plan.count === 1 ? " message" : " messages") +
       " · " + size(plan.bytes) + " · " + plan.parts + (plan.parts === 1 ? " ZIP file" : " ZIP files");
-    const parts = byId("parts");
-    const counts = new Map<number, number>();
-    const render = (first: number) => {
-      parts.replaceChildren();
-      const action = (name: string, handler: () => void) => {
-        const item = document.createElement("button");
-        item.textContent = name;
-        item.className = "secondary-action";
-        item.onclick = handler;
-        parts.append(item);
-      };
-      if (first > 1) action("Previous parts", () => render(first - 10));
-      for (let part = first; part < first + 10 && part <= plan.parts; part++) {
-        action("Download part " + part, () => run(s => save(s, { plan, part, counts })));
-      }
-      if (first + 10 <= plan.parts) action("More parts", () => render(first + 10));
-    };
-    render(1);
-    archive.showModal();
-    exportTimer = window.setTimeout(() => { closeExport(); notify("Export expired. Prepare a new export."); }, 1800000);
+    renderParts(plan, new Map());
+    panelTimer = window.setTimeout(() => {
+      request?.abort();
+      showPanel("browse");
+      notify("Export expired. Prepare a new export.");
+    }, 1800000);
   });
 }
 
@@ -347,10 +338,6 @@ function bindings() {
   };
   button("sign-out").onclick = () => { signOut(); input("storage-username").focus(); };
   button("retry-refresh").onclick = button("refresh").onclick = () => run(refresh);
-  button("to-selection").onclick = () => {
-    byId("selection").scrollIntoView({ block: "center" });
-    (selection.size ? button("export-selected") : input("select-page")).focus({ preventScroll: true });
-  };
   filters.oninput = filters.onchange = () => { filtersEdited = button("export-filter").disabled = true; };
   filters.onsubmit = event => {
     event.preventDefault();
@@ -366,34 +353,26 @@ function bindings() {
     }
     run(signal => list(signal, 0, { filter: applied, sort: byId<HTMLSelectElement>("sort").value }));
   };
-  button("reset-filters").onclick = () => {
-    run(async signal => {
-      await list(signal, 0, { filter: {}, sort: "largest" });
-      if (!signal.aborted) filters.reset();
-    });
-  };
+  button("reset-filters").onclick = () => run(signal => list(signal, 0, defaultQuery));
   for (const [id, increment] of [["previous", -pageSize], ["next", pageSize]] as const) {
     button(id).onclick = () => run(async signal => {
       await list(signal, page!.offset + increment);
       if (!signal.aborted) byId("results").scrollIntoView({ block: "center" });
     });
   }
-  input("select-page").onchange = () => {
-    const clearPage = !input("select-page").checked || selection.size >= selectionLimit;
-    for (const mail of page!.messages) {
-      if (clearPage) selection.delete(mail.id);
-      else if (selection.size < selectionLimit) selection.add(mail.id);
-    }
-    updateSelection();
-  };
+  input("select-page").onchange = () => select(page!.messages, input("select-page").checked && selection.size < selectionLimit);
   button("clear").onclick = () => { selection.clear(); updateSelection(); };
-  button("export-all").onclick = () => prepare({});
-  button("export-filter").onclick = () => { if (!filtersEdited) prepare({ filter }); };
-  button("export-selected").onclick = button("backup").onclick = () => prepare({ ids: [...selection] });
-  button("close").onclick = closeExport;
-  archive.oncancel = event => { event.preventDefault(); closeExport(); };
+  button("export-all").onclick = () => prepare("export-all", {});
+  button("export-filter").onclick = () => prepare("export-filter", { filter: query.filter });
+  button("export-selected").onclick = () => prepare("export-selected", { ids: [...selection] });
+  button("backup").onclick = () => prepare("review", { ids: [...selection] });
+  button("close").onclick = () => {
+    const origin = button("close").value;
+    showPanel("browse");
+    button(origin).focus();
+  };
   button("cancel").onclick = button("back").onclick = () => {
-    closeReview();
+    showPanel("browse");
     message(feedback, "");
     button("review").focus();
   };
@@ -401,19 +380,17 @@ function bindings() {
     const ids = [...selection];
     const data = parsePreview(await post<Preview>(signal, "delete/preview", { ids }), ids);
     if (signal.aborted) return;
+    showPanel("review-panel");
     preview = data;
-    browse.hidden = true;
-    byId("review-panel").hidden = false;
     byId("summary").textContent = data.count + " selected · " + size(data.bytes) + " (" + data.bytes.toLocaleString() + " bytes) · Preview valid for five minutes";
     byId("preview").replaceChildren(...data.messages.map(m => renderMail(m, false)));
     byId("prompt").textContent = "Type " + data.count + " to confirm permanent deletion";
     const title = byId("review-title");
     title.focus({ preventScroll: true });
     title.scrollIntoView({ block: "start" });
-    reviewTimer = window.setTimeout(() => {
-      closeReview();
-      message(feedback, "Preview expired. Review the selection again.");
-      if (!archive.open) feedback.focus();
+    panelTimer = window.setTimeout(() => {
+      showPanel("browse");
+      notify("Preview expired. Review the selection again.");
     }, 300000);
   });
   input("count").oninput = () => {
@@ -426,24 +403,15 @@ function bindings() {
     const ids = [...selection];
     run(async signal => {
       clearMailbox();
-      let result;
-      try {
-        result = parseResult(await post<{ deleted: string[]; failed: string[] }>(signal, "delete/confirm", { token, count }), ids);
-      } catch (error) {
-        if (signal.aborted || (error instanceof ApiError && error.status === 401)) throw error;
-        notify(error instanceof ApiError && error.status === 409 ? storageError(error) :
-          "Deletion could not be confirmed. Refresh the mailbox before taking further action. " + storageError(error), true);
-        feedback.focus();
-        return;
-      }
+      const result = parseResult(await post<{ deleted: string[]; failed: string[] }>(signal, "delete/confirm", { token, count }), ids);
       if (signal.aborted) return;
       deletionReport = {
         text: result.deleted.length + " deleted · " + result.failed.length + " failed",
         failed: result.failed.length > 0,
       };
-      notify(deletionReport.text, deletionReport.failed);
+      message(feedback, deletionReport.text, deletionReport.failed ? "error" : "neutral");
       await refresh(signal);
-    });
+    }, "Deletion could not be confirmed. Refresh the mailbox before taking further action. ");
   };
 }
 

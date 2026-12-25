@@ -62,7 +62,7 @@ test("storage errors never echo server data", () => {
 });
 
 test("original downloads omit cookies, reject redirects, wrong types and truncated bodies", async context => {
-  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" });
+  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, (...args) => fetch(...args));
   const credentials = { username: "+001alice", password: "synthetic" };
   const signal = new AbortController().signal;
   const run = () => download(api, credentials, signal, { id: "m1" });
@@ -88,7 +88,7 @@ test("original downloads omit cookies, reject redirects, wrong types and truncat
 test("ZIP exports require intact messages and a matching folder manifest", async () => {
   const signal = new AbortController().signal;
   const verify = (data: Uint8Array) => validateArchive(new Blob([data]), signal);
-  assert.equal(await verify(await zipFixture()), 1);
+  assert.equal((await verify(await zipFixture())).count, 1);
   const stored = await zipFixture(undefined, 0);
   await verify(stored);
   await assert.rejects(verify(stored.slice(0, -15)));
@@ -108,11 +108,11 @@ test("ZIP exports require intact messages and a matching folder manifest", async
 });
 
 test("ZIP parts match the plan across out-of-order downloads and retries", async context => {
-  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" });
+  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, (...args) => fetch(...args));
   const credentials = { username: "fixture", password: "synthetic" };
   const signal = new AbortController().signal;
   const plan = { token: "opaque", count: 5, parts: 2, bytes: 500 };
-  const counts = new Map<number, number>();
+  const checked = new Map();
   let messages = 0;
   context.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     const body = JSON.parse(String(options.body));
@@ -121,7 +121,7 @@ test("ZIP parts match the plan across out-of-order downloads and retries", async
   });
   const run = (part: number, size: number) => {
     messages = size;
-    return download(api, credentials, signal, { plan, part, counts });
+    return download(api, credentials, signal, { plan, part, checked });
   };
   const mismatch = { code: "export_count_mismatch" };
   await assert.rejects(run(2, 5), mismatch);
@@ -129,11 +129,11 @@ test("ZIP parts match the plan across out-of-order downloads and retries", async
   await run(2, 3);
   await assert.rejects(run(1, 1), mismatch);
   await assert.rejects(run(1, 3), mismatch);
-  assert.deepEqual([...counts], [[2, 3]]);
+  assert.deepEqual([...checked].map(([part, info]) => [part, info.count]), [[2, 3]]);
   await run(1, 2);
   await run(2, 3);
-  assert.deepEqual([...counts], [[2, 3], [1, 2]]);
-  counts.clear();
+  assert.deepEqual([...checked].map(([part, info]) => [part, info.count]), [[2, 3], [1, 2]]);
+  checked.clear();
   plan.parts = 1;
   await assert.rejects(run(1, 4), mismatch);
   await assert.rejects(run(1, 6), mismatch);

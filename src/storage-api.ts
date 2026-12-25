@@ -10,7 +10,9 @@ export type StorageStatus = { usedBytes: number | null; limitBytes: number; fold
 export type Page = { messages: Mail[]; total: number; offset: number };
 export type Preview = { messages: Mail[]; token: string; count: number; bytes: number };
 export type ExportPlan = { token: string; count: number; parts: number; bytes: number };
-type ExportPart = { plan: ExportPlan; part: number; counts: Map<number, number> };
+type PartSummary = { count: number; inventory: string };
+export type Parts = Map<number, PartSummary>;
+type ExportPart = { plan: ExportPlan; part: number; checked: Parts };
 export type DownloadRequest = { id: string } | ExportPart;
 export const pageSize = 50;
 export const selectionLimit = 100;
@@ -69,57 +71,43 @@ export function parseExport(data: ExportPlan, selected?: string[]) {
   return data;
 }
 
-function recordPart({ plan, part, counts }: ExportPart, count: number) {
-  let total = count;
-  for (const [index, messages] of counts) {
-    if (index !== part) total += messages;
-  }
-  const remaining = plan.parts - counts.size - (counts.has(part) ? 0 : 1);
-  if (total > plan.count - remaining || (remaining === 0 && total !== plan.count)) {
-    throw new ApiError("export_count_mismatch");
-  }
-  counts.set(part, count);
+function recordPart({ plan, part, checked }: ExportPart, summary: PartSummary) {
+  const others = [...checked].filter(([index]) => index !== part);
+  const total = others.reduce((n, [, item]) => n + item.count, summary.count);
+  const remaining = plan.parts - others.length - 1;
+  if (total > plan.count - remaining || (!remaining && total !== plan.count)) throw new ApiError("export_count_mismatch");
+  checked.set(part, summary);
 }
 
 export async function download(api: AccountApi, credentials: StorageCredentials, signal: AbortSignal,
   request: DownloadRequest) {
   const original = "id" in request;
   const mime = original ? "message/rfc822" : "application/zip";
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  signal.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(abort, transferTimeoutMs);
-  try {
-    if (signal.aborted) throw new ApiError("cancelled");
-    const response = await fetch(api.config.backendBaseUrl + "/api/storage/" + (original ? "download" : "export"), {
-      method: "POST", credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
-      headers: { "Content-Type": "application/json", Accept: mime },
-      body: JSON.stringify({ ...credentials, ...(original ? { id: request.id } : { token: request.plan.token, part: request.part }) }),
-      signal: controller.signal,
-    });
-    if (response.status !== 200) throw new ApiError("download_failed", response.status);
-    check(response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === mime);
-    const blob = await response.blob();
-    const length = response.headers.get("Content-Length");
-    check(blob.size > 0);
-    if (length !== null && response.type !== "cors" && !response.headers.has("Content-Encoding")) {
-      check(blob.size === Number(length));
-    }
-    if (!original) {
-      const { validateArchive } = await import("./storage-archive");
-      let count;
-      try {
-        count = await validateArchive(blob, controller.signal);
-      } catch {
-        throw new ApiError("invalid_archive");
+  const fields = original ? { id: request.id } : { token: request.plan.token, part: request.part };
+  return api.request<Blob>("/api/storage/" + (original ? "download" : "export"), {
+    method: "POST", body: { ...credentials, ...fields }, accept: mime, signal, timeoutMs: transferTimeoutMs,
+    async read(response, transfer) {
+      if (response.status !== 200) throw new ApiError("download_failed", response.status);
+      check(response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === mime);
+      const blob = await response.blob();
+      const length = response.headers.get("Content-Length");
+      check(blob.size > 0);
+      if (length !== null && response.type !== "cors" && !response.headers.has("Content-Encoding")) {
+        check(blob.size === Number(length));
       }
-      recordPart(request, count);
-    }
-    return blob;
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", abort);
-  }
+      if (!original) {
+        const { validateArchive } = await import("./storage-archive");
+        let summary;
+        try {
+          summary = await validateArchive(blob, transfer);
+        } catch {
+          throw new ApiError("invalid_archive");
+        }
+        recordPart(request, summary);
+      }
+      return blob;
+    },
+  });
 }
 
 export function storageError(error: unknown) {

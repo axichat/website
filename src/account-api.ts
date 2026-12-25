@@ -55,7 +55,10 @@ export function parseChallenge(payload: unknown, method: "email" | "totp"): Chal
 
 export class AccountApi {
   constructor(public config: PublicConfig, private fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {}
-  async request<T>(path: string, options: { method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
+  async request<T>(path: string, options: {
+    method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number;
+    accept?: string; read?: (response: Response, signal: AbortSignal) => Promise<T>;
+  } = {}): Promise<T> {
     const controller = new AbortController();
     const abort = () => controller.abort();
     options.signal?.addEventListener("abort", abort, { once: true });
@@ -64,8 +67,9 @@ export class AccountApi {
     const timer = setTimeout(() => { timeout = true; controller.abort(); }, options.timeoutMs ?? 45000);
     try {
       const response = await this.fetcher(`${this.config.backendBaseUrl}${path}`, { method: options.method ?? "GET", credentials: "omit", cache: "no-store", redirect: "error", signal: controller.signal,
-        headers: { Accept: "application/json", ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}) },
+        referrerPolicy: "no-referrer", headers: { Accept: options.accept ?? "application/json", ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}) },
         body: options.body === undefined ? undefined : JSON.stringify(options.body) });
+      if (options.read) return await options.read(response, controller.signal);
       const retryAt = retryAfter(response.headers.get("Retry-After"));
       let payload: unknown;
       try { payload = await response.json(); }

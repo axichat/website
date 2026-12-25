@@ -81,18 +81,29 @@
             <div class="storage-line" id="selection">
               <label class="account-check"><input id="select-page" type="checkbox">Select page</label>
               <span id="selected" role="status"></span>
-              <button class="text-action" type="button" id="clear">Clear selection</button>
-              <button class="secondary-action" type="button" id="export-selected">Export selected</button>
-              <button class="text-action" type="button" id="review">Review deletion</button>
+              <button class="text-action" type="button" id="clear" aria-label="Clear selection">Clear selection</button>
+              <div class="storage-line" id="selection-actions" hidden>
+                <button class="secondary-action" type="button" id="export-selected">Export selected</button>
+                <button class="text-action" type="button" id="review">Review deletion</button>
+              </div>
             </div>
             <p id="results" tabindex="-1" class="account-help"></p>
             <ul id="messages" class="storage-list"></ul>
             <div class="storage-line">
-              <button class="text-action" id="to-selection" type="button">Back to selection</button>
               <button class="secondary-action" type="button" id="previous">Previous</button>
               <button class="secondary-action" type="button" id="next">Next</button>
             </div>
           </fieldset>
+          <section id="archive" class="form-stack" aria-labelledby="archive-title" hidden>
+            <div class="storage-line">
+              <h2 id="archive-title" tabindex="-1" class="account-section-heading">Download export</h2>
+              <button id="close" class="text-action" type="button">Close</button>
+            </div>
+            <p id="export-summary"></p>
+            <p class="account-help">Download each ZIP separately within 30 minutes. Each part includes the original .eml files and a folders.json manifest. Keep these files private.</p>
+            <div class="storage-line" id="parts"></div>
+            <p id="export-progress" class="status-message" role="status" tabindex="-1"></p>
+          </section>
           <section id="review-panel" class="form-stack" aria-labelledby="review-title" hidden>
             <h2 id="review-title" class="account-section-heading" tabindex="-1" aria-describedby="summary deletion-warning">Review permanent deletion</h2>
             <p id="summary"></p>
@@ -112,18 +123,6 @@
           </section>
         </fieldset>
       </div>
-      <dialog id="archive" aria-labelledby="archive-title">
-        <div class="form-stack">
-          <div class="storage-line">
-            <h2 id="archive-title" class="account-section-heading">Download export</h2>
-            <button id="close" class="text-action" type="button">Close</button>
-          </div>
-          <p id="export-summary"></p>
-          <p class="account-help">Download each ZIP separately within 30 minutes. Each part includes the original .eml files and a folders.json manifest. Keep these files private.</p>
-          <div class="storage-line" id="parts"></div>
-          <p id="archive-feedback" class="status-message" role="status"></p>
-        </div>
-      </dialog>
     </main>
     <!-- AXICHAT_FOOTER -->
     <script type="module" src="/src/storage.ts"></script>
