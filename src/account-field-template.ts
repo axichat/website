@@ -9,7 +9,6 @@ type FieldOptions = {
   class?: string;
   registration?: boolean;
   confirmation?: boolean;
-  passwordLabel?: string;
 };
 
 const escape = (value: string) => value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
@@ -35,8 +34,8 @@ export function renderAccountFields(html: string): string {
         </div>
       </div>`;
     }
-    const label = escape(options.passwordLabel ?? (options.confirmation ? "Confirm password" : "Password"));
-    const toggleLabel = options.confirmation ? "password confirmation" : label.toLowerCase();
+    const label = options.confirmation ? "Confirm password" : "Password";
+    const toggleLabel = options.confirmation ? "password confirmation" : "password";
     const constraints = options.registration ? ' minlength="8" maxlength="64"' : "";
     return `<div class="${classes}">
       <label for="${id}">${label}</label>

@@ -1,6 +1,5 @@
 import { AccountApi, ApiError, type Credentials } from "./account-api";
 
-export type StorageCredentials = Credentials & { xmpp_password?: string };
 export type Filter = { folderId?: string; after?: string; before?: string; minBytes?: number };
 export type Mail = {
   id: string; subject: string; from: string; receivedAt: string;
@@ -79,7 +78,7 @@ function recordPart({ plan, part, checked }: ExportPart, summary: PartSummary) {
   checked.set(part, summary);
 }
 
-export async function download(api: AccountApi, credentials: StorageCredentials, signal: AbortSignal,
+export async function download(api: AccountApi, credentials: Credentials, signal: AbortSignal,
   request: DownloadRequest) {
   const original = "id" in request;
   const mime = original ? "message/rfc822" : "application/zip";

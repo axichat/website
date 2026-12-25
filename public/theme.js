@@ -52,7 +52,11 @@
     for (var index = 0; index < badges.length; index += 1) {
       var badge = badges[index];
       var url = badge.getAttribute("data-status-badge") + "?theme=" + theme;
-      if (badge.getAttribute("src") !== url) badge.setAttribute("src", url);
+      if (badge.getAttribute("src") !== url) {
+        var replacement = badge.cloneNode(false);
+        replacement.setAttribute("src", url);
+        badge.parentNode.replaceChild(replacement, badge);
+      }
     }
   }
 

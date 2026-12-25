@@ -369,7 +369,7 @@ async function verifyWebsite() {
   const maintenanceAttempts = fixtures.calls.filter(call => call.path === '/api/signup' && call.data.localpart === '+000999');
   assert.equal(maintenanceAttempts.length, 2); assert.notEqual(maintenanceAttempts[0].key, maintenanceAttempts[1].key);
   const protectedCalls = fixtures.calls.filter(call => call.path !== '/api/signup');
-  assert(protectedCalls.every(call => call.data.password === fixtures.fixturePassword && (call.path.startsWith('/api/storage/') || !('xmpp_password' in call.data))));
+  assert(protectedCalls.every(call => call.data.password === fixtures.fixturePassword && !('xmpp_password' in call.data)));
   await assertPage('!Object.keys(localStorage).some(key => /password|token|secret|credential|session/i.test(key))');
 
 
