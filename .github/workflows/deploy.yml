@@ -41,6 +41,9 @@ jobs:
       - name: Validate built site
         run: npm run check:site
 
+      - name: Keep the license link working in older apps
+        run: cp dist/LICENSE.txt dist/license.txt
+
       - name: Prevent Jekyll processing
         run: touch dist/.nojekyll
 
