@@ -398,7 +398,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #parts button { width: 100%; justify-content: flex-start; border-top: 1px solid var(--line); color: var(--ink); }
 .storage-list td:nth-child(4) { text-wrap: balance; }
 #review-panel .account-notice { margin: 0; }
-#review-panel:has(#summary:empty) > :not(h2) { display: none; }
+#review-panel.preparing > :not(h2, #summary, .storage-line),
+#review-panel.preparing #backup { display: none; }
 #failed { overflow-wrap: anywhere; font-size: var(--type-small); }
 #failed summary { cursor: pointer; font-weight: var(--weight-label); }
 #failed-list li { padding-block: var(--space-2); border-bottom: 1px solid var(--line); unicode-bidi: plaintext; }

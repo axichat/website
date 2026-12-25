@@ -61,7 +61,7 @@ export async function storageFixture(path, data, response, send) {
 
 export async function checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials }) {
   const calls = (name) => fixtures.calls.filter(c=>c.path === '/api/storage/'+name);
-  const ready = () => wait('!document.querySelector("#workspace").disabled');
+  const ready = () => wait('document.querySelector("#workspace").getAttribute("aria-busy") !== "true"');
   const enter = async selector => {
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
     await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});
@@ -92,6 +92,11 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     window.confirmRequests = 0;
     window.fetch = (url, init) => {
       if (String(url).endsWith('/api/storage/delete/confirm')) window.confirmRequests++;
+      if (window.holdReview && String(url).endsWith('/api/storage/delete/preview')) {
+        window.holdReview = false;
+        window.reviewSignal = init.signal;
+        return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason), {once:true}));
+      }
       return originalFetch(url, init);
     };
   ` });
@@ -364,6 +369,37 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await enter('#messages .mail-tools button');
   await click('#sign-out');
   await assertPage('!document.querySelector("#mail-text")');
+  await signIn('pending');
+  for (const rebuilding of [false,true]) for (const back of [false,true]) {
+    if (rebuilding) {
+      await reviewPair();
+      await fill('#count','2');
+    } else await click('#messages input');
+    await evaluate('window.holdReview = true');
+    await click(rebuilding ? '#preview td:last-child button:last-child' : '#review');
+    await assertPage(`!window.holdReview && !window.reviewSignal.aborted &&
+      document.querySelector('#cancel:enabled').getClientRects().length &&
+      !document.querySelector('#confirm').getClientRects().length && !document.querySelector('#count').value`);
+    if (back) await evaluate('history.back()');
+    else await enter('#cancel');
+    await wait('!location.hash && !document.querySelector("#browse").hidden');
+    await ready();
+    await assertPage(`window.reviewSignal.aborted && document.activeElement.id==='review' &&
+      document.querySelectorAll('#messages input:checked').length===1 &&
+      document.querySelector('#delete').disabled && !document.querySelector('#preview').children.length`);
+    await click('#clear');
+  }
+  await reviewPair();
+  await assertPage('document.querySelector("#deletion-warning").textContent.includes("use Save .eml to check each original")');
+  await fill('#count','2');
+  await assertPage('!document.querySelector("#delete").disabled');
+  fixtures.failNextStorageRequest('preview',409);
+  await enter('#preview .mail-tools button');
+  await wait('!location.hash && !document.querySelector("#browse").hidden');
+  await assertPage(`document.querySelector('#feedback').textContent.includes('Refresh') &&
+    !document.querySelector('#count').value && document.querySelector('#delete').disabled &&
+    !document.querySelector('#preview').children.length && window.confirmRequests===6`);
+  await click('#sign-out');
   await signIn('edited');
   await reviewPair();await fill('#count','2');
   await enter('#preview td:last-child button:last-child');

@@ -82,10 +82,8 @@ function clearMailbox() {
 }
 
 function signOut(reason = "", leaving = false) {
-  request?.abort();
-  request = undefined;
+  abortRequest();
   credentials = undefined;
-  pending.hidden = true;
   if (!leaving && history.state?.storage) history.replaceState(null, "", location.pathname);
   main.classList.remove("signed-in");
   deletionReport = undefined;
@@ -102,7 +100,6 @@ function signOut(reason = "", leaving = false) {
   byId("mailbox").hidden = true;
   byId("login").hidden = false;
   loginFields.disabled = !api;
-  workspace.disabled = false;
   if (reason) notify(reason, true);
   else message(feedback, "");
 }
@@ -129,14 +126,36 @@ function notify(text: string, error = false) {
   feedback.focus();
 }
 
+function setBusy(busy: boolean) {
+  const preparing = busy && !reviewPanel.hidden && !preview;
+  reviewPanel.classList.toggle("preparing", preparing);
+  loginFields.disabled = busy;
+  workspace.disabled = busy && !preparing;
+  workspace.setAttribute("aria-busy", String(busy));
+  if (!busy) pending.hidden = true;
+}
+
+function abortRequest() {
+  request?.abort();
+  request = undefined;
+  setBusy(false);
+}
+
+function dismissPanel() {
+  const origin = reviewPanel.hidden ? button("close").value : "review";
+  abortRequest();
+  message(feedback, "");
+  showPanel("browse");
+  button(origin).focus();
+}
+
 async function run(task: (signal: AbortSignal) => Promise<void>, failure = "", focus?: () => HTMLElement | null) {
   if (request || !credentials) return;
   const controller = request = new AbortController();
-  loginFields.disabled = workspace.disabled = true;
-  workspace.setAttribute("aria-busy", "true");
+  setBusy(true);
   if (!deletionReport) message(feedback, "");
   const timer = window.setTimeout(() => {
-    if (request !== controller || !feedback.hidden || !archive.hidden) return;
+    if (request !== controller || !feedback.hidden || !archive.hidden || !workspace.disabled) return;
     pending.textContent = failure ? "Deleting messages…" : "Checking storage…";
     pending.hidden = false;
   }, 350);
@@ -147,7 +166,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>, failure = "", f
     const reason = (deletionReport ? deletionReport.text + ". " : failure) + storageError(error);
     const status = error instanceof ApiError ? error.status : 0;
     if (!byId("login").hidden || status === 401) return signOut(reason);
-    if (!reviewPanel.hidden && !preview) showPanel("browse");
+    if (!reviewPanel.hidden && (!preview || status === 409)) showPanel("browse");
     if (!archive.hidden && !byId("parts").childElementCount) showPanel("browse");
     if (!archive.hidden && status === 409) {
       showPanel("browse");
@@ -157,11 +176,9 @@ async function run(task: (signal: AbortSignal) => Promise<void>, failure = "", f
     notify(reason, true);
   } finally {
     clearTimeout(timer);
-    if (request === controller) request = undefined;
-    if (!request) {
-      pending.hidden = true;
-      loginFields.disabled = workspace.disabled = false;
-      workspace.setAttribute("aria-busy", "false");
+    if (request === controller) {
+      request = undefined;
+      setBusy(false);
       if (!controller.signal.aborted && feedback.hidden) focus?.()?.focus();
     }
   }
@@ -445,6 +462,10 @@ function keep(mail: Mail) {
 function reviewSelection() {
   showFailures([]);
   showPanel("review-panel");
+  byId("summary").textContent = "Preparing review…";
+  const title = byId("review-title");
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: "start", behavior: "instant" });
   run(async signal => {
     const ids = [...selection];
     const data = parsePreview(await post<Preview>(signal, "delete/preview", { ids }), ids);
@@ -453,9 +474,6 @@ function reviewSelection() {
     byId("summary").textContent = data.count + " selected · " + size(data.bytes) + " (" + data.bytes.toLocaleString() + " bytes) · Preview valid for five minutes";
     byId("preview").replaceChildren(...data.messages.map(m => renderMail(m, false)));
     byId("prompt").textContent = "Type " + data.count + " to confirm permanent deletion";
-    const title = byId("review-title");
-    title.focus({ preventScroll: true });
-    title.scrollIntoView({ block: "start", behavior: "instant" });
     panelTimer = window.setTimeout(() => {
       showPanel("browse");
       notify("Preview expired. Review the selection again.");
@@ -515,11 +533,7 @@ function bindings() {
     showPanel("browse");
     button(origin).focus();
   };
-  button("cancel").onclick = button("back").onclick = () => {
-    showPanel("browse");
-    message(feedback, "");
-    button("review").focus();
-  };
+  button("cancel").onclick = button("back").onclick = dismissPanel;
   button("review").onclick = reviewSelection;
   byId("skip-review").onclick = event => {
     event.preventDefault();
@@ -562,11 +576,7 @@ try {
   window.addEventListener("popstate", () => {
     if (history.state?.storage) history.replaceState(null, "", location.pathname);
     if (reviewPanel.hidden && archive.hidden) return;
-    const origin = !reviewPanel.hidden ? "review" : button("close").value;
-    request?.abort();
-    message(feedback, "");
-    showPanel("browse");
-    button(origin).focus({ preventScroll: true });
+    dismissPanel();
   });
   byId("messages").addEventListener("focusin", event => {
     const control = event.target as HTMLElement;
