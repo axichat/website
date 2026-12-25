@@ -7,7 +7,7 @@ export async function storageFixture(path, data, response, send) {
   const rows = Array.from({length: 103}, (_, index) => ({
     id: 'm' + index, receivedAt: '2026-12-20T10:00:00Z', from: 'Sender <sender@example.net>',
     subject: index ? 'Project update ' + index : '<img src=x onerror=alert(1)>',
-    size: 1000000, folderIds: ['inbox'], hasAttachment: true,
+    size: 1000000, folderIds: ['inbox'], hasAttachment: index % 2 === 0,
   }));
   if (path === 'status' && data.username === 'unlimited') return send({usedBytes: null, limitBytes: 0, folders: [{id:'inbox', name:'Inbox'}]});
   if (path === 'status') return send({usedBytes: 103000000, limitBytes: 200000000, folders: [{id:'inbox', name:'Inbox'}]});
@@ -108,8 +108,13 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await signIn('+001alice@axi.im');
     await assertPage('!document.querySelector("#usage").hidden && document.querySelector("#usage").value === 103000000');
     await assertPage('document.querySelector("#storage-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
-    await assertPage('document.querySelector("#messages li small:last-child").textContent.includes("Inbox · ")');
+    await assertPage('document.querySelector("#messages li small:last-child").textContent === "Inbox · Attachment"');
+    await assertPage('document.querySelector("#messages li:nth-child(2) small:last-child").textContent === "Inbox"');
     await shot('list-'+width+theme);
+    await click('#options summary');
+    await evaluate('document.querySelector("#options").scrollIntoView({block:"center",behavior:"instant"})');
+    await shot('filters-'+width+theme);
+    await click('#options summary');
     await click('#messages li:nth-child(25) input');
     await evaluate('document.querySelector("#messages li:nth-child(25)").scrollIntoView({block:"center",behavior:"instant"})');
     await assertPage('document.querySelector("#selection").getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom-1 && document.querySelector("#selection").getBoundingClientRect().bottom < innerHeight/3');
@@ -151,14 +156,18 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   assert.deepEqual(await evaluate('window.timeouts.splice(0)'), [180000,180000]);
   await click('#close');
   await click("#options summary");
-  await fill('#after','2026-12-01');await fill('#minimum','0.5');await fill('#sort','oldest');await click('#attachments');
+  await assertPage('!document.querySelector("#attachments")');
+  await fill('#folder','inbox');await fill('#after','2026-12-01');await fill('#before','2027-01-01');
+  await fill('#minimum','0.5');await fill('#sort','oldest');
   await click('#filters button[type=submit]');await ready();
   assert.deepEqual(await evaluate('window.timeouts.splice(0)'), [45000]);
   await evaluate('window.setTimeout = window.nativeTimeout');
   assert.equal(calls('messages').at(-1).data.sort,'oldest');
+  const filter = {folderId:'inbox',after:'2026-12-01T00:00:00.000Z',before:'2027-01-01T00:00:00.000Z',minBytes:524288};
+  assert.deepEqual(calls('messages').at(-1).data.filter,filter);
   await assertPage('document.querySelector("#selection-actions").hidden && document.querySelector("#selected").textContent.startsWith("0 ")');
   await click('#export-filter');await ready();
-  assert.deepEqual(calls('export').at(-1).data.filter,{after:'2026-12-01T00:00:00.000Z',minBytes:524288,hasAttachment:true});
+  assert.deepEqual(calls('export').at(-1).data.filter,filter);
   await click('#close');
   await click('#messages input');await click('#options summary');await fill('#minimum','1.5');
   await click('#next');await ready();
@@ -290,6 +299,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await click('#sign-out');
   }
   await assertPage('window.confirmRequests === 6');
+  assert([...calls('messages'), ...calls('export')].every(({data}) => !('hasAttachment' in (data.filter ?? {}))));
   assert(fixtures.calls.filter(c=>c.data.username!=='split').every(c=>!('xmpp_password' in c.data)));
   console.log('Storage fixture checks passed.');
 }

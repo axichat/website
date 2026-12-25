@@ -363,7 +363,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .storage-line h2 { margin-right: auto; overflow-wrap: anywhere; }
 .storage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); align-items: end; }
 .storage-fields > * { min-width: 0; }
-.storage-fields .account-check { min-height: 2.75rem; }
 #workspace { margin-top: var(--space-4); }
 #feedback:not(:empty) + #mailbox { margin-top: var(--space-4); }
 #retry-refresh { justify-self: start; }

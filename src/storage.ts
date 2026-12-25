@@ -343,7 +343,6 @@ function bindings() {
     event.preventDefault();
     const applied: Filter = {};
     if (folder.value) applied.folderId = folder.value;
-    if (input("attachments").checked) applied.hasAttachment = true;
     if (input("minimum").value) applied.minBytes = Math.ceil(input("minimum").valueAsNumber * 1024 ** 2);
     if (input("after").value) applied.after = input("after").valueAsDate!.toISOString();
     if (input("before").value) applied.before = input("before").valueAsDate!.toISOString();

@@ -1,7 +1,7 @@
 import { AccountApi, ApiError, type Credentials } from "./account-api";
 
 export type StorageCredentials = Credentials & { xmpp_password?: string };
-export type Filter = { folderId?: string; after?: string; before?: string; minBytes?: number; hasAttachment?: true };
+export type Filter = { folderId?: string; after?: string; before?: string; minBytes?: number };
 export type Mail = {
   id: string; subject: string; from: string; receivedAt: string;
   size: number; folderIds: string[]; hasAttachment: boolean;
