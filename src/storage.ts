@@ -9,6 +9,7 @@ const button = (id: string) => byId<HTMLButtonElement>(id);
 const form = byId<HTMLFormElement>("login-form");
 const loginFields = form.querySelector("fieldset")!;
 const filters = byId<HTMLFormElement>("filters");
+const mailActions = byId("mail-actions");
 const folder = byId<HTMLSelectElement>("folder");
 const sort = byId<HTMLSelectElement>("sort");
 const main = byId("main-content");
@@ -16,6 +17,7 @@ const workspace = byId<HTMLFieldSetElement>("workspace");
 const browse = byId<HTMLFieldSetElement>("browse");
 const reviewPanel = byId("review-panel");
 const archive = byId("archive");
+const parts = byId<HTMLFieldSetElement>("parts");
 const feedback = byId("feedback");
 const pending = byId("pending");
 const selection = new Set<string>();
@@ -43,6 +45,7 @@ function size(bytes: number) {
 
 function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh") {
   clearTimeout(panelTimer);
+  byId("login").after(feedback, pending);
   closeText();
   if (panel === "archive" || panel === "review-panel") {
     const hash = panel === "archive" ? "#export" : "#review";
@@ -58,7 +61,7 @@ function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh
   archive.hidden = panel !== "archive";
   preview = undefined;
   byId("preview").replaceChildren();
-  byId("parts").replaceChildren();
+  parts.replaceChildren();
   for (const id of ["summary", "prompt", "export-summary", "export-progress"]) byId(id).textContent = "";
   input("count").value = "";
   button("delete").disabled = true;
@@ -130,7 +133,8 @@ function setBusy(busy: boolean) {
   const preparing = busy && !reviewPanel.hidden && !preview;
   reviewPanel.classList.toggle("preparing", preparing);
   loginFields.disabled = busy;
-  workspace.disabled = busy && !preparing;
+  workspace.disabled = busy && !preparing && archive.hidden;
+  parts.disabled = busy;
   workspace.setAttribute("aria-busy", String(busy));
   if (!busy) pending.hidden = true;
 }
@@ -144,19 +148,22 @@ function abortRequest() {
 function dismissPanel() {
   const origin = reviewPanel.hidden ? button("close").value : "review";
   abortRequest();
-  message(feedback, "");
+  if (archive.hidden) message(feedback, "");
   showPanel("browse");
   button(origin).focus();
 }
 
-async function run(task: (signal: AbortSignal) => Promise<void>, failure = "", focus?: () => HTMLElement | null) {
+async function run(task: (signal: AbortSignal) => Promise<void>, {
+  anchor = byId("login"), progress = "Checking storage…", failure = "", focus,
+}: { anchor?: HTMLElement; progress?: string; failure?: string; focus?: () => HTMLElement | null } = {}) {
   if (request || !credentials) return;
   const controller = request = new AbortController();
   setBusy(true);
   if (!deletionReport) message(feedback, "");
+  anchor.after(feedback, pending);
   const timer = window.setTimeout(() => {
-    if (request !== controller || !feedback.hidden || !archive.hidden || !workspace.disabled) return;
-    pending.textContent = failure ? "Deleting messages…" : "Checking storage…";
+    if (request !== controller || !feedback.hidden || !workspace.disabled) return;
+    pending.textContent = progress;
     pending.hidden = false;
   }, 350);
   try {
@@ -167,7 +174,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>, failure = "", f
     const status = error instanceof ApiError ? error.status : 0;
     if (!byId("login").hidden || status === 401) return signOut(reason);
     if (!reviewPanel.hidden && (!preview || status === 409)) showPanel("browse");
-    if (!archive.hidden && !byId("parts").childElementCount) showPanel("browse");
+    if (!archive.hidden && !parts.childElementCount) showPanel("browse");
     if (!archive.hidden && status === 409) {
       showPanel("browse");
       return notify("Export expired or unavailable. Prepare a new export.", true);
@@ -268,7 +275,7 @@ function toggleText(row: HTMLTableRowElement, toggle: HTMLButtonElement, id: str
     if (data.truncated) cell.append("Preview shortened.");
     toggle.setAttribute("aria-expanded", "true");
     toggle.setAttribute("aria-controls", excerpt.id);
-  }, "", () => toggle);
+  }, { anchor: toggle.parentElement!, progress: "Loading preview…", focus: () => toggle });
 }
 
 function renderMail(mail: Mail, selectable: boolean) {
@@ -322,7 +329,9 @@ function renderMail(mail: Mail, selectable: boolean) {
   toggle.onclick = () => toggleText(row, toggle, mail.id);
   const actions = row.insertCell();
   const original = action(actions, "Save .eml");
-  original.onclick = () => run(signal => save(signal, { id: mail.id }), "", () => original);
+  original.onclick = () => run(signal => save(signal, { id: mail.id }), {
+    anchor: tools, progress: "Downloading .eml…", focus: () => original,
+  });
   if (!selectable) action(actions, "Keep").onclick = () => keep(mail);
   return row;
 }
@@ -355,6 +364,12 @@ function showStatus(data: StorageStatus) {
   folder.replaceChildren(new Option("All folders", ""), ...data.folders.map(f => new Option(f.name, f.id)));
 }
 
+function updateFilterExport() {
+  const action = button("export-filter");
+  action.disabled = filtersEdited || !page?.total;
+  byId("filter-hint").textContent = filtersEdited && !action.hidden ? "Apply filters to update the export." : "";
+}
+
 async function list(signal: AbortSignal, offset: number, next?: typeof defaultQuery, status?: StorageStatus) {
   const data = parsePage(await post<Page>(signal, "messages", { ...(next ?? query), offset }), offset);
   if (signal.aborted) return;
@@ -383,7 +398,7 @@ async function list(signal: AbortSignal, offset: number, next?: typeof defaultQu
   byId("mail-table").hidden = byId("select-label").hidden = !data.messages.length;
   button("export-all").disabled = !filtered && !data.total;
   button("export-filter").hidden = !filtered;
-  button("export-filter").disabled = filtersEdited || !data.total;
+  updateFilterExport();
   const range = data.total > pageSize ? (offset + 1) + "–" + (offset + data.messages.length) + " of " : "";
   byId("results").textContent = data.messages.length
     ? range + data.total + (filtered ? " matching" : "") + (data.total === 1 ? " message" : " messages")
@@ -405,8 +420,8 @@ async function refresh(signal: AbortSignal) {
 }
 
 function renderParts(plan: ExportPlan, checked: Parts, first = 1) {
-  const parts = byId("parts");
   parts.replaceChildren();
+  const progress = byId("export-progress");
   const action = (name: string, handler: (button: HTMLButtonElement) => void) => {
     const item = document.createElement("button");
     item.textContent = name;
@@ -418,34 +433,34 @@ function renderParts(plan: ExportPlan, checked: Parts, first = 1) {
   for (let part = first; part < first + 10 && part <= plan.parts; part++) {
     const name = "Download part " + part;
     action(name + (checked.has(part) ? " ✓" : ""), item => run(async signal => {
-      const progress = byId("export-progress");
       message(progress, "Downloading part " + part + "…");
+      byId("archive-title").scrollIntoView({ block: "nearest", behavior: "instant" });
       await save(signal, { plan, part, checked });
       if (signal.aborted) return;
       item.textContent = name + " ✓";
       const repeated = new Set([...checked.values()].map(p => p.inventory)).size < checked.size;
       message(progress, repeated ? "Two ZIP parts appear to contain the same messages. Check your backup before deleting email." :
         checked.size + " of " + plan.parts + " requested. Check your downloads before deleting email.", repeated ? "error" : "neutral");
-    }, "", () => item));
+    }, { anchor: progress, focus: () => item }));
   }
   if (first + 10 <= plan.parts) action("More parts", () => renderParts(plan, checked, first + 10));
-  if (!workspace.disabled) parts.querySelectorAll("button")[Number(first > 1)]?.focus();
+  if (!parts.disabled) parts.querySelectorAll("button")[Number(first > 1)]?.focus();
 }
 
 function prepare(origin: string, fields: { ids?: string[]; filter?: Filter }) {
+  showPanel("archive");
+  button("close").value = origin;
   return run(async signal => {
-    showPanel("archive");
-    button("close").value = origin;
-    notify("Preparing export…");
+    const summary = byId("export-summary");
+    summary.textContent = "Preparing export…";
+    byId("archive-title").focus();
     const plan = parseExport(await post<ExportPlan>(signal, "export", fields), fields.ids);
     if (signal.aborted) return;
-    message(feedback, "");
-    byId("export-summary").textContent = plan.count + (plan.count === 1 ? " message" : " messages") +
+    summary.textContent = plan.count + (plan.count === 1 ? " message" : " messages") +
       " · " + size(plan.bytes) + " · " + plan.parts + (plan.parts === 1 ? " ZIP file" : " ZIP files");
     renderParts(plan, new Map());
-    byId("archive-title").focus();
     panelTimer = window.setTimeout(() => {
-      request?.abort();
+      abortRequest();
       showPanel("browse");
       notify("Export expired. Prepare a new export.");
     }, 1800000);
@@ -500,8 +515,9 @@ function bindings() {
     });
   };
   button("sign-out").onclick = () => { signOut(); input("storage-username").focus(); };
-  button("retry-refresh").onclick = button("refresh").onclick = () => run(refresh);
-  filters.oninput = filters.onchange = () => { filtersEdited = button("export-filter").disabled = true; };
+  button("retry-refresh").onclick = () => run(refresh);
+  button("refresh").onclick = () => run(refresh, { anchor: mailActions });
+  filters.oninput = filters.onchange = () => { filtersEdited = true; updateFilterExport(); };
   filters.onsubmit = event => {
     event.preventDefault();
     const applied: Filter = {};
@@ -510,17 +526,20 @@ function bindings() {
     if (input("after").value) applied.after = input("after").valueAsDate!.toISOString();
     if (input("before").value) applied.before = input("before").valueAsDate!.toISOString();
     if (applied.after && applied.before && applied.after >= applied.before) {
+      mailActions.after(feedback);
       notify("Choose a start date earlier than the end date.", true);
       return;
     }
-    run(signal => list(signal, 0, { filter: applied, sort: sort.value }), "", () => byId("options").querySelector("summary"));
+    run(signal => list(signal, 0, { filter: applied, sort: sort.value }), {
+      anchor: mailActions, focus: () => byId("options").querySelector("summary"),
+    });
   };
-  button("reset-filters").onclick = () => run(signal => list(signal, 0, defaultQuery));
+  button("reset-filters").onclick = () => run(signal => list(signal, 0, defaultQuery), { anchor: mailActions });
   for (const [id, increment] of [["previous", -pageSize], ["next", pageSize]] as const) {
     button(id).onclick = () => run(async signal => {
       await list(signal, page!.offset + increment);
       if (!signal.aborted) byId("mail-table").scrollIntoView({ block: "start", behavior: "instant" });
-    }, "", () => byId("messages").querySelector("input:enabled,button"));
+    }, { anchor: byId("pages"), progress: "Loading messages…", focus: () => byId("messages").querySelector("input:enabled,button") });
   }
   input("select-page").onchange = () => select(page!.messages, input("select-page").checked && selection.size < selectionLimit);
   button("clear").onclick = () => { selection.clear(); updateSelection(); };
@@ -528,12 +547,7 @@ function bindings() {
   button("export-filter").onclick = () => prepare("export-filter", { filter: query.filter });
   button("export-selected").onclick = () => prepare("export-selected", { ids: [...selection] });
   button("backup").onclick = () => prepare("review", { ids: [...selection] });
-  button("close").onclick = () => {
-    const origin = button("close").value;
-    showPanel("browse");
-    button(origin).focus();
-  };
-  button("cancel").onclick = button("back").onclick = dismissPanel;
+  button("close").onclick = button("cancel").onclick = button("back").onclick = dismissPanel;
   button("review").onclick = reviewSelection;
   byId("skip-review").onclick = event => {
     event.preventDefault();
@@ -558,7 +572,7 @@ function bindings() {
       };
       message(feedback, deletionReport.text, deletionReport.failed ? "error" : "neutral");
       await refresh(signal);
-    }, "Deletion could not be confirmed. Refresh the mailbox before taking further action. ");
+    }, { progress: "Deleting messages…", failure: "Deletion could not be confirmed. Refresh the mailbox before taking further action. " });
   };
 }
 

@@ -371,7 +371,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .storage-page.signed-in .deployment-notice { margin-bottom: var(--space-1); border: 0; padding: 0; }
 .storage-line h2 { margin-bottom: 0; }
 #workspace, #archive, #review-panel { gap: var(--space-3); }
-#feedback:not(:empty) + #mailbox { margin-top: var(--space-4); }
+#feedback:not([hidden]) ~ #mailbox { margin-top: var(--space-4); }
 #retry-refresh { justify-self: start; }
 #capacity { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); align-items: baseline; }
 #capacity strong { font-size: var(--type-panel-title); color: var(--ink); }
@@ -386,7 +386,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #filters { padding-block: var(--space-2) var(--space-4); }
 #mail-actions { gap: var(--space-1) var(--space-3); }
 #mail-actions .secondary-action, #selection-actions .secondary-action { padding-inline: var(--space-3); }
-#mail-actions #export-filter { border-color: var(--ink); }
+#mail-actions #export-filter:enabled { border-color: var(--ink); }
 #selection { position: sticky; top: var(--space-16); z-index: 1; padding-block: var(--space-1); background: var(--surface); border-bottom: 1px solid var(--line); font-size: var(--type-small); gap: var(--space-1) var(--space-3); }
 #selection .account-check { align-items: center; }
 #selection input { margin-top: 0; }
@@ -395,7 +395,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #results { margin-right: auto; }
 #pages { justify-content: space-between; padding-top: var(--space-4); }
 #parts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr)); gap: 0 var(--space-4); }
-#parts button { width: 100%; justify-content: flex-start; border-top: 1px solid var(--line); color: var(--ink); }
+#parts button { width: 100%; justify-content: flex-start; border-top: 1px solid var(--line); }
+#parts button:enabled { color: var(--ink); }
+#skip-review:focus { top: calc(var(--space-16) + var(--space-3)); }
 .storage-list td:nth-child(4) { text-wrap: balance; }
 #review-panel .account-notice { margin: 0; }
 #review-panel.preparing > :not(h2, #summary, .storage-line),
@@ -421,7 +423,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .storage-list [aria-sort=descending]::after { content: " ↓"; }
 .storage-list [aria-sort=ascending]::after { content: " ↑"; }
 .mail-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--type-caption); }
-#messages .mail-tools { padding-left: 1.85rem; }
+#messages :is(.mail-tools, #pending, #feedback) { margin-inline-start: 1.85rem; }
 .mail-tools button[aria-expanded]::before { content: "▸"; margin-right: var(--space-1); }
 .mail-tools button[aria-expanded=true]::before { content: "▾"; }
 .storage-list td:nth-child(6) button { display: flex; margin-left: auto; }

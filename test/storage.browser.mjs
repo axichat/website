@@ -92,9 +92,9 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     window.confirmRequests = 0;
     window.fetch = (url, init) => {
       if (String(url).endsWith('/api/storage/delete/confirm')) window.confirmRequests++;
-      if (window.holdReview && String(url).endsWith('/api/storage/delete/preview')) {
-        window.holdReview = false;
-        window.reviewSignal = init.signal;
+      if (window.hold && String(url).endsWith('/api/storage/' + window.hold)) {
+        window.hold = '';
+        window.heldSignal = init.signal;
         return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason), {once:true}));
       }
       return originalFetch(url, init);
@@ -136,6 +136,11 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await enter('#review');
     await assertPage('document.activeElement.id === "review-title" && document.activeElement.getAttribute("aria-describedby") === "summary deletion-warning"');
     await shot('preview-'+width+theme);
+    await evaluate('document.querySelector("#skip-review").focus()');
+    await assertPage(`(() => {
+      const link = document.activeElement, box = link.getBoundingClientRect();
+      return link.id === 'skip-review' && document.elementFromPoint(box.x + box.width/2, box.y + box.height/2) === link;
+    })()`);
     await enter('#cancel');
     await assertPage('document.activeElement.id === "review"');
     await click('#sign-out');
@@ -180,9 +185,9 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#close');
   await click('#messages input');await click('#options summary');await fill('#minimum','1.5');
   await click('#next');await ready();
-  await assertPage('document.querySelector("#export-filter").disabled && document.querySelector("#selected").textContent.startsWith("1 ")');
+  await assertPage('document.querySelector("#export-filter").disabled && document.querySelector("#filter-hint").innerText.includes("Apply") && document.querySelector("#selected").textContent.startsWith("1 ")');
   await click('#reset-filters');await ready();
-  await assertPage('document.querySelector("#export-filter").hidden && document.querySelector("#export-selected").disabled');
+  await assertPage('document.querySelector("#export-filter").hidden && !document.querySelector("#filter-hint").textContent && document.querySelector("#export-selected").disabled');
   await click('#export-all');await ready();
   assert.deepEqual(Object.keys(calls('export').at(-1).data).sort(),['password','username']);
   await click('#close');await click('#messages td:last-child button');await ready();
@@ -375,19 +380,42 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
       await reviewPair();
       await fill('#count','2');
     } else await click('#messages input');
-    await evaluate('window.holdReview = true');
+    await evaluate('window.hold = "delete/preview"');
     await click(rebuilding ? '#preview td:last-child button:last-child' : '#review');
-    await assertPage(`!window.holdReview && !window.reviewSignal.aborted &&
+    await assertPage(`!window.hold && !window.heldSignal.aborted &&
       document.querySelector('#cancel:enabled').getClientRects().length &&
       !document.querySelector('#confirm').getClientRects().length && !document.querySelector('#count').value`);
     if (back) await evaluate('history.back()');
     else await enter('#cancel');
     await wait('!location.hash && !document.querySelector("#browse").hidden');
     await ready();
-    await assertPage(`window.reviewSignal.aborted && document.activeElement.id==='review' &&
+    await assertPage(`window.heldSignal.aborted && document.activeElement.id==='review' &&
       document.querySelectorAll('#messages input:checked').length===1 &&
       document.querySelector('#delete').disabled && !document.querySelector('#preview').children.length`);
     await click('#clear');
+  }
+  await click('#messages input');
+  const saved = await evaluate('files.length');
+  for (const part of [false,true]) for (const back of [false,true]) {
+    if (part) await enter('#export-selected');
+    await evaluate('window.hold = "export"');
+    await click(part ? '#parts button' : '#export-selected');
+    await assertPage(`!window.hold && !window.heldSignal.aborted && document.querySelector('#close:enabled').getClientRects().length &&
+      !document.querySelector('#parts button:enabled') && document.querySelector('#archive').innerText.includes('${part ? 'Downloading' : 'Preparing'}')`);
+    if (back) await evaluate('history.back()');
+    else await enter('#close');
+    await wait('!location.hash && !document.querySelector("#browse").hidden');
+    await assertPage(`window.heldSignal.aborted && document.activeElement.id==='export-selected' && files.length===${saved} &&
+      !document.querySelector('#parts').children.length && document.querySelector('#messages input').checked`);
+  }
+  await click('#clear');
+  for (const [endpoint, selector] of [['preview','.mail-tools button'],['download','td:last-child button']]) {
+    fixtures.failNextStorageRequest(endpoint,429);
+    const before = calls(endpoint).length;
+    await enter('#messages tr:nth-child(25) '+selector);
+    await assertPage(`document.querySelector('#messages tr:nth-child(25) #feedback') === document.activeElement &&
+      document.activeElement.innerText.includes('busy') && files.length===${saved}`);
+    assert.equal(calls(endpoint).length, before+1);
   }
   await reviewPair();
   await assertPage('document.querySelector("#deletion-warning").textContent.includes("use Save .eml to check each original")');

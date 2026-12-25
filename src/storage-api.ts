@@ -123,7 +123,7 @@ export function storageError(error: unknown) {
     if (error.status === 401) return "Check your username and password and sign in again.";
     if (error.status === 409) return "The mailbox or request has changed. Refresh your mailbox and start again.";
     if (error.status === 413) return "This export is too large. Choose a shorter date range, a single folder or fewer messages.";
-    if (error.status === 429) return "Too many requests. Wait a moment before trying again.";
+    if (error.status === 429) return "Email storage is busy. Try again in a moment.";
     if (error.status === 400) return "Check the request and try again.";
     if (error.status === 503) return "Email storage is temporarily unavailable. Try again later.";
   }

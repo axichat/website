@@ -74,8 +74,9 @@
             <div class="storage-line" id="mail-actions">
               <button class="text-action" type="button" id="refresh">Refresh mailbox</button>
               <button class="secondary-action" type="button" id="export-all">Export all email</button>
-              <button class="secondary-action" type="button" id="export-filter" hidden>Export filtered results</button>
+              <button class="secondary-action" type="button" id="export-filter" aria-describedby="filter-hint" hidden>Export filtered results</button>
             </div>
+            <p id="filter-hint" class="account-help" role="status"></p>
             <div class="storage-line" id="selection">
               <label class="account-check" id="select-label"><input id="select-page" type="checkbox">Select page</label>
               <span id="results" tabindex="-1" class="account-help" role="status"></span>
@@ -103,10 +104,10 @@
               <h2 id="archive-title" tabindex="-1" class="account-section-heading">Download export</h2>
               <button id="close" class="text-action" type="button">Close</button>
             </div>
-            <p id="export-summary"></p>
+            <p id="export-summary" role="status"></p>
             <p class="account-help">Download each ZIP separately within 30 minutes. Each part includes the original .eml files and a folders.json manifest. Keep these files private.</p>
             <p id="export-progress" class="status-message" role="status" tabindex="-1"></p>
-            <div id="parts"></div>
+            <fieldset id="parts" class="form-stack" aria-label="Export parts"></fieldset>
           </section>
           <section id="review-panel" class="form-stack" aria-labelledby="review-title" hidden>
             <h2 id="review-title" class="account-section-heading" tabindex="-1" aria-describedby="summary deletion-warning">Review permanent deletion</h2>
