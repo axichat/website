@@ -398,6 +398,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #parts button { width: 100%; justify-content: flex-start; border-top: 1px solid var(--line); color: var(--ink); }
 .storage-list td:nth-child(4) { text-wrap: balance; }
 #review-panel .account-notice { margin: 0; }
+#review-panel:has(#summary:empty) > :not(h2) { display: none; }
+#failed { overflow-wrap: anywhere; font-size: var(--type-small); }
+#failed summary { cursor: pointer; font-weight: var(--weight-label); }
+#failed-list li { padding-block: var(--space-2); border-bottom: 1px solid var(--line); unicode-bidi: plaintext; }
 #mailbox :is(button, input, [tabindex]), #feedback { scroll-margin-top: var(--space-4); }
 .storage-list { table-layout: fixed; width: 100%; text-align: left; font-size: var(--type-small); line-height: 1.5; }
 .storage-list tr { border-bottom: 1px solid var(--line); }
@@ -415,6 +419,15 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .storage-list small { display: block; font-size: var(--type-caption); color: var(--ink-muted); font-weight: 400; }
 .storage-list [aria-sort=descending]::after { content: " ↓"; }
 .storage-list [aria-sort=ascending]::after { content: " ↑"; }
+.mail-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--type-caption); }
+#messages .mail-tools { padding-left: 1.85rem; }
+.mail-tools button[aria-expanded]::before { content: "▸"; margin-right: var(--space-1); }
+.mail-tools button[aria-expanded=true]::before { content: "▾"; }
+.storage-list td:nth-child(6) button { display: flex; margin-left: auto; }
+.storage-list .account-check { min-height: auto; }
+#mail-text { background: var(--surface-raise); height: auto; }
+#mail-text td:first-child { padding: var(--space-3); width: auto; }
+#mail-text p { white-space: pre-wrap; color: var(--ink); }
 #mail-table th:first-child { padding-left: 1.85rem; }
 #preview tr { height: 3rem; }
 @media (min-width: 56rem) {
@@ -429,6 +442,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
   .storage-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .storage-list tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding-block: var(--space-2); column-gap: var(--space-2); }
   .storage-list tbody tr td:nth-child(n) { width: auto; padding: 0; }
+  #mail-text { display: block; padding: 0; }
+  #mail-text td:first-child { display: block; }
   .storage-list td:nth-child(2), .storage-list td:nth-child(3), .storage-list td:nth-child(4) { grid-column: 1; }
   #messages tr td:is(:nth-child(2),:nth-child(3),:nth-child(4)) { padding-left: 1.85rem; }
   .storage-list td:nth-child(3)::before { content: "Folder · "; }

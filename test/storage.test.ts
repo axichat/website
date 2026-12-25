@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, storageError } from "../src/storage-api";
+import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, storageError } from "../src/storage-api";
 import { AccountApi, ApiError } from "../src/account-api";
 import { validateArchive } from "../src/storage-archive";
 import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mjs";
@@ -8,6 +8,15 @@ import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mj
 const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
 const other = { ...mail, id: "m2" };
 const ids = ["m1", "m2"];
+
+test("plain text previews are bounded by Unicode code points", () => {
+  const text = "📨".repeat(1000);
+  assert.equal(parseTextPreview({ text, truncated: true }).text, text);
+  assert.equal(parseTextPreview({ text: "", truncated: false }).text, "");
+  for (const invalid of [{ text: text + "a", truncated: true }, { text }, { text: 1, truncated: false }]) {
+    assert.throws(() => parseTextPreview(invalid as Parameters<typeof parseTextPreview>[0]));
+  }
+});
 
 test("unknown storage usage is valid only for an explicit zero limit", () => {
   const unlimited = { usedBytes: null, limitBytes: 0, folders: [] };

@@ -15,8 +15,11 @@ export async function storageFixture(path, data, response, send) {
   if (path === 'messages' && data.username === 'empty') return send({messages:[],total:0,offset:0});
   if (path === 'status') return send({usedBytes: 103000000, limitBytes: 200000000, folders: [{id:'inbox', name:'Inbox'}]});
   if (path === 'messages') return send({messages:rows.slice(data.offset, data.offset+50), total:rows.length, offset:data.offset});
-  if (path === 'delete/preview') return send({token:'preview', bytes:data.ids.length*1000000, count:data.ids.length, messages:rows.filter(m=>data.ids.includes(m.id))});
+  if (path === 'preview') return send(data.id==='m0' ? {text:'<img src="https://example.invalid">\nPlain text',truncated:true} : {text:'',truncated:false});
+  if (path === 'delete/preview') return send({token:data.username==='edited' ? 'selection-'+data.ids.join('-') : 'preview',
+    bytes:data.ids.length*1000000, count:data.ids.length, messages:rows.filter(m=>data.ids.includes(m.id)).reverse()});
   if (path === 'delete/confirm') {
+    if (data.username === 'edited') return send({deleted:['m0'],failed:[]});
     if (data.username === 'interrupted') return response.destroy();
     if (data.username === 'truncated') {
       response.writeHead(200, {'Content-Length': 100});
@@ -97,7 +100,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await assertPage('window.AXI_CONFIG.backendBaseUrl.startsWith("http://127.0.0.1:")');
   await evaluate(`window.files=[];HTMLAnchorElement.prototype.click=function(){
     window.files.push(this.download);
-    if (this.download === "message.eml") window.originalText = fetch(this.href).then(response => response.text());
+    if (this.download.endsWith(".eml")) window.originalText = fetch(this.href).then(response => response.text());
   }`);
   for(const width of [320,390,768,1440]) for(const theme of ['dark','light']) {
     await cdp('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:width<600});
@@ -177,8 +180,8 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await assertPage('document.querySelector("#export-filter").hidden && document.querySelector("#export-selected").disabled');
   await click('#export-all');await ready();
   assert.deepEqual(Object.keys(calls('export').at(-1).data).sort(),['password','username']);
-  await click('#close');await click('#messages button');await ready();
-  await assertPage('files.join(",")==="email-part-2.zip,message.eml"');
+  await click('#close');await click('#messages td:last-child button');await ready();
+  await assertPage('files.join(",")==="email-part-2.zip,message-1.eml"');
   assert.equal(await evaluate('window.originalText'), original);
   await click('#messages input');await click('#messages tr:nth-child(2) input');await click('#review');await ready();
   await click('#backup');await ready();await enter('#close');
@@ -188,6 +191,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await fill('#count','2');await click('#delete');await ready();
   assert.equal(calls('delete/confirm').length,1);
   await assertPage('document.querySelector("#feedback").textContent.includes("1 failed")');
+  await assertPage('document.querySelector("#failed").open && document.querySelector("#failed-list").children.length===1 && document.querySelector("#failed-list").textContent.startsWith("#2 · Project update 1")');
   const operations = fixtures.calls.filter(c=>c.data.username==='mailbox');
   assert.deepEqual(new Set(operations.map(c=>c.path.slice('/api/storage/'.length))),new Set(['status','messages','export','download','delete/preview','delete/confirm']));
   assert(operations.some(c=>c.data.part) && operations.some(c=>c.path.endsWith('/export') && !c.data.part));
@@ -195,7 +199,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await signIn('badarchive');await click('#export-all');await ready();await click('#parts button');await ready();
   await assertPage('files.length===2 && document.querySelector("#feedback").textContent.includes("verify this ZIP")');
   await click('#close');await click('#sign-out');
-  await signIn('short');await click('#messages button');await ready();
+  await signIn('short');await click('#messages td:last-child button');await ready();
   await assertPage('files.length===2 && document.querySelector("#feedback").textContent.includes("try again")');
   await click('#sign-out');
   await signIn('oversized');await click('#export-all');await ready();
@@ -304,13 +308,27 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await assertPage('document.querySelector("#export-all").disabled && document.querySelector("#mail-table").hidden && document.querySelector("#results").innerText.includes("empty")');
   await click('#sign-out');
   await signIn('navigation');
+  await assertPage('!document.querySelector("#failed-list").children.length');
+  const downloads = calls('download').length;
+  assert.equal(calls('preview').length,0);
+  await enter('#messages .mail-tools button');
+  await assertPage('!document.querySelector("#mail-text img") && document.querySelector("#mail-text").textContent.includes("<img") && document.querySelector("#mail-text").textContent.includes("shortened")');
+  await enter('#messages .mail-tools button');
+  await assertPage('!document.querySelector("#mail-text")');
+  assert.equal(calls('preview').length,1);
+  assert.equal(calls('download').length,downloads);
   await reviewPair();
   await assertPage('location.hash==="#review" && document.querySelectorAll("#preview tr").length===2');
-  await assertPage('document.querySelector("#preview tr").innerText===document.querySelector("#preview tr:nth-child(2)").innerText');
-  await enter('#preview tr:first-child button');
-  assert.equal(calls('download').at(-1).data.id,'m0');
-  await enter('#preview tr:nth-child(2) button');
+  await assertPage('document.querySelector("#messages .mail-tools").textContent.startsWith("#1") && document.querySelector("#preview .mail-tools").textContent.startsWith("#2")');
+  await enter('#preview .mail-tools button');
+  await assertPage('document.querySelector("#mail-text").innerText.includes("No plain-text")');
+  assert.equal(calls('preview').at(-1).data.id,'m1');
+  await enter('#preview .mail-tools button');
+  await enter('#preview tr:first-child td:last-child button');
   assert.equal(calls('download').at(-1).data.id,'m1');
+  await enter('#preview tr:nth-child(2) td:last-child button');
+  assert.equal(calls('download').at(-1).data.id,'m0');
+  await assertPage('files.slice(-2).join(",")==="message-2.eml,message-1.eml"');
   await assertPage('document.querySelector("#delete").disabled && document.querySelector("#preview td:nth-child(5) small").textContent==="1,000,000 bytes"');
   await fill('#count','2');
   await click('[data-theme-toggle]');
@@ -327,6 +345,32 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await evaluate('history.back()');
   await wait('!location.hash && !document.querySelector("#browse").hidden');
   await assertPage('!document.querySelector("#parts").childElementCount && window.confirmRequests === 6');
+  await enter('#review');await fill('#count','2');
+  await enter('#preview td:last-child button:last-child');
+  assert.deepEqual(calls('delete/preview').at(-1).data.ids,['m0']);
+  await assertPage('!document.querySelector("#count").value && document.querySelector("#delete").disabled && document.querySelector("#preview").rows.length===1 && document.querySelector("#preview .mail-tools").textContent.startsWith("#1")');
+  await enter('#preview td:last-child button:last-child');
+  await wait('!location.hash && !document.querySelector("#browse").hidden');
+  await assertPage('!document.querySelector("#messages input:checked")');
+  await click('#select-page');await enter('#next');await click('#select-page');await enter('#review');
+  await assertPage('document.querySelector("#preview").rows.length===100');
+  await enter('#skip-review');
+  await assertPage('document.activeElement.id==="count" && location.hash==="#review"');
+  await fill('#count','100');
+  fixtures.failNextStorageRequest('delete/preview',409);
+  await enter('#preview td:last-child button:last-child');
+  await wait('!location.hash');
+  await assertPage('document.querySelector("#review-panel").hidden && !document.querySelector("#count").value && document.querySelector("#delete").disabled && document.querySelector("#selected").textContent.startsWith("99 ") && window.confirmRequests===6');
+  await enter('#messages .mail-tools button');
+  await click('#sign-out');
+  await assertPage('!document.querySelector("#mail-text")');
+  await signIn('edited');
+  await reviewPair();await fill('#count','2');
+  await enter('#preview td:last-child button:last-child');
+  await assertPage('document.querySelector("#delete").disabled && !document.querySelector("#count").value');
+  await fill('#count','1');await enter('#delete');
+  assert.equal(calls('delete/confirm').at(-1).data.token,'selection-m0');
+  await assertPage('window.confirmRequests===7 && document.querySelector("#feedback").textContent.includes("1 deleted")');
   await click('#sign-out');
   assert([...calls('messages'), ...calls('export')].every(({data}) => !('hasAttachment' in (data.filter ?? {}))));
   assert(fixtures.calls.filter(c=>c.path.startsWith('/api/storage/')).every(c=>c.data.password===fixtures.fixturePassword && !('xmpp_password' in c.data)));

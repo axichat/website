@@ -8,6 +8,7 @@ export type Mail = {
 export type StorageStatus = { usedBytes: number | null; limitBytes: number; folders: { id: string; name: string }[] };
 export type Page = { messages: Mail[]; total: number; offset: number };
 export type Preview = { messages: Mail[]; token: string; count: number; bytes: number };
+export type TextPreview = { text: string; truncated: boolean };
 export type ExportPlan = { token: string; count: number; parts: number; bytes: number };
 type PartSummary = { count: number; inventory: string };
 export type Parts = Map<number, PartSummary>;
@@ -55,6 +56,12 @@ export function parsePage(data: Page, offset: number) {
 export function parsePreview(data: Preview, ids: string[]) {
   check(data && identifier(data.token) && number(data.bytes) && data.count === ids.length);
   sameIds(ids, mailIds(data.messages));
+  return data;
+}
+
+export function parseTextPreview(data: TextPreview) {
+  check(data && typeof data.text === "string" && typeof data.truncated === "boolean");
+  check(data.text.length <= 2000 && Array.from(data.text).length <= 1000);
   return data;
 }
 
