@@ -49,16 +49,39 @@ export { signupUsernamePattern, signupUsernameMessage } from "./signup-username"
 export function parseChallenge(payload: unknown, method: "email" | "totp"): Challenge {
   const p = payload as Challenge | null;
   if (!p || typeof p.challenge_id !== "string" || !p.challenge_id || !Number.isFinite(p.expires_in_seconds) || p.expires_in_seconds <= 0) throw new ApiError("invalid_response");
-  if (method === "totp" && (typeof p.secret !== "string" || !p.secret || typeof p.otpauth_uri !== "string" || !p.otpauth_uri.startsWith("otpauth://totp/"))) throw new ApiError("invalid_response");
-  return p;
+  const challenge = { challenge_id: p.challenge_id, expires_in_seconds: p.expires_in_seconds };
+  if (method === "email") return typeof p.email_masked === "string" ? { ...challenge, email_masked: p.email_masked } : challenge;
+  if (typeof p.secret !== "string" || !p.secret || typeof p.otpauth_uri !== "string" || !p.otpauth_uri.startsWith("otpauth://totp/")) throw new ApiError("invalid_response");
+  return { ...challenge, secret: p.secret, otpauth_uri: p.otpauth_uri };
+}
+
+function recoveryStatusFrom(payload: unknown): RecoveryStatus | null {
+  if (!isRecord(payload) || typeof payload.email_enabled !== "boolean" || typeof payload.totp_enabled !== "boolean") return null;
+  return {
+    email_enabled: payload.email_enabled,
+    email_masked: payload.email_enabled && typeof payload.email_masked === "string" ? payload.email_masked : undefined,
+    totp_enabled: payload.totp_enabled,
+  };
+}
+
+function savedRecoveryStatus(payload: unknown): RecoveryStatus | null {
+  if (!isRecord(payload) || payload.ok !== true) throw new ApiError("invalid_response");
+  return recoveryStatusFrom(payload);
 }
 
 export class AccountApi {
   constructor(public config: PublicConfig, private fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {}
   async request<T>(path: string, options: {
     method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number;
-    accept?: string; read?: (response: Response, signal: AbortSignal) => Promise<T>;
+    storageToken?: string; accept?: string; read?: (response: Response, signal: AbortSignal) => Promise<T>;
   } = {}): Promise<T> {
+    const headers = new Headers({ Accept: options.accept ?? "application/json" });
+    if (options.body !== undefined) headers.set("Content-Type", "application/json");
+    if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
+    if (options.storageToken !== undefined) {
+      if (!/^\/api\/storage\/[a-z/]+$/.test(path) || options.method !== "POST") throw new ApiError("invalid_request");
+      headers.set("Authorization", "Bearer " + options.storageToken);
+    }
     const controller = new AbortController();
     const abort = () => controller.abort();
     options.signal?.addEventListener("abort", abort, { once: true });
@@ -67,7 +90,7 @@ export class AccountApi {
     const timer = setTimeout(() => { timeout = true; controller.abort(); }, options.timeoutMs ?? 45000);
     try {
       const response = await this.fetcher(`${this.config.backendBaseUrl}${path}`, { method: options.method ?? "GET", credentials: "omit", cache: "no-store", redirect: "error", signal: controller.signal,
-        referrerPolicy: "no-referrer", headers: { Accept: options.accept ?? "application/json", ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}) },
+        referrerPolicy: "no-referrer", headers, keepalive: path === "/api/storage/logout",
         body: options.body === undefined ? undefined : JSON.stringify(options.body) });
       if (options.read) return await options.read(response, controller.signal);
       const retryAt = retryAfter(response.headers.get("Retry-After"));
@@ -88,18 +111,18 @@ export class AccountApi {
     return this.request<T>(path, { method: "POST", body: { ...fields, username: credentials.username.trim(), password: credentials.password }, signal });
   }
   async recoveryStatus(credentials: Credentials, signal?: AbortSignal): Promise<RecoveryStatus> {
-    const p = await this.protectedPost<RecoveryStatus>("/api/recovery/status", credentials, {}, signal);
-    if (typeof p?.email_enabled !== "boolean" || typeof p?.totp_enabled !== "boolean") throw new ApiError("invalid_response");
-    return { email_enabled: p.email_enabled, email_masked: typeof p.email_masked === "string" ? p.email_masked : undefined, totp_enabled: p.totp_enabled };
+    const status = recoveryStatusFrom(await this.protectedPost("/api/recovery/status", credentials, {}, signal));
+    if (!status) throw new ApiError("invalid_response");
+    return status;
   }
   async startRecovery(method: "email" | "totp", credentials: Credentials, recoveryEmail: string, signal?: AbortSignal) {
     return parseChallenge(await this.protectedPost(`/api/recovery/${method}/start`, credentials, method === "email" ? { recovery_email: recoveryEmail.trim() } : {}, signal), method);
   }
   confirmRecovery(method: "email" | "totp", credentials: Credentials, challengeId: string, code: string, signal?: AbortSignal) {
-    return this.protectedPost<{ ok: boolean }>(`/api/recovery/${method}/confirm`, credentials, { challenge_id: challengeId, code }, signal);
+    return this.protectedPost(`/api/recovery/${method}/confirm`, credentials, { challenge_id: challengeId, code }, signal).then(savedRecoveryStatus);
   }
   removeRecovery(method: "email" | "totp", credentials: Credentials, signal?: AbortSignal) {
-    return this.protectedPost<{ ok: boolean }>(`/api/recovery/${method}/remove`, credentials, {}, signal);
+    return this.protectedPost(`/api/recovery/${method}/remove`, credentials, {}, signal).then(savedRecoveryStatus);
   }
 }
 

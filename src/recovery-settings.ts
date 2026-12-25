@@ -1,4 +1,4 @@
-import { AccountApi, ApiError, errorMessage, readPublicConfig, type Capabilities, type Challenge, type Credentials } from "./account-api";
+import { AccountApi, ApiError, errorMessage, readPublicConfig, type Capabilities, type Challenge, type RecoveryStatus } from "./account-api";
 import { busy, byId as elementById, clearFields, credentialsFrom, message, OperationScope } from "./account-ui";
 import { createQrSvg } from "./qr";
 import { setUpAccountFields } from "./account-fields";
@@ -58,7 +58,6 @@ function setUpEmbeddedRecovery(root: HTMLElement) {
   controls.querySelector('button[type="submit"]')!.remove();
   controls.prepend(credentials);
   byId("removal-wrap").before(...tasks.values());
-  byId("challenge-panel").querySelector<HTMLElement>('[data-recovery-help="challenge"]')!.textContent = "Your previous method remains active until confirmation succeeds. If this challenge expires, start setup again.";
   heading.remove();
   return { tasks, credentials };
 }
@@ -70,6 +69,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   let preferSetup = Boolean(options.preferSetup);
   const form = byId<HTMLFormElement>("recovery-form");
   const challengeForm = byId<HTMLFormElement>("challenge-form");
+  const challengePassword = byId<HTMLInputElement>("challenge-password");
   const action = byId<HTMLFieldSetElement>("recovery-action");
   const choices = Array.from(action.querySelectorAll<HTMLInputElement>('input[name="action"]'));
   const statusChoice = choices.find(choice => choice.value === "status")!;
@@ -80,10 +80,9 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   let accountUsername = byId<HTMLInputElement>("recovery-username").value.trim();
   let api: AccountApi;
   let capabilities: Capabilities = { email: false, totp: false };
-  let active: { method: "email" | "totp"; credentials: Credentials; challenge: Challenge; expiresAt: number } | null = null;
+  let active: { method: "email" | "totp"; username: string; challenge: Challenge; expiresAt: number } | null = null;
   let pending = false;
   let configurationError = false;
-  let inFlightCredentials: Credentials | null = null;
   let countdown: ReturnType<typeof setInterval> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let retryAt = 0;
@@ -91,10 +90,8 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   let capabilitiesPending = false;
   let capabilitiesRetryTimer: ReturnType<typeof setTimeout> | undefined;
   const scope = new OperationScope(() => {
-    const returnToSetup = Boolean(setup && byId("challenge-panel").contains(document.activeElement));
-    if (active) active.credentials.password = "";
-    if (inFlightCredentials) inFlightCredentials.password = "";
-    inFlightCredentials = null;
+    const returnToSetup = byId("challenge-panel").contains(document.activeElement);
+    byId("challenge-address").textContent = "";
     active = null; pending = false;
     if (countdown) clearInterval(countdown);
     clearFields(form); clearFields(challengeForm);
@@ -112,10 +109,10 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
       for (const [method, task] of setup.tasks) task.hidden = !capabilities[method as "email" | "totp"];
       setup.credentials.hidden = !capabilities.email && !capabilities.totp;
       byId("recovery-cancel").hidden = !capabilities.email && !capabilities.totp;
-    }
+    } else form.closest<HTMLElement>(".account-section")!.hidden = Boolean(active);
     const feedback = byId(active ? "challenge-feedback" : "recovery-feedback");
     if (notice.parentElement !== feedback) feedback.append(notice);
-    busy(form, pending || configurationError || Boolean(setup && active));
+    busy(form, pending || configurationError || Boolean(active));
     busy(challengeForm, pending || configurationError || !active);
     for (const choice of choices) {
       const method = choice.dataset.method as "email" | "totp" | undefined;
@@ -197,18 +194,42 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
     }
   }
 
-  async function refreshStatus(credentials: Credentials, signal: AbortSignal, current: () => boolean) {
-    const status = await api.recoveryStatus(credentials, signal);
-    if (!current()) return;
+  function showStatus(status: RecoveryStatus) {
     byId("status-email").textContent = status.email_enabled ? `Recovery email: ${status.email_masked || "enabled"}` : "Recovery email: not configured";
     byId("status-totp").textContent = status.totp_enabled ? "TOTP recovery: enabled" : "TOTP recovery: not configured";
     byId("recovery-status").hidden = false;
-    byId("status-title").focus();
+    byId("status-title").focus({ preventScroll: Boolean(setup) });
+    if (setup) byId("status-title").scrollIntoView({ block: "start" });
+  }
+
+  function finishUpdate(outcome: "confirmed" | "removed" | "unknown", status: RecoveryStatus | null) {
+    if (!status && !setup) statusChoice.checked = true;
+    scope.clear();
+    if (status) {
+      message(notice, `Recovery method ${outcome}. Current settings are shown below.`);
+      showStatus(status);
+    } else {
+      byId("recovery-status").hidden = true;
+      if (outcome === "unknown") message(notice, "We couldn’t confirm the result. Check your recovery methods before trying again.", "error");
+      else message(notice, `Recovery method ${outcome}. Current settings are unavailable. Check existing methods again later.`);
+      notice.focus();
+    }
+  }
+
+  function showFailure(error: unknown, updating: boolean) {
+    if (updating && error instanceof ApiError && (error.status >= 500 || ["invalid_response", "network_error", "request_timeout"].includes(error.code))) {
+      finishUpdate("unknown", null);
+    } else {
+      if (active && error instanceof ApiError && ["auth_failed", "challenge_expired", "challenge_failed"].includes(error.code)) scope.clear();
+      message(notice, errorMessage(error), "error");
+    }
+    rateLimit(error);
   }
 
   function showChallenge() {
     if (!active) return;
     const { method, challenge } = active;
+    byId("challenge-address").textContent = active.username + "@" + api.config.accountDomain;
     byId("challenge-panel").hidden = false;
     byId("challenge-title").textContent = method === "email" ? "Confirm recovery email" : "Confirm TOTP recovery";
     byId("challenge-description").textContent = method === "email" ? `Enter the code sent to ${challenge.email_masked || "your new recovery address"}. Check your spam or junk folder if it has not arrived.` : "Scan this code in your authenticator app, or enter the manual setup secret. Then enter its six-digit code.";
@@ -237,9 +258,8 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (pending || configurationError || Date.now() < retryAt) return;
+    if (active || pending || configurationError || Date.now() < retryAt) return;
     if (setup) {
-      if (active) return;
       const requested = (event as SubmitEvent).submitter as HTMLButtonElement | null;
       const selected = requested?.dataset.recoverySetup || selectedAction();
       if (!["email-start", "totp-start"].includes(selected)) return;
@@ -257,40 +277,28 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
     // Starting another action cancels and clears any earlier challenge.
     const email = byId<HTMLInputElement>("recovery-email").value;
     scope.clear();
-    inFlightCredentials = credentials;
     pending = true; busy(form, true); message(notice, "Working…");
     const operation = scope.begin();
-    let failure: unknown;
     try {
       if (selected === "status") {
-        await refreshStatus(credentials, operation.signal, operation.current);
-        if (operation.current()) message(notice, "Recovery settings loaded. Enter your password again for another action.");
-      } else if (selected.endsWith("-remove")) {
-        const response = await api.removeRecovery(method, credentials, operation.signal);
-        if (!response?.ok) throw new ApiError("invalid_response");
+        const status = await api.recoveryStatus(credentials, operation.signal);
         if (!operation.current()) return;
-        byId("recovery-status").hidden = true;
-        message(notice, "Recovery method removed. Refreshing current settings…");
-        try {
-          await refreshStatus(credentials, operation.signal, operation.current);
-          if (operation.current()) message(notice, "Recovery method removed. Current settings are shown below.");
-        } catch (error) {
-          if (operation.current()) {
-            rateLimit(error);
-            message(notice, `Recovery method removed. ${errorMessage(error)} Check existing methods again later.`);
-          }
-        }
+        showStatus(status);
+        message(notice, "Recovery settings loaded. Enter your password again for another action.");
+      } else if (selected.endsWith("-remove")) {
+        const status = await api.removeRecovery(method, credentials, operation.signal);
+        if (operation.current()) finishUpdate("removed", status);
       } else {
         const challenge = await api.startRecovery(method, credentials, email, operation.signal);
         if (!operation.current()) return;
-        active = { method, credentials, challenge, expiresAt: Date.now() + challenge.expires_in_seconds * 1000 };
+        active = { method, username: credentials.username, challenge, expiresAt: Date.now() + challenge.expires_in_seconds * 1000 };
         showChallenge(); message(notice, "");
       }
-    } catch (error) { failure = error; if (operation.current()) message(notice, errorMessage(error), "error"); }
-    finally {
-      if (active?.credentials !== credentials) credentials.password = "";
-      if (inFlightCredentials === credentials) inFlightCredentials = null;
-      if (operation.current()) { clearFields(form); pending = false; syncForms(); syncAction(); rateLimit(failure); }
+    } catch (error) {
+      if (operation.current()) showFailure(error, selected.endsWith("-remove"));
+    } finally {
+      credentials.password = "";
+      if (operation.current()) { clearFields(form); pending = false; syncForms(); syncAction(); }
     }
   });
 
@@ -299,41 +307,20 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
     if (pending || !active || Date.now() < retryAt) return;
     const verificationCode = code.value;
     if (!/^[0-9]{6}$/.test(verificationCode)) { message(notice, "Enter all six digits of the verification code."); return; }
-    const context = active;
-    inFlightCredentials = context.credentials;
+    if (!challengePassword.reportValidity()) return;
+    const { method, username, challenge } = active;
+    const credentials = { username, password: challengePassword.value };
+    clearFields(challengeForm);
     pending = true; busy(challengeForm, true); busy(form, true);
     const operation = scope.begin();
-    let failure: unknown;
     try {
-      const response = await api.confirmRecovery(context.method, context.credentials, context.challenge.challenge_id, verificationCode, operation.signal);
-      if (!response?.ok) throw new ApiError("invalid_response");
-      if (!operation.current()) return;
-      // Confirmation is already committed even if the subsequent status read fails.
-      byId("recovery-status").hidden = true;
-      message(notice, "Recovery method confirmed. Refreshing current settings…");
-      try { await refreshStatus(context.credentials, operation.signal, operation.current); }
-      catch (error) {
-        if (operation.current()) {
-          rateLimit(error);
-          message(notice, `Recovery method confirmed. ${errorMessage(error)} Check existing methods again later.`);
-        }
-      }
-      if (!operation.current()) return;
-      const text = notice.textContent?.includes("Check existing") ? notice.textContent : "Recovery method confirmed. Current settings are shown below.";
-      scope.clear(); message(notice, text || "Recovery method confirmed.");
-      if (setup && !byId("recovery-status").hidden) {
-        byId("status-title").focus({ preventScroll: true });
-        byId("status-title").scrollIntoView({ block: "start" });
-      }
+      const status = await api.confirmRecovery(method, credentials, challenge.challenge_id, verificationCode, operation.signal);
+      if (operation.current()) finishUpdate("confirmed", status);
     } catch (error) {
-      failure = error;
-      if (!operation.current()) return;
-      if (error instanceof ApiError && ["auth_failed", "challenge_expired", "challenge_failed"].includes(error.code)) scope.clear();
-      rateLimit(error);
-      message(notice, errorMessage(error), "error");
+      if (operation.current()) showFailure(error, true);
     } finally {
-      if (inFlightCredentials === context.credentials) inFlightCredentials = null;
-      if (operation.current()) { code.value = ""; pending = false; syncForms(); syncAction(); rateLimit(failure); }
+      credentials.password = "";
+      if (operation.current()) { clearFields(challengeForm); pending = false; syncForms(); syncAction(); }
     }
   });
   action.addEventListener("change", () => {
@@ -361,6 +348,7 @@ export function setUpRecoverySettings(root: HTMLElement, options: { username?: s
   try {
     api = new AccountApi(readPublicConfig());
     setUpAccountFields(form, api.config.accountDomain);
+    setUpAccountFields(challengeForm, api.config.accountDomain);
     accountUsername = byId<HTMLInputElement>("recovery-username").value.trim();
     byId<HTMLFieldSetElement>("recovery-controls").disabled = false;
     byId<HTMLFieldSetElement>("challenge-controls").disabled = false;

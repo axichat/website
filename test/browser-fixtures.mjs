@@ -6,6 +6,7 @@ export async function startFixtures(origin) {
   const calls = [];
   const publicCalls = [];
   const states = new Map();
+  const storageSessions = new Map();
   let starsAvailable = true;
   let recoveryStatusRetryAfter = null;
   let recoveryCapabilitiesRetryAfter = null;
@@ -18,7 +19,7 @@ export async function startFixtures(origin) {
   const server = createServer(async (request, response) => {
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key');
+    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key, Authorization');
     response.setHeader('Access-Control-Expose-Headers', 'Retry-After');
     response.setHeader('Content-Type', 'application/json');
     response.setHeader('Cache-Control', 'no-store');
@@ -53,14 +54,32 @@ export async function startFixtures(origin) {
       if (['+000123', '+000456', '+001alice.work'].includes(data.localpart) && calls.filter(call => call.path === path && call.data.localpart === data.localpart).length === 1) { send({ error: 'signup_service_unavailable' }, 503); return; }
       send({ ok: true, username: data.localpart, email: `${data.localpart}@axi.im`, recovery_setup_token: 'legacy-discard-fixture', recovery_setup_expires_in_seconds: 1800 }); return;
     }
+    if (path.startsWith('/api/storage/')) {
+      const auth = request.headers.authorization;
+      const denied = () => send({error:'auth_failed'},401);
+      if (path === '/api/storage/login') {
+        if (auth || !data.username || data.password !== fixturePassword) return denied();
+        if (data.username === 'unsupported') return send({error:'unavailable'},503);
+        const token = 'fixture-session-' + calls.length;
+        storageSessions.set('Bearer ' + token, data.username);
+        return send({token, expiresInSeconds:1800, idleTimeoutSeconds:600});
+      }
+      const username = storageSessions.get(auth);
+      if (!username || 'username' in data || 'password' in data || 'xmpp_password' in data) return denied();
+      calls.at(-1).account = username;
+      if (path === '/api/storage/logout') {
+        storageSessions.delete(auth);
+        return send({ok:true});
+      }
+      if (storageFailure?.path === path) {
+        const {status} = storageFailure;
+        storageFailure = undefined;
+        return send({error: status === 401 ? 'auth_failed' : 'unavailable'}, status);
+      }
+      return storageFixture(path.slice('/api/storage/'.length), {...data,username}, response, send);
+    }
     if (!data.username || data.password !== fixturePassword) { send({ error: 'auth_failed' }, 401); return; }
     if (data.username === 'limited') { response.setHeader('Retry-After', '2'); send({ error: 'rate_limited' }, 429); return; }
-    if (storageFailure?.path === path) {
-      const {status} = storageFailure;
-      storageFailure = undefined;
-      return send({error: status === 401 ? 'auth_failed' : 'unavailable'}, status);
-    }
-    if (path.startsWith("/api/storage/")) return storageFixture(path.slice("/api/storage/".length), data, response, send);
     const state = states.get(data.username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
     states.set(data.username, state);
     if (path === '/api/recovery/status') {
@@ -79,11 +98,17 @@ export async function startFixtures(origin) {
       if (data.code !== '000123') { send({ error: 'invalid_code' }, 401); return; }
       state[`${method}_enabled`] = true;
       if (method === 'email') state.email_masked = 'n***@example.net';
-    } else state[`${method}_enabled`] = false;
-    send({ ok: true });
+    } else {
+      state[`${method}_enabled`] = false;
+      if (method === 'email') state.email_masked = '';
+    }
+    if (data.username.startsWith('legacy-')) return send(action === 'confirm' ? { ok: true, email_enabled: true, email_masked: state.email_masked } : { ok: true });
+    if (data.username === 'interrupted') return response.end('{"ok":');
+    send({ ok: true, ...state });
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   return { url: `http://127.0.0.1:${server.address().port}`, calls, publicCalls, fixturePassword,
+    revokeStorageSessions: () => storageSessions.clear(),
     failNextStorageRequest: (endpoint, status) => { storageFailure = {path:'/api/storage/'+endpoint, status}; },
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
     setStarsAvailable: available => { starsAvailable = available; },

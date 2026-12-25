@@ -1,7 +1,7 @@
-import { AccountApi, ApiError, readPublicConfig, type Credentials } from "./account-api";
+import { AccountApi, ApiError, readPublicConfig } from "./account-api";
 import { setUpAccountFields } from "./account-fields";
 import { byId, clearFields, credentialsFrom, message } from "./account-ui";
-import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, selectionLimit,
+import { download, login, logout, type StorageSession, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, selectionLimit,
   storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Parts, type Preview, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
@@ -24,7 +24,7 @@ const selection = new Set<string>();
 const references = new Map<string, number>();
 const urls = new Set<string>();
 let api: AccountApi;
-let credentials: Credentials | undefined;
+let session: StorageSession | undefined;
 let request: AbortController | undefined;
 let folders = new Map<string, string>();
 let page: Page | undefined;
@@ -51,7 +51,7 @@ function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh
     const hash = panel === "archive" ? "#export" : "#review";
     if (history.state?.storage) history.replaceState({ storage: true }, "", hash);
     else history.pushState({ storage: true }, "", hash);
-  } else if ((!reviewPanel.hidden || !archive.hidden) && history.state?.storage && credentials) {
+  } else if ((!reviewPanel.hidden || !archive.hidden) && history.state?.storage && session) {
     history.back();
   }
   browse.disabled = browse.hidden = panel !== "browse";
@@ -86,7 +86,12 @@ function clearMailbox() {
 
 function signOut(reason = "", leaving = false) {
   abortRequest();
-  credentials = undefined;
+  if (session) void logout(api, session).catch(() => {
+    if (!leaving && !reason && !session && !request && feedback.hidden) {
+      notify("Signed out on this device. The server couldn’t confirm sign-out.", true);
+    }
+  });
+  session = undefined;
   if (!leaving && history.state?.storage) history.replaceState(null, "", location.pathname);
   main.classList.remove("signed-in");
   deletionReport = undefined;
@@ -109,9 +114,9 @@ function signOut(reason = "", leaving = false) {
 
 function checkTime(activity = false) {
   const now = Date.now();
-  const sensitive = credentials || input("storage-password").value || input("storage-username").value;
-  if (sensitive &&
-      (now - idleAt >= 600000 || (hiddenAt !== undefined && now - hiddenAt >= 60000))) {
+  const sensitive = session || input("storage-password").value || input("storage-username").value;
+  const deadline = session?.expiresAt ?? Infinity;
+  if (sensitive && (now >= deadline || now - idleAt >= 600000 || (hiddenAt !== undefined && now - hiddenAt >= 60000))) {
     signOut("Session cleared. Sign in again to check storage.");
     idleAt = now;
     hiddenAt = undefined;
@@ -121,7 +126,7 @@ function checkTime(activity = false) {
   hiddenAt = document.hidden ? hiddenAt ?? now : undefined;
   clearTimeout(expiry);
   if (!sensitive) return;
-  expiry = window.setTimeout(checkTime, Math.min(idleAt + 600000, (hiddenAt ?? Infinity) + 60000) - now);
+  expiry = window.setTimeout(checkTime, Math.min(deadline, idleAt + 600000, (hiddenAt ?? Infinity) + 60000) - now);
 }
 
 function notify(text: string, error = false) {
@@ -132,7 +137,7 @@ function notify(text: string, error = false) {
 function setBusy(busy: boolean) {
   const preparing = busy && !reviewPanel.hidden && !preview;
   reviewPanel.classList.toggle("preparing", preparing);
-  loginFields.disabled = busy;
+  loginFields.disabled = busy || !!session;
   workspace.disabled = busy && !preparing && archive.hidden;
   parts.disabled = busy;
   workspace.setAttribute("aria-busy", String(busy));
@@ -156,7 +161,7 @@ function dismissPanel() {
 async function run(task: (signal: AbortSignal) => Promise<void>, {
   anchor = byId("login"), progress = "Checking storage…", failure = "", focus,
 }: { anchor?: HTMLElement; progress?: string; failure?: string; focus?: () => HTMLElement | null } = {}) {
-  if (request || !credentials) return;
+  if (request || (!session && task !== signIn)) return;
   const controller = request = new AbortController();
   setBusy(true);
   if (!deletionReport) message(feedback, "");
@@ -170,9 +175,14 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
     await task(controller.signal);
   } catch (error) {
     if (controller.signal.aborted) return;
-    const reason = (deletionReport ? deletionReport.text + ". " : failure) + storageError(error);
     const status = error instanceof ApiError ? error.status : 0;
-    if (!byId("login").hidden || status === 401) return signOut(reason);
+    const prefix = deletionReport ? deletionReport.text + ". " : failure;
+    if (session && status === 401) {
+      session = undefined;
+      return signOut(prefix + "Your storage session ended. Please sign in again.");
+    }
+    const reason = prefix + storageError(error);
+    if (!byId("login").hidden) return signOut(reason);
     if (!reviewPanel.hidden && (!preview || status === 409)) showPanel("browse");
     if (!archive.hidden && !parts.childElementCount) showPanel("browse");
     if (!archive.hidden && status === 409) {
@@ -193,7 +203,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
 
 function post<T>(signal: AbortSignal, path: string, fields: Record<string, unknown> = {}) {
   return api.request<T>("/api/storage/" + path, {
-    method: "POST", body: { ...fields, ...credentials }, signal,
+    method: "POST", storageToken: session!.token, body: fields, signal,
     timeoutMs: path === "export" ? transferTimeoutMs : undefined,
   });
 }
@@ -217,7 +227,7 @@ function updateSelection() {
 }
 
 async function save(signal: AbortSignal, fields: DownloadRequest) {
-  const blob = await download(api, credentials!, signal, fields);
+  const blob = await download(api, session!, signal, fields);
   if (signal.aborted) return;
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
@@ -496,23 +506,34 @@ function reviewSelection() {
   });
 }
 
+async function signIn(signal: AbortSignal) {
+  const username = input("storage-username").value.trim();
+  const signingIn = login(api, credentialsFrom(form), signal);
+  clearFields(form);
+  const opened = await signingIn;
+  if (signal.aborted) {
+    void logout(api, opened).catch(() => {});
+    return;
+  }
+  session = opened;
+  checkTime();
+  if (signal.aborted) return;
+  await refresh(signal);
+  if (signal.aborted) return;
+  byId("login").hidden = true;
+  byId("mailbox").hidden = false;
+  main.classList.add("signed-in");
+  byId("address").textContent = username + "@" + api.config.accountDomain;
+  main.querySelector("h1")!.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
 function bindings() {
   form.onsubmit = event => {
     event.preventDefault();
-    if (request || !api) return;
-    credentials = credentialsFrom(form);
+    if (request || session || !api) return;
     checkTime(true);
-    clearFields(form);
-    run(async signal => {
-      await refresh(signal);
-      if (signal.aborted) return;
-      byId("login").hidden = true;
-      byId("mailbox").hidden = false;
-      main.classList.add("signed-in");
-      byId("address").textContent = credentials!.username + "@" + api.config.accountDomain;
-      main.querySelector("h1")!.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: "instant" });
-    });
+    if (input("storage-password").value) run(signIn);
   };
   button("sign-out").onclick = () => { signOut(); input("storage-username").focus(); };
   button("retry-refresh").onclick = () => run(refresh);

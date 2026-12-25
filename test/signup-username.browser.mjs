@@ -45,7 +45,7 @@ export async function checkSignupUsernames({ cdp, evaluate, wait, go, fill, clic
   await fill('#recovery-username', '+001alice.work@AXI.IM');
   await fill('#recovery-password', fixtures.fixturePassword); await fill('#recovery-email', 'username-contract@example.net');
   await click('[data-recovery-setup="email-start"]'); await wait('!document.querySelector("#challenge-panel").hidden');
-  await fill('#verification-code', '000123'); await click('#challenge-form button[type=submit]');
+  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type=submit]');
   await wait('document.querySelector("#challenge-panel").hidden && !document.querySelector("#recovery-status").hidden');
   const recovery = fixtures.calls.filter(call => call.path.startsWith('/api/recovery/'));
   assert(recovery.some(call => call.path === '/api/recovery/email/start'));

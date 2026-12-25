@@ -194,19 +194,26 @@ async function verifyWebsite() {
   await assertPage('document.querySelector("#status-email").textContent.includes("o***") && document.querySelector("#recovery-password").value === ""');
   await fill('#recovery-username', 'another');
   await assertPage('document.querySelector("#recovery-status").hidden');
+  const startChanges = fixtures.calls.length;
   await choose('email-start'); await credentials('+00123@axi.im', 'recovery'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type="submit"]');
-  await wait('!document.querySelector("#challenge-panel").hidden'); await fill('#verification-code', '111111'); await click('#challenge-form button[type="submit"]');
+  await wait('!document.querySelector("#challenge-panel").hidden');
+  await assertPage('!document.querySelector("#recovery-password").value && !document.querySelector("#challenge-password").value && document.querySelector("#challenge-address").textContent === "+00123@axi.im"');
+  await fill('#verification-code', '111111');
+  await assertPage('!document.querySelector("#challenge-form").checkValidity()');
+  await fill('#challenge-password', fixtures.fixturePassword); await click('[data-password-toggle="challenge-password"]');
+  await assertPage('document.querySelector("#challenge-password").type === "text"');
+  await click('#challenge-form button[type="submit"]');
   await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
   await assertPage('document.querySelector("#challenge-feedback").contains(document.querySelector("#recovery-message")) && document.querySelector("#recovery-message").dataset.tone === "error"');
-  await assertPage('!document.querySelector("#recovery-cancel").matches(":disabled")');
+  await assertPage('!document.querySelector("#challenge-cancel").matches(":disabled") && document.querySelector("#challenge-password").type === "password" && !document.querySelector("#challenge-password").value');
   await assertPage('document.querySelector("#status-email").textContent.includes("o***") && !document.querySelector("#challenge-panel").hidden');
-  await fill('#verification-code', '000123'); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("n***")');
+  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("n***")');
   await assertPage('document.querySelector("#challenge-panel").hidden && document.querySelector("#verification-code").value === ""');
   await assertPage('document.activeElement.id === "status-title" && document.querySelector("#recovery-message").textContent.includes("shown below")');
   await choose('totp-start'); await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#totp-qr svg")');
   await assertPage('document.activeElement.id === "challenge-title" && !document.querySelector("#challenge-cancel").matches(":disabled") && document.querySelector("#recovery-message").hidden');
   await assertPage('document.querySelector("#totp-secret").textContent === "JBSWY3DPEHPK3PXP"');
-  await fill('#verification-code', '000123'); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-totp").textContent.includes("enabled")');
+  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-totp").textContent.includes("enabled")');
   await assertPage('document.querySelector("#totp-secret").textContent === "" && !document.querySelector("#totp-qr svg")');
   await choose('totp-start'); await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#totp-qr svg")');
   await click('#challenge-cancel');
@@ -219,37 +226,68 @@ async function verifyWebsite() {
   await click('#recovery-form button[type="submit"]'); await assertPage('!document.querySelector("#removal-confirm").checked');
   assert.equal(fixtures.calls.filter(call => call.path.endsWith('/remove')).length, removalsBefore);
   await click('#removal-confirm'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("not configured")');
+  await assertPage('document.querySelector("#status-totp").textContent.includes("enabled") && document.activeElement.id === "status-title"');
+  assert(!fixtures.calls.slice(startChanges).some(call => call.path === '/api/recovery/status'), 'Updating recovery must not resend the password for status');
   await choose('email-start'); await credentials('expired', 'recovery'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type="submit"]'); await wait('!document.querySelector("#challenge-panel").hidden');
-  await fill('#verification-code', '000123'); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#recovery-message").textContent.includes("expired")');
+  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#recovery-message").textContent.includes("expired")');
   await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#recovery-form button[type=submit]").disabled');
+  await credentials('fresh-proof'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type=submit]');
+  await wait('!document.querySelector("#challenge-panel").hidden');
+  await fill('#verification-code', '000123'); await fill('#challenge-password', 'different-fixture-password'); await click('#challenge-form button[type=submit]');
+  await wait('document.querySelector("#recovery-message").textContent.includes("not accepted")');
+  assert.equal(fixtures.calls.at(-1).data.password, 'different-fixture-password');
+  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#challenge-address").textContent && !document.querySelector("#challenge-password").value');
   await credentials('ab', 'recovery'); await click('#recovery-cancel'); await assertPage('document.querySelector("#recovery-password").value === ""');
 
   for (const mutation of ['confirm', 'remove']) {
     await go('/recovery/');
     await wait('document.querySelector(\'#recovery-action input[value="email-start"]\')?.disabled === false');
     await choose(mutation === 'confirm' ? 'email-start' : 'email-remove');
-    await credentials(`status-retry-${mutation}`, 'recovery');
+    const username = `legacy-${mutation}`;
+    await credentials(username);
     if (mutation === 'confirm') {
       await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type=submit]');
       await wait('!document.querySelector("#challenge-panel").hidden');
-      await fill('#verification-code', '000123');
+      await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword);
     } else await click('#removal-confirm');
-    fixtures.failNextRecoveryStatus();
+    const beforeMutation = fixtures.calls.length;
     await click(mutation === 'confirm' ? '#challenge-form button[type=submit]' : '#recovery-form button[type=submit]');
     const outcome = mutation === 'confirm' ? 'confirmed' : 'removed';
-    await wait(`document.querySelector('#recovery-message').textContent.includes('Recovery method ${outcome}.') && document.querySelector('#recovery-message').textContent.includes('Too many requests')`);
-    await assertPage('document.querySelector("#recovery-form button[type=submit]").disabled && document.querySelector("#recovery-password").value === "" && document.querySelector("#challenge-panel").hidden');
+    await wait(`document.querySelector('#recovery-message').textContent.includes('Recovery method ${outcome}. Current settings are unavailable')`);
+    assert.deepEqual(fixtures.calls.slice(beforeMutation).map(call => call.path), [`/api/recovery/email/${mutation}`]);
+    await assertPage('document.querySelector("#recovery-status").hidden && document.querySelector("#recovery-password").value === "" && document.querySelector("#challenge-panel").hidden');
+    fixtures.failNextRecoveryStatus();
+    await assertPage('document.querySelector("#recovery-action input[value=status]").checked');
+    await credentials(username); await click('#recovery-form button[type=submit]');
+    await wait('document.querySelector("#recovery-message").textContent.includes("Too many requests")');
     const requestsBefore = fixtures.calls.length;
-    await choose('status'); await credentials(`status-retry-${mutation}`, 'recovery');
+    await credentials(username);
     await evaluate('document.querySelector("#recovery-form").requestSubmit()');
     await new Promise(resolve => setTimeout(resolve, 100));
     assert.equal(fixtures.calls.length, requestsBefore, 'The follow-up status retry deadline must block another protected operation'); assertions++;
     await click('#recovery-cancel');
     await assertPage('document.querySelector("#recovery-form button[type=submit]").disabled');
     await wait('!document.querySelector("#recovery-form button[type=submit]").disabled');
-    await credentials(`status-retry-${mutation}`, 'recovery'); await click('#recovery-form button[type=submit]');
+    await credentials(username); await click('#recovery-form button[type=submit]');
     await wait('!document.querySelector("#recovery-status").hidden');
     await assertPage(`document.querySelector('#status-email').textContent.includes('${mutation === 'confirm' ? 'n***' : 'not configured'}')`);
+  }
+
+  for (const mutation of ['confirm', 'remove']) {
+    await choose('status'); await credentials('interrupted'); await click('#recovery-form button[type=submit]');
+    await wait('!document.querySelector("#recovery-status").hidden');
+    await choose(mutation === 'confirm' ? 'totp-start' : 'totp-remove');
+    await credentials('interrupted');
+    if (mutation === 'confirm') {
+      await click('#recovery-form button[type=submit]'); await wait('document.querySelector("#totp-qr svg")');
+      await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword);
+    } else await click('#removal-confirm');
+    const before = fixtures.calls.length;
+    await click(mutation === 'confirm' ? '#challenge-form button[type=submit]' : '#recovery-form button[type=submit]');
+    await wait('document.querySelector("#recovery-message").textContent.includes("before trying again")');
+    await assertPage('document.querySelector("#recovery-action input[value=status]").checked');
+    await assertPage('document.activeElement.id === "recovery-message" && document.querySelector("#recovery-status").hidden && document.querySelector("#challenge-panel").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#verification-code").value && !document.querySelector("#recovery-password").value');
+    assert.deepEqual(fixtures.calls.slice(before).map(call => call.path), [`/api/recovery/totp/${mutation}`]);
   }
 
   await go('/register/'); await wait('document.documentElement.hasAttribute("data-registration-ready")');
@@ -310,15 +348,16 @@ async function verifyWebsite() {
   await wait('!document.querySelector("#challenge-panel").hidden');
   await assertPage('document.querySelector("#challenge-description").textContent.includes("spam or junk") && document.querySelector("#recovery-password").value === ""');
   await assertPage('document.querySelector("#recovery-form").hidden && !document.querySelector("[data-completion-downloads]").hidden && !document.querySelector("#challenge-panel").textContent.includes("credentials above")');
-  await fill('#verification-code', '000123'); await click('#challenge-form button[type=submit]');
+  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type=submit]');
   await wait('document.querySelector("#challenge-panel").hidden && document.querySelector("#status-email").textContent.includes("n***")');
+  assert.equal(fixtures.calls.at(-1).path, '/api/recovery/email/confirm');
   await wait('document.activeElement.id === "status-title" && document.activeElement.getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom && document.activeElement.getBoundingClientRect().bottom < innerHeight');
   await assertPage('!document.querySelector("[data-completion-downloads]").hidden && document.querySelector("#recovery-password").value === ""');
   await fill('#recovery-email','invalid email');
   await fill('#recovery-password', fixtures.fixturePassword); await click('[data-recovery-setup="totp-start"]');
   await wait('document.querySelector("#totp-qr svg")');
   await assertPage('document.activeElement.id === "challenge-title" && document.querySelector("#challenge-title").tagName === "H3"');
-  await fill('#verification-code','111111'); await click('#challenge-form button[type=submit]');
+  await fill('#verification-code', '111111'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type=submit]');
   await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
   await assertPage('document.querySelector("#challenge-feedback").contains(document.querySelector("#recovery-message"))');
   await click('#challenge-cancel');
@@ -368,8 +407,11 @@ async function verifyWebsite() {
   await wait('document.querySelector("[data-completion-downloads]")');
   const maintenanceAttempts = fixtures.calls.filter(call => call.path === '/api/signup' && call.data.localpart === '+000999');
   assert.equal(maintenanceAttempts.length, 2); assert.notEqual(maintenanceAttempts[0].key, maintenanceAttempts[1].key);
-  const protectedCalls = fixtures.calls.filter(call => call.path !== '/api/signup');
-  assert(protectedCalls.every(call => call.data.password === fixtures.fixturePassword && !('xmpp_password' in call.data)));
+  const recoveryCalls = fixtures.calls.filter(call => call.path.startsWith('/api/recovery/'));
+  assert(recoveryCalls.every(({path,data}) => {
+    const wrongPassword = data.username === 'fresh-proof' && path.endsWith('/confirm');
+    return data.password === (wrongPassword ? 'different-fixture-password' : fixtures.fixturePassword) && !('xmpp_password' in data);
+  }));
   await assertPage('!Object.keys(localStorage).some(key => /password|token|secret|credential|session/i.test(key))');
 
 

@@ -37,6 +37,26 @@ describe("credential-authenticated operations", () => {
     }
     assert.equal(JSON.parse(String(calls[7].init.body)).username, "+00123");
   });
+  it("uses only the masked status from a successful change and never repeats the request", async () => {
+    const credentials = { username: "alice", password: "fixture" };
+    const status = { email_enabled: true, email_masked: "a***@example.net", totp_enabled: true };
+    const replies = [
+      { ok: true, ...status, secret: "discard" },
+      { ok: true, ...status, email_enabled: false, email_masked: "" },
+      { ok: true, totp_enabled: true },
+      { ok: true },
+      { ok: "false", ...status },
+      { ok: true, email_enabled: false },
+    ];
+    const api = new AccountApi(config, async () => Response.json(replies.shift()));
+    assert.deepEqual(await api.confirmRecovery("email", credentials, "id", "000123"), status);
+    assert.deepEqual(await api.removeRecovery("email", credentials), { email_enabled: false, email_masked: undefined, totp_enabled: true });
+    assert.equal(await api.confirmRecovery("totp", credentials, "id", "000123"), null);
+    assert.equal(await api.removeRecovery("totp", credentials), null);
+    await assert.rejects(api.removeRecovery("totp", credentials), /invalid_response/);
+    await assert.rejects(api.recoveryStatus(credentials), /invalid_response/);
+    assert.equal(replies.length, 0);
+  });
   it("keeps service outages, invalid codes, auth failures, and retry deadlines distinct", async () => {
     for (const [status, code] of [[401, "auth_failed"], [401, "invalid_code"], [410, "challenge_expired"], [503, "xmpp_service_unavailable"], [429, "rate_limited"]] as const) {
       const api = new AccountApi(config, async () => Response.json({ error: code }, { status, headers: { "Retry-After": "300" } }));
@@ -75,7 +95,10 @@ describe("signup and recovery lifetimes", () => {
     for (const name of ["ab", "+", "+12", "alice+tag", "++5551234", "+555+1234", "+１２３", "+alice.", "+alice..work", "+" + "1".repeat(20)]) assert(!signupUsernamePattern.test(name), name);
   });
   it("uses server challenge duration and rejects malformed TOTP setup", () => {
-    assert.equal(parseChallenge({ challenge_id: "challenge", expires_in_seconds: 97 }, "email").expires_in_seconds, 97);
+    const challenge = { challenge_id: "challenge", expires_in_seconds: 97 };
+    const extra = { password: "discard", token: "discard", secret: "fixture", otpauth_uri: "otpauth://totp/fixture" };
+    assert.deepEqual(parseChallenge({ ...challenge, ...extra }, "email"), challenge);
+    assert.deepEqual(parseChallenge({ ...challenge, ...extra }, "totp"), { ...challenge, secret: extra.secret, otpauth_uri: extra.otpauth_uri });
     assert.throws(() => parseChallenge({ challenge_id: "challenge", expires_in_seconds: 0 }, "email"));
     assert.throws(() => parseChallenge({ challenge_id: "challenge", expires_in_seconds: 900, secret: "secret", otpauth_uri: "https://example.invalid" }, "totp"));
   });

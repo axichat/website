@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, storageError } from "../src/storage-api";
+import { download, login, logout, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, storageError } from "../src/storage-api";
 import { AccountApi, ApiError } from "../src/account-api";
 import { validateArchive } from "../src/storage-archive";
 import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mjs";
@@ -8,6 +8,37 @@ import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mj
 const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
 const other = { ...mail, id: "m2" };
 const ids = ["m1", "m2"];
+const session = { token: "storage-only", expiresAt: Date.now() + 1800000 };
+
+test("storage exchanges credentials once, bounds lifetime and confines the session to storage", async () => {
+  const credentials = { username: "+001alice", password: "synthetic" };
+  const valid = { token: session.token, expiresInSeconds: 1800, idleTimeoutSeconds: 600 };
+  let response = valid;
+  const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, async (url, init) => {
+    const headers = new Headers(init?.headers);
+    assert.equal(init?.credentials, "omit");
+    assert.equal(init?.redirect, "error");
+    if (String(url).endsWith("/logout")) {
+      assert.equal(init?.keepalive, true);
+      assert.equal(headers.get("authorization"), "Bearer storage-only");
+      assert.equal(init?.body, "{}");
+      return Response.json({ ok: true });
+    }
+    assert.equal(url, "https://example.invalid/api/storage/login");
+    assert.equal(headers.has("authorization"), false);
+    assert.deepEqual(JSON.parse(String(init?.body)), credentials);
+    return Response.json(response);
+  });
+  const signIn = () => login(api, credentials, new AbortController().signal);
+  const opened = await signIn();
+  assert.deepEqual(Object.keys(opened).sort(), ["expiresAt", "token"]);
+  await logout(api, opened);
+  await assert.rejects(api.request("/api/recovery/status", { method:"POST", storageToken: opened.token }), /invalid_request/);
+  for (const change of [{ token: "" }, { token: "bad token" }, { expiresInSeconds: 0 }, { expiresInSeconds: 1801 }, { idleTimeoutSeconds: 0 }]) {
+    response = { ...valid, ...change };
+    await assert.rejects(signIn(), /invalid_response/);
+  }
+});
 
 test("plain text previews are bounded by Unicode code points", () => {
   const text = "📨".repeat(1000);
@@ -72,9 +103,8 @@ test("storage errors never echo server data", () => {
 
 test("original downloads omit cookies, reject redirects, wrong types and truncated bodies", async context => {
   const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, (...args) => fetch(...args));
-  const credentials = { username: "+001alice", password: "synthetic" };
   const signal = new AbortController().signal;
-  const run = () => download(api, credentials, signal, { id: "m1" });
+  const run = () => download(api, session, signal, { id: "m1" });
   let mime = "text/html";
   let length = "3";
   context.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
@@ -83,7 +113,8 @@ test("original downloads omit cookies, reject redirects, wrong types and truncat
     assert.equal(options.cache, "no-store");
     assert.equal(options.redirect, "error");
     assert.equal(options.method, "POST");
-    assert.deepEqual(JSON.parse(String(options.body)), { ...credentials, id: "m1" });
+    assert.equal(new Headers(options.headers).get("authorization"), "Bearer storage-only");
+    assert.deepEqual(JSON.parse(String(options.body)), { id: "m1" });
     return new Response("eml", { headers: { "Content-Type": mime, "Content-Length": length } });
   });
   await assert.rejects(run);
@@ -118,19 +149,19 @@ test("ZIP exports require intact messages and a matching folder manifest", async
 
 test("ZIP parts match the plan across out-of-order downloads and retries", async context => {
   const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, (...args) => fetch(...args));
-  const credentials = { username: "fixture", password: "synthetic" };
   const signal = new AbortController().signal;
   const plan = { token: "opaque", count: 5, parts: 2, bytes: 500 };
   const checked = new Map();
   let messages = 0;
   context.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     const body = JSON.parse(String(options.body));
-    assert.deepEqual(body, { ...credentials, token: plan.token, part: body.part });
+    assert.equal(new Headers(options.headers).get("authorization"), "Bearer storage-only");
+    assert.deepEqual(body, { token: plan.token, part: body.part });
     return new Response(await messageZip(messages, body.part), { headers: { "Content-Type": "application/zip" } });
   });
   const run = (part: number, size: number) => {
     messages = size;
-    return download(api, credentials, signal, { plan, part, checked });
+    return download(api, session, signal, { plan, part, checked });
   };
   const mismatch = { code: "export_count_mismatch" };
   await assert.rejects(run(2, 5), mismatch);
