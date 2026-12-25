@@ -9,6 +9,7 @@ export async function storageFixture(path, data, response, send) {
     subject: index ? 'Project update ' + index : '<img src=x onerror=alert(1)>',
     size: 1000000, folderIds: ['inbox'], hasAttachment: index % 2 === 0,
   }));
+  if (data.username === 'navigation') rows[1] = {...rows[0], id: 'm1'};
   if (path === 'status' && data.username === 'unlimited') return send({usedBytes: null, limitBytes: 0, folders: [{id:'inbox', name:'Inbox'}]});
   if (path === 'status' && data.username === 'empty') return send({usedBytes:0,limitBytes:1000000,folders:[]});
   if (path === 'messages' && data.username === 'empty') return send({messages:[],total:0,offset:0});
@@ -111,13 +112,16 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await assertPage('!document.querySelector("#usage").hidden && document.querySelector("#usage").value === 103000000');
     await assertPage('document.querySelector("#storage-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
     await assertPage('document.querySelector("#messages tr small").textContent === "Attachment" && document.querySelector("#messages tr td:nth-child(3)").textContent === "Inbox"');
-    await assertPage('!document.querySelector("#messages tr:nth-child(2) small")');
+    await assertPage('!document.querySelector("#messages tr:nth-child(2) strong small")');
+    await assertPage('document.querySelector("#messages td:nth-child(5) small").textContent === "1,000,000 bytes"');
+    await assertPage('document.querySelector("#review").disabled && document.querySelector("#export-selected").disabled');
     await shot('list-'+width+theme);
     await click('#options summary');
     await evaluate('document.querySelector("#options").scrollIntoView({block:"center",behavior:"instant"})');
     await shot('filters-'+width+theme);
     await click('#options summary');
     await click('#messages tr:nth-child(25) input');
+    await assertPage('!document.querySelector("#results").hidden && document.querySelector("#results").textContent.includes("103 messages")');
     await evaluate('document.querySelector("#messages tr:nth-child(25)").scrollIntoView({block:"center",behavior:"instant"})');
     await assertPage('document.querySelector("#selection").getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom-1 && document.querySelector("#selection").getBoundingClientRect().bottom < innerHeight/3');
     await shot('selected-'+width+theme);
@@ -162,7 +166,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   assert.equal(calls('messages').at(-1).data.sort,'oldest');
   const filter = {folderId:'inbox',after:'2026-12-01T00:00:00.000Z',before:'2027-01-01T00:00:00.000Z',minBytes:524288};
   assert.deepEqual(calls('messages').at(-1).data.filter,filter);
-  await assertPage('document.querySelector("#selection-actions").hidden && !document.querySelector("#selected").textContent');
+  await assertPage('document.querySelector("#review").disabled && !document.querySelector("#selected").textContent');
   await click('#export-filter');await ready();
   assert.deepEqual(calls('export').at(-1).data.filter,filter);
   await click('#close');
@@ -170,7 +174,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#next');await ready();
   await assertPage('document.querySelector("#export-filter").disabled && document.querySelector("#selected").textContent.startsWith("1 ")');
   await click('#reset-filters');await ready();
-  await assertPage('document.querySelector("#export-filter").hidden && document.querySelector("#selection-actions").hidden');
+  await assertPage('document.querySelector("#export-filter").hidden && document.querySelector("#export-selected").disabled');
   await click('#export-all');await ready();
   assert.deepEqual(Object.keys(calls('export').at(-1).data).sort(),['password','username']);
   await click('#close');await click('#messages button');await ready();
@@ -302,6 +306,12 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await signIn('navigation');
   await reviewPair();
   await assertPage('location.hash==="#review" && document.querySelectorAll("#preview tr").length===2');
+  await assertPage('document.querySelector("#preview tr").innerText===document.querySelector("#preview tr:nth-child(2)").innerText');
+  await enter('#preview tr:first-child button');
+  assert.equal(calls('download').at(-1).data.id,'m0');
+  await enter('#preview tr:nth-child(2) button');
+  assert.equal(calls('download').at(-1).data.id,'m1');
+  await assertPage('document.querySelector("#delete").disabled && document.querySelector("#preview td:nth-child(5) small").textContent==="1,000,000 bytes"');
   await fill('#count','2');
   await click('[data-theme-toggle]');
   await evaluate('history.back()');

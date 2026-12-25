@@ -180,9 +180,10 @@ function updateSelection() {
   toggle.checked = checked > 0 && checked === rows.length;
   toggle.indeterminate = checked > 0 && checked < rows.length;
   toggle.disabled = !rows.length || (!checked && selection.size >= selectionLimit);
-  byId("results").hidden = !!selection.size;
   byId("selected").textContent = selection.size ? selection.size + " selected · " + selectionLimit + " max" : "";
-  button("clear").hidden = byId("selection-actions").hidden = !selection.size;
+  button("clear").hidden = !selection.size;
+  byId("selection-actions").hidden = !rows.length && !selection.size;
+  button("review").disabled = button("export-selected").disabled = !selection.size;
 }
 
 async function save(signal: AbortSignal, fields: DownloadRequest) {
@@ -197,7 +198,7 @@ async function save(signal: AbortSignal, fields: DownloadRequest) {
   window.setTimeout(() => { URL.revokeObjectURL(url); urls.delete(url); }, 10000);
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 
 function renderMail(mail: Mail, selectable: boolean) {
   const row = document.createElement("tr");
@@ -217,20 +218,25 @@ function renderMail(mail: Mail, selectable: boolean) {
   const date = row.insertCell();
   date.textContent = dateFormat.format(new Date(mail.receivedAt));
   date.title = mail.receivedAt;
-  row.insertCell().textContent = size(mail.size);
+  const amount = row.insertCell();
+  amount.textContent = size(mail.size);
+  const bytes = document.createElement("small");
+  bytes.textContent = mail.size.toLocaleString() + " bytes";
+  amount.append(bytes);
   if (selectable) {
     label.className = "account-check";
     const box = document.createElement("input");
     box.type = "checkbox";
     box.onchange = () => select([mail], box.checked);
     label.append(box);
-    const original = document.createElement("button");
-    original.className = "text-action";
-    original.textContent = "Save .eml";
-    original.setAttribute("aria-label", "Save .eml for " + subject);
-    original.onclick = () => run(signal => save(signal, { id: mail.id }), "", () => original);
-    row.insertCell().append(original);
   }
+  const original = document.createElement("button");
+  original.type = "button";
+  original.className = "text-action";
+  original.textContent = "Save .eml";
+  original.setAttribute("aria-label", "Save .eml for " + subject + ", " + date.textContent + ", " + bytes.textContent);
+  original.onclick = () => run(signal => save(signal, { id: mail.id }), "", () => original);
+  row.insertCell().append(original);
   label.append(detail);
   return row;
 }
