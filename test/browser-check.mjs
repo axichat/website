@@ -210,12 +210,38 @@ async function verifyAccount() {
   await go('/storage/'); await signIn('both');await mailbox();
   await assertPage('location.pathname==="/account/storage/"');
   await click('footer a[href="/account/security/"]');await methods();await start('totp');
-  await evaluate(`{const now=Date.now;Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"));Date.now=()=>now()+60001;delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));Date.now=now}`);
+  await evaluate(`window.now = Date.now; window.elapsed = 0; Date.now = () => now() + elapsed;
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+    document.dispatchEvent(new Event("visibilitychange"));
+    elapsed = 120000; delete document.hidden; document.dispatchEvent(new Event("visibilitychange"))`);
+  await assertPage('document.querySelector("#login").hidden && !!document.querySelector("#totp-qr svg")');
+  await evaluate('elapsed = 590000; document.dispatchEvent(new Event("pointerdown")); elapsed = 600001; document.dispatchEvent(new Event("visibilitychange")); elapsed = 0; performance.clearResourceTimings()');
   await assertPage('!document.querySelector("#login").hidden && !document.querySelector("#status-email").textContent && !document.querySelector("#messages").rows.length && !document.querySelector("#totp-qr svg")');
-  await signIn('short');
+  await signIn('rolling');
   await start('totp');
-  await wait('!document.querySelector("#login").hidden');
-  await assertPage('!document.querySelector("#totp-qr svg") && !document.querySelector("#totp-secret").textContent');
+  const interact = async () => {
+    for (const type of ['keyDown','keyUp']) await cdp('Input.dispatchKeyEvent',{type,key:'Shift',code:'ShiftLeft',windowsVirtualKeyCode:16});
+  };
+  const activities = 'performance.getEntriesByType("resource").filter(r=>r.name.endsWith("/api/account/activity")).length';
+  const initial = await evaluate(activities);
+  await evaluate('elapsed = 29000; document.dispatchEvent(new Event("pointerdown"))');
+  for (let i=0; i<5; i++) await interact();
+  await assertPage(activities+'==='+initial);
+  await wait(activities+'==='+(initial+1));
+  for (let i=2; i<=5; i++) {
+    await evaluate('elapsed += 300000; document.dispatchEvent(new Event("visibilitychange"))');
+    await assertPage(activities+'==='+(initial+i-1)+' && document.querySelector("#login").hidden');
+    await interact();
+    await wait(activities+'==='+(initial+i));
+  }
+  await methods();
+  await assertPage('document.querySelector("#recovery-message").textContent.includes("expired") && !document.querySelector("#totp-qr svg") && !document.querySelector("#totp-secret").textContent');
+  fixtures.revokeStorageSessions();
+  await evaluate('elapsed += 31000');
+  await interact();
+  await wait('document.querySelector("#login-status").textContent.includes("session ended")');
+  await assertPage('!document.querySelector("#address").textContent && !document.querySelector("#status-email").textContent');
+  await evaluate('Date.now = now');
   await signIn('fresh');await start('email');fixtures.revokeStorageSessions();await confirm();
   await wait('document.querySelector("#login-status").textContent.includes("session ended")');
   await assertPage('!document.querySelector("#address").textContent && !document.querySelector("#status-email").textContent');

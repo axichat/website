@@ -7,7 +7,7 @@ type Edit = { method: Method; remove: boolean; origin: HTMLButtonElement };
 const methods: Method[] = ["email", "totp"];
 const unknown = "We couldn’t confirm the result. Sign in again and check your recovery methods before trying again.";
 
-export function setUpRecoverySettings(api: AccountApi, signOut: (reason: string) => void, expired: () => void) {
+export function setUpRecoverySettings(api: AccountApi, signOut: (reason: string) => void, expired: () => void, beforeChange: () => void) {
   const input = (id: string) => byId<HTMLInputElement>(id);
   const button = (id: string) => byId<HTMLButtonElement>(id);
   const form = byId<HTMLFormElement>("recovery-form");
@@ -132,7 +132,7 @@ export function setUpRecoverySettings(api: AccountApi, signOut: (reason: string)
       try { byId("totp-qr").innerHTML = createQrSvg(data.otpauth_uri!); }
       catch { byId("totp-qr").textContent = "The QR code could not be generated. Use the manual setup secret."; }
     }
-    const expires = Math.min(account!.expiresAt, Date.now() + data.expires_in_seconds * 1000);
+    const expires = Date.now() + data.expires_in_seconds * 1000;
     const tick = () => {
       const seconds = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
       message(byId("challenge-timer"), `Challenge expires in ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}.`);
@@ -150,6 +150,7 @@ export function setUpRecoverySettings(api: AccountApi, signOut: (reason: string)
     const updating = !!challenge || remove;
     const operation = scope.begin();
     const signal = operation.signal;
+    beforeChange();
     pending = true;
     render();
     message(notice, "Working…");
@@ -228,6 +229,7 @@ export function setUpRecoverySettings(api: AccountApi, signOut: (reason: string)
       if (!capabilities && retry.hidden) void loadCapabilities();
     },
     navigate: () => overview(true),
+    changing: () => pending,
     leave: () => scope.clear(),
     outcome,
     clear() {

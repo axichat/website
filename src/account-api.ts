@@ -70,10 +70,10 @@ function savedRecoveryStatus(payload: unknown): RecoveryStatus | null {
 }
 
 export type AccountSession = {
-  token: string; username: string; expiresAt: number; idleMs: number; storage: boolean; recovery: RecoveryStatus | null;
+  token: string; username: string; idleMs: number; storage: boolean; recovery: RecoveryStatus | null;
 };
 
-const accountAction = /^\/api\/account\/(?:logout|recovery\/(?:email|totp)\/(?:start|confirm|remove)|storage\/(?:status|messages|preview|download|export|delete\/(?:preview|confirm)))$/;
+const accountAction = /^\/api\/account\/(?:activity|logout|recovery\/(?:email|totp)\/(?:start|confirm|remove)|storage\/(?:status|messages|preview|download|export|delete\/(?:preview|confirm)))$/;
 const validToken = (token: unknown): token is string => typeof token === "string" && /^[A-Za-z0-9._~+/-]+=*$/.test(token);
 const seconds = (value: unknown, max: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= max;
 
@@ -116,17 +116,24 @@ export class AccountApi {
     } finally { clearTimeout(timer); options.signal?.removeEventListener("abort", abort); }
   }
   async login(credentials: Credentials, signal?: AbortSignal): Promise<AccountSession> {
-    const start = Date.now();
     const data = await this.request<unknown>("/api/account/login", {
       method: "POST", body: { username: credentials.username.trim(), password: credentials.password }, signal, timeoutMs: 15000,
     });
     if (!isRecord(data) || !validToken(data.token) || typeof data.username !== "string" || !data.username ||
-        /[@\s]/.test(data.username) || !seconds(data.expiresInSeconds, 900) || !seconds(data.idleTimeoutSeconds, 600) ||
+        /[@\s]/.test(data.username) || !seconds(data.idleTimeoutSeconds, 600) ||
         typeof data.storage !== "boolean") throw new ApiError("invalid_response");
     const recovery = recoveryStatusFrom(data.recovery);
     if (data.recovery !== null && !recovery) throw new ApiError("invalid_response");
     return { token: data.token, username: data.username, storage: data.storage, recovery,
-      expiresAt: start + data.expiresInSeconds * 1000, idleMs: data.idleTimeoutSeconds * 1000 };
+      idleMs: data.idleTimeoutSeconds * 1000 };
+  }
+
+  async activity(token: string, signal: AbortSignal) {
+    const data = await this.request<unknown>("/api/account/activity", {
+      method: "POST", accountToken: token, body: {}, signal, timeoutMs: 10000,
+    });
+    if (!isRecord(data) || data.ok !== true || !seconds(data.idleTimeoutSeconds, 600)) throw new ApiError("invalid_response");
+    return data.idleTimeoutSeconds * 1000;
   }
 
   logout(token: string) {

@@ -502,7 +502,7 @@ function prepare(origin: string, fields: { ids?: string[]; filter?: Filter }) {
       abortRequest();
       showPanel("browse");
       notify("Export expired. Prepare a new export.");
-    }, Math.min(1800000, session!.expiresAt - Date.now()));
+    }, 1800000);
   });
 }
 

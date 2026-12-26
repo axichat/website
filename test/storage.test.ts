@@ -8,11 +8,11 @@ import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mj
 const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
 const other = { ...mail, id: "m2" };
 const ids = ["m1", "m2"];
-const session = { token: "account-test", expiresAt: Date.now() + 900000 };
+const session = { token: "account-test" };
 
-test("Account login bounds the lifetime and confines the token to Account routes", async () => {
+test("Account login bounds inactivity and confines the token to Account routes", async () => {
   const credentials = { username: "+001alice", password: "synthetic" };
-  const valid = { token: session.token, expiresInSeconds: 900, idleTimeoutSeconds: 600, username: "+001alice", storage: true, recovery: null };
+  const valid = { token: session.token, idleTimeoutSeconds: 600, username: "+001alice", storage: true, recovery: null };
   let response = valid;
   const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, async (url, init) => {
     const headers = new Headers(init?.headers);
@@ -31,10 +31,10 @@ test("Account login bounds the lifetime and confines the token to Account routes
   });
   const signIn = () => api.login(credentials, new AbortController().signal);
   const opened = await signIn();
-  assert.deepEqual(Object.keys(opened).sort(), ["expiresAt", "idleMs", "recovery", "storage", "token", "username"]);
+  assert.deepEqual(Object.keys(opened).sort(), ["idleMs", "recovery", "storage", "token", "username"]);
   await api.logout(opened.token);
   await assert.rejects(api.request("/api/recovery/status", { method:"POST", accountToken: opened.token }), /invalid_request/);
-  for (const change of [{ token: "" }, { token: "bad token" }, { expiresInSeconds: 0 }, { expiresInSeconds: 901 }, { idleTimeoutSeconds: 0 }, {idleTimeoutSeconds: 601}, {username: ""}, {username: "a@b"}, {storage: "yes"}, {recovery: {}}, {recovery: undefined}]) {
+  for (const change of [{ token: "" }, { token: "bad token" }, { idleTimeoutSeconds: undefined }, { idleTimeoutSeconds: 0 }, {idleTimeoutSeconds: 601}, {username: ""}, {username: "a@b"}, {storage: "yes"}, {recovery: {}}, {recovery: undefined}]) {
     response = { ...valid, ...change };
     await assert.rejects(signIn(), /invalid_response/);
   }

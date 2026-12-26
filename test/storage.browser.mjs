@@ -114,17 +114,6 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#refresh'); await ready();
   await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#messages").children.length && document.querySelector("#login-status").textContent.includes("session ended")');
   assert.equal(calls('login').length,2);
-  await signIn('absolute');
-  await evaluate(`{
-    const now = Date.now;
-    for (let minutes = 5; minutes <= 15; minutes += 5) {
-      Date.now = () => now() + minutes*60000;
-      if (document.querySelector('#mailbox').hidden) throw Error("Early expiry");
-      document.dispatchEvent(new Event("pointerdown"));
-    }
-    Date.now = now;
-  }`);
-  await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#login-status").textContent.includes("Session cleared")');
   await evaluate("window.hold='login'");
   await credentials('slow','account');
   await click('#login-form button[type=submit]');
@@ -341,14 +330,21 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#close');await click('#sign-out');
   for (const hidden of [true, false]) {
     await signIn("expiry");
-    await evaluate(`{const now = Date.now; Object.defineProperty(document,"hidden",{configurable:true,value:${hidden}});document.dispatchEvent(new Event("visibilitychange")); Date.now = () => now() + ${hidden ? 60001 : 600001};delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));Date.now=now;}`);
+    await evaluate(`{const now = Date.now; Object.defineProperty(document,"hidden",{configurable:true,value:${hidden}});document.dispatchEvent(new Event("visibilitychange")); Date.now = () => now() + 600001;delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));Date.now=now;}`);
     await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#login-status").textContent.includes("Session cleared")');
   }
   await assertPage('window.confirmRequests === 4');
   await signIn('incomplete');
+  await evaluate(`window.setTimeout = (fn, delay, ...args) => {
+    if (delay === 300000 || delay === 1800000) window.panelDeadline = delay;
+    return window.nativeTimeout(fn, delay, ...args);
+  }`);
   await reviewPair();
+  await assertPage('window.panelDeadline === 300000');
   await fill('#count','2');
   await click('#backup');await ready();
+  await assertPage('window.panelDeadline === 1800000');
+  await evaluate('window.setTimeout = window.nativeTimeout');
   await click('#parts button');await ready();
   await assertPage('files.length===2 && document.querySelector("#feedback").textContent.includes("message count")');
   await enter('#close');

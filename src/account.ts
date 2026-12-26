@@ -12,6 +12,7 @@ const username = byId<HTMLInputElement>("account-username");
 const cancel = byId("cancel-login");
 const feedback = byId("login-status");
 const nav = byId("account-nav");
+const activityInterval = 30000;
 const root = import.meta.env.BASE_URL + "account/";
 const names = { account: "Account", security: "Recovery settings", storage: "Email storage" };
 type View = keyof typeof names;
@@ -29,29 +30,60 @@ function mount(api: AccountApi) {
   let pending: AbortController | undefined;
   let current: "security" | "storage" | undefined;
   let idleAt = Date.now();
-  let hiddenAt: number | undefined;
+  let activityTimer: number | undefined;
+  let activityRequest: AbortController | undefined;
+  let nextActivity = 0;
   let expiry: number | undefined;
   let retryAt = 0;
   let retryTimer: number | undefined;
   const expired = () => signOut("Your session ended. Please sign in again.", false, true);
-  const recovery = setUpRecoverySettings(api, signOut, expired);
+  const recovery = setUpRecoverySettings(api, signOut, expired, cancelActivity);
   const storage = setUpStorage(api, expired);
   const outcome = () => recovery.outcome() || storage.outcome();
   const active = () => current === "storage" ? storage : recovery;
+
+  function cancelActivity() {
+    clearTimeout(activityTimer);
+    activityTimer = undefined;
+    activityRequest?.abort();
+    activityRequest = undefined;
+    nextActivity = Date.now() + activityInterval;
+  }
+
+  async function sendActivity() {
+    activityTimer = undefined;
+    checkTime();
+    if (!session || recovery.changing() || Date.now() - idleAt > 2 * activityInterval) return;
+    const controller = activityRequest = new AbortController();
+    nextActivity = Date.now() + activityInterval;
+    try {
+      const idleMs = await api.activity(session.token, controller.signal);
+      if (controller.signal.aborted || !session) return;
+      session.idleMs = idleMs;
+      checkTime();
+    } catch (error) {
+      if (!controller.signal.aborted && error instanceof ApiError && error.status === 401) expired();
+    } finally {
+      if (activityRequest === controller) activityRequest = undefined;
+    }
+  }
 
   function checkTime(activity = false) {
     const now = Date.now();
     clearTimeout(expiry);
     if (session || pending || username.value || byId<HTMLInputElement>("account-password").value) {
-      const absolute = session?.expiresAt ?? Infinity;
       const idle = session?.idleMs ?? 600000;
-      if (now >= absolute || now - idleAt >= idle || (hiddenAt !== undefined && now - hiddenAt >= 60000)) {
+      if (now - idleAt >= idle) {
         signOut("Session cleared. Please sign in again.");
         return;
       }
-      if (activity) idleAt = now;
-      hiddenAt = document.hidden ? hiddenAt ?? now : undefined;
-      expiry = window.setTimeout(checkTime, Math.min(absolute, idleAt + idle, (hiddenAt ?? Infinity) + 60000) - now);
+      if (activity) {
+        idleAt = now;
+        if (session && activityTimer === undefined) {
+          activityTimer = window.setTimeout(sendActivity, Math.max(0, nextActivity - now));
+        }
+      }
+      expiry = window.setTimeout(checkTime, idleAt + idle - now);
     } else if (activity) idleAt = now;
   }
 
@@ -72,7 +104,7 @@ function mount(api: AccountApi) {
     pending?.abort();
     pending = undefined;
     clearTimeout(expiry);
-    hiddenAt = undefined;
+    cancelActivity();
     idleAt = Date.now();
     storage.clear();
     recovery.clear();
@@ -149,6 +181,7 @@ function mount(api: AccountApi) {
         return;
       }
       session = opened;
+      nextActivity = Date.now() + activityInterval;
       checkTime();
       if (!session) return;
       message(feedback, "");
@@ -183,8 +216,10 @@ function mount(api: AccountApi) {
     if (session && current && selection() === current) active().navigate(event.state);
     else navigate();
   });
-  for (const event of ["keydown", "pointerdown", "input", "wheel"]) {
-    document.addEventListener(event, () => checkTime(true), { capture: true, passive: true });
+  for (const event of ["keydown", "pointerdown", "click", "input", "wheel"]) {
+    document.addEventListener(event, input => {
+      if (input.isTrusted && !document.hidden) checkTime(true);
+    }, { capture: true, passive: true });
   }
   document.addEventListener("visibilitychange", () => checkTime());
   window.addEventListener("pagehide", () => signOut("", true));

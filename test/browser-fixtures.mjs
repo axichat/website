@@ -72,11 +72,20 @@ export async function startFixtures(origin) {
       states.set(username, state);
       sessions.set('Bearer ' + token, username);
       return send({token, username, storage:username!=='securityonly', recovery:username==='mailonly'?null:state,
-        expiresInSeconds:username==='short'?2:900, idleTimeoutSeconds:600});
+        idleTimeoutSeconds:600});
     }
     const username = sessions.get(auth);
     if (!username || 'username' in data || 'password' in data || 'xmpp_password' in data) return denied();
     calls.at(-1).account = username;
+    if (path === '/api/account/activity') {
+      if (request.headers.origin !== origin || Object.keys(data).length) return denied();
+      if (username === 'rolling') {
+        const count = calls.filter(c => c.path === path && c.account === username).length;
+        if (count === 1) return send({error:'rate_limited'},429);
+        if (count === 2) return send({error:'unavailable'},503);
+      }
+      return send({ok:true,idleTimeoutSeconds:600});
+    }
     if (path === '/api/account/logout') {
       sessions.delete(auth);
       return send({ok:true});

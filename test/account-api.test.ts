@@ -10,18 +10,20 @@ describe("Account operations", () => {
     const status = { email_enabled: true, email_masked: "a***@example.net", totp_enabled: false };
     const api = new AccountApi(config, async (url, init) => {
       calls.push({ url: String(url), init: init! });
-      if (String(url).endsWith("/login")) return Response.json({token:"test-only", username:"+00123",storage:true,recovery:status,expiresInSeconds:900,idleTimeoutSeconds:600});
+      if (String(url).endsWith("/login")) return Response.json({token:"test-only", username:"+00123",storage:true,recovery:status,idleTimeoutSeconds:600});
+      if (String(url).endsWith("/activity")) return Response.json({ok:true,idleTimeoutSeconds:600});
       if (String(url).endsWith("/start")) return Response.json({ challenge_id:"bound",expires_in_seconds:97,secret:"SYNTHETIC",otpauth_uri:"otpauth://totp/Test" });
       return Response.json({ok:true,...status});
     });
     const {token} = await api.login({ username: "+00123", password: "fixture" });
+    assert.equal(await api.activity(token, new AbortController().signal), 600000);
     for (const method of ["email","totp"] as const) {
       await api.startRecovery(method, token, "email@example.test");
       await api.confirmRecovery(method, token, "bound", "000123");
       await api.removeRecovery(method, token);
     }
     assert.deepEqual(calls.map(c=>JSON.parse(String(c.init.body))),[
-      {username:"+00123",password:"fixture"}, {recovery_email:"email@example.test"},
+      {username:"+00123",password:"fixture"}, {}, {recovery_email:"email@example.test"},
       {challenge_id:"bound",code:"000123"},{},{},{challenge_id:"bound",code:"000123"},{}
     ]);
     for (const { url, init } of calls) {
@@ -37,7 +39,7 @@ describe("Account operations", () => {
     }
     await assert.rejects(api.request("/api/account/storage/status",{accountToken:token}),/invalid_request/);
     await assert.rejects(api.request("/api/account/logout",{method:"POST",accountToken:""}),/invalid_request/);
-    assert.equal(calls.length,7);
+    assert.equal(calls.length,8);
   });
   it("uses only the masked status from a successful change and never repeats the request", async () => {
     const credentials = { username: "alice", password: "fixture" };
