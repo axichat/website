@@ -61,7 +61,7 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
       if (await evaluate('getComputedStyle(document.querySelector("#mobile-navigation")).display !== "none"')) {
         await tap('#mobile-navigation > summary');
         await wait('getComputedStyle(document.querySelector("#mobile-navigation .account-cta")).color === getComputedStyle(document.querySelector(".site-header-actions > .account-cta")).color');
-        await check(`document.querySelector('#mobile-navigation').open && [...document.querySelectorAll('#mobile-navigation nav > a')].every(link => { const r = link.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })`);
+        await check(`document.querySelector('#mobile-navigation').open && [...document.querySelectorAll('#mobile-navigation nav > a:not(.github-menu-link), #github-link')].every(link => { const r = link.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })`);
         await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
         await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
         await check('!document.querySelector("#mobile-navigation").open && document.activeElement === document.querySelector("#mobile-navigation > summary")');
@@ -75,6 +75,28 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
   }
   await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 480, deviceScaleFactor: 1, mobile: true });
   await go('/');
+  await evaluate('document.fonts.ready');
+  for (const size of [18, 24, 32]) {
+    await evaluate(`document.documentElement.style.fontSize = '${size}px'`);
+    await wait(`document.querySelector('.site-header-row').offsetHeight === ${size * 4}`);
+    await check(`[...document.querySelectorAll('.site-header .axi-title, .theme-toggle, #mobile-navigation summary')].every(el => {
+      const r = el.getBoundingClientRect();
+      return r.width >= 44 && r.left >= 0 && r.right <= innerWidth && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    })`);
+    await tap('#mobile-navigation > summary');
+    await check(`(() => {
+      const nav = document.querySelector('#mobile-navigation nav');
+      const menu = nav.getBoundingClientRect();
+      const github = document.querySelector('.github-menu-link');
+      const register = nav.querySelector('.account-cta');
+      return menu.left >= 0 && menu.right <= innerWidth && nav.scrollWidth <= nav.clientWidth &&
+        register.scrollHeight <= register.clientHeight && github.offsetWidth > 0 &&
+        github.href === document.querySelector('#github-link').href && !document.querySelector('#github-link').offsetWidth;
+    })()`);
+    await tap('#mobile-navigation > summary');
+  }
+  await evaluate('document.documentElement.style.removeProperty("font-size")');
+  await wait('document.querySelector(".site-header-row").offsetHeight === 64');
   await tap('#mobile-navigation > summary');
   await check('document.querySelector("#mobile-navigation nav").getBoundingClientRect().bottom <= innerHeight');
   await evaluate('{ const nav = document.querySelector("#mobile-navigation nav"); nav.scrollTop = nav.scrollHeight; }');

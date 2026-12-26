@@ -284,13 +284,27 @@ async function verifyWebsite() {
   await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await go('/');
-  await wait('document.querySelector(".hero-media img")?.naturalWidth && !document.querySelector("#hero-video-play").hidden');
+  await wait('document.querySelector(".hero-media img")?.naturalWidth && !document.querySelector("#hero-video-play").hidden && getComputedStyle(document.querySelector("#hero-video")).opacity === "0"');
   await assertPage(`(() => {
     const video = document.querySelector('#hero-video');
     const still = document.querySelector('.hero-media img');
-    return video.paused && video.currentTime === 0 && getComputedStyle(video).opacity === '0' &&
+    return video.paused && video.currentTime === 0 && !video.controls &&
       still.currentSrc === video.poster && still.offsetWidth === video.offsetWidth && still.offsetHeight === video.offsetHeight;
   })()`);
+  await assertPage(`(async () => {
+    const video = document.querySelector('#hero-video');
+    const button = document.querySelector('#hero-video-play');
+    let fail;
+    video.play = () => new Promise((_, reject) => { fail = reject; });
+    button.focus({ preventScroll: true });
+    button.click();
+    const buffering = video.controls && button.hidden && document.activeElement === video;
+    fail(new DOMException('Playback failed', 'NotSupportedError'));
+    await Promise.resolve();
+    delete video.play;
+    return buffering && video.controls && button.hidden;
+  })()`);
+  await wait('getComputedStyle(document.querySelector("#hero-video")).opacity === "1"');
   await cdp('Emulation.setEmulatedMedia', { features: [] });
   await wait('document.querySelector("#latest-version").textContent === "v1.2.0"');
   await assertPage('document.querySelector(".hero-release-heading").textContent === "What\'s new in v1.2.0, released 22 Dec 2026" && document.querySelector(".hero-preview li:last-child").textContent === "Third update…"');

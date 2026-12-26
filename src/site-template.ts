@@ -122,6 +122,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
+                  <a href="https://github.com/axichat/axichat" target="_blank" rel="noreferrer" class="github-menu-link px-3 py-2">GitHub</a>
                   <a href="%BASE_URL%account/" class="account-link px-3 py-2 transition hover:bg-black/[0.03]">Account</a>
                   <a
                     href="%BASE_URL%register/"

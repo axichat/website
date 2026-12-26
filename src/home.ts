@@ -58,15 +58,19 @@ function setUpHeroVideo() {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   video.controls = false;
   playButton.hidden = false;
-  const play = () => video.play().catch(() => {
-    playButton.hidden = false;
-  });
-  video.addEventListener("playing", () => {
+  const showControls = () => {
     video.controls = true;
     if (document.activeElement === playButton) video.focus({ preventScroll: true });
     playButton.hidden = true;
+  };
+  const play = () => video.play().catch(() => {
+    playButton.hidden = video.controls;
   });
-  playButton.addEventListener("click", play);
+  video.addEventListener("playing", showControls, { once: true });
+  playButton.addEventListener("click", () => {
+    showControls();
+    void play();
+  });
   motion.addEventListener("change", () => {
     if (motion.matches) video.pause();
     else void play();
