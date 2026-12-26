@@ -6,12 +6,13 @@ export async function startFixtures(origin) {
   const calls = [];
   const publicCalls = [];
   const states = new Map();
-  const storageSessions = new Map();
+  const sessions = new Map();
   let starsAvailable = true;
   let recoveryStatusRetryAfter = null;
   let recoveryCapabilitiesRetryAfter = null;
   let storageFailure;
   let recoveryMethods = { email: true, totp: true };
+  let stalledRead;
   let heldSignup = '';
   let releaseSignup = () => {};
   let signupReceived = () => {};
@@ -28,6 +29,7 @@ export async function startFixtures(origin) {
     const path = new URL(request.url, 'http://fixture.invalid').pathname;
     if (request.method === 'GET') publicCalls.push(path);
     if (path === '/api/recovery/capabilities') {
+      if (path === stalledRead) { stalledRead = undefined; return; }
       if (recoveryCapabilitiesRetryAfter !== null) {
         response.setHeader('Retry-After', recoveryCapabilitiesRetryAfter); recoveryCapabilitiesRetryAfter = null;
         send({ error: 'rate_limited' }, 429); return;
@@ -54,68 +56,71 @@ export async function startFixtures(origin) {
       if (['+000123', '+000456', '+001alice.work'].includes(data.localpart) && calls.filter(call => call.path === path && call.data.localpart === data.localpart).length === 1) { send({ error: 'signup_service_unavailable' }, 503); return; }
       send({ ok: true, username: data.localpart, email: `${data.localpart}@axi.im`, recovery_setup_token: 'legacy-discard-fixture', recovery_setup_expires_in_seconds: 1800 }); return;
     }
-    if (path.startsWith('/api/storage/')) {
-      const auth = request.headers.authorization;
-      const denied = () => send({error:'auth_failed'},401);
-      if (path === '/api/storage/login') {
-        if (auth || !data.username || data.password !== fixturePassword) return denied();
-        if (data.username === 'unsupported') return send({error:'unavailable'},503);
-        const token = 'fixture-session-' + calls.length;
-        storageSessions.set('Bearer ' + token, data.username);
-        return send({token, expiresInSeconds:1800, idleTimeoutSeconds:600});
+    const auth = request.headers.authorization;
+    const denied = () => send({error:'auth_failed'},401);
+    if (path === '/api/account/login') {
+      if (auth || !data.username || data.password !== fixturePassword) return denied();
+      if (data.username === 'unsupported') return send({error:'unavailable'},503);
+      if (path === stalledRead) { stalledRead = undefined; return; }
+      if (recoveryStatusRetryAfter !== null) {
+        response.setHeader('Retry-After', recoveryStatusRetryAfter); recoveryStatusRetryAfter = null;
+        return send({ error: 'rate_limited' }, 429);
       }
-      const username = storageSessions.get(auth);
-      if (!username || 'username' in data || 'password' in data || 'xmpp_password' in data) return denied();
-      calls.at(-1).account = username;
-      if (path === '/api/storage/logout') {
-        storageSessions.delete(auth);
-        return send({ok:true});
-      }
+      const token = 'fixture-session-' + calls.length;
+      const username = data.username.toLowerCase();
+      const state = states.get(username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
+      states.set(username, state);
+      sessions.set('Bearer ' + token, username);
+      return send({token, username, storage:username!=='securityonly', recovery:username==='mailonly'?null:state,
+        expiresInSeconds:username==='short'?2:900, idleTimeoutSeconds:600});
+    }
+    const username = sessions.get(auth);
+    if (!username || 'username' in data || 'password' in data || 'xmpp_password' in data) return denied();
+    calls.at(-1).account = username;
+    if (path === '/api/account/logout') {
+      sessions.delete(auth);
+      return send({ok:true});
+    }
+    if (path.startsWith('/api/account/storage/')) {
+      if (username === 'securityonly') return send({error:'feature_unavailable'},403);
       if (storageFailure?.path === path) {
         const {status} = storageFailure;
         storageFailure = undefined;
         return send({error: status === 401 ? 'auth_failed' : 'unavailable'}, status);
       }
-      return storageFixture(path.slice('/api/storage/'.length), {...data,username}, response, send);
+      return storageFixture(path.slice('/api/account/storage/'.length), {...data,username}, response, send);
     }
-    if (!data.username || data.password !== fixturePassword) { send({ error: 'auth_failed' }, 401); return; }
-    if (data.username === 'limited') { response.setHeader('Retry-After', '2'); send({ error: 'rate_limited' }, 429); return; }
-    const state = states.get(data.username) || { email_enabled: true, email_masked: 'o***@example.net', totp_enabled: false };
-    states.set(data.username, state);
-    if (path === '/api/recovery/status') {
-      if (recoveryStatusRetryAfter !== null) {
-        response.setHeader('Retry-After', recoveryStatusRetryAfter); recoveryStatusRetryAfter = null;
-        send({ error: 'rate_limited' }, 429); return;
-      }
-      send(state); return;
-    }
-    const match = path.match(/^\/api\/recovery\/(email|totp)\/(start|confirm|remove)$/);
+    if (username === 'mailonly') return send({error:'feature_unavailable'},403);
+    const state = states.get(username);
+    const match = path.match(/^\/api\/account\/recovery\/(email|totp)\/(start|confirm|remove)$/);
     if (!match) { send({ error: 'unknown' }, 404); return; }
     const [, method, action] = match;
     if (action === 'start') { send({ ok: true, challenge_id: `${method}-fixture`, expires_in_seconds: 900, email_masked: 'n***@example.net', secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/Fixture?secret=JBSWY3DPEHPK3PXP&issuer=Fixture' }); return; }
     if (action === 'confirm') {
-      if (data.username === 'expired') { send({ error: 'challenge_expired' }, 410); return; }
-      if (data.code !== '000123') { send({ error: 'invalid_code' }, 401); return; }
+      if (username === 'expired') { send({ error: 'challenge_expired' }, 410); return; }
+      if (data.code !== '000123') { send({ error: 'invalid_code' }, 422); return; }
       state[`${method}_enabled`] = true;
       if (method === 'email') state.email_masked = 'n***@example.net';
     } else {
       state[`${method}_enabled`] = false;
       if (method === 'email') state.email_masked = '';
     }
-    if (data.username.startsWith('legacy-')) return send(action === 'confirm' ? { ok: true, email_enabled: true, email_masked: state.email_masked } : { ok: true });
-    if (data.username === 'interrupted') return response.end('{"ok":');
+    if (username.startsWith('legacy-')) return send(action === 'confirm' ? { ok: true, email_enabled: true, email_masked: state.email_masked } : { ok: true });
+    if (username === 'interrupted') return response.end('{"ok":');
+    if (username === 'pending') return;
     send({ ok: true, ...state });
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   return { url: `http://127.0.0.1:${server.address().port}`, calls, publicCalls, fixturePassword,
-    revokeStorageSessions: () => storageSessions.clear(),
-    failNextStorageRequest: (endpoint, status) => { storageFailure = {path:'/api/storage/'+endpoint, status}; },
+    revokeStorageSessions: () => sessions.clear(),
+    failNextStorageRequest: (endpoint, status) => { storageFailure = {path:'/api/account/storage/'+endpoint, status}; },
     holdSignup: name => { heldSignup = name; return new Promise(resolve => { signupReceived = resolve; }); },
     setStarsAvailable: available => { starsAvailable = available; },
     releaseSignup: () => releaseSignup(),
     failNextRecoveryStatus: (seconds = 3) => { recoveryStatusRetryAfter = String(seconds); },
     failNextRecoveryCapabilities: (seconds = 2) => { recoveryCapabilitiesRetryAfter = String(seconds); },
     setRecoveryMethods: methods => { recoveryMethods = methods; },
+    stallNextRecoveryRead: method => { stalledRead = method === 'status' ? '/api/account/login' : '/api/recovery/' + method; },
     close: () => {
       releaseSignup(); server.closeAllConnections(); return new Promise(resolve => server.close(resolve));
     } };

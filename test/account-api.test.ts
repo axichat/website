@@ -4,38 +4,40 @@ import { AccountApi, ApiError, parseChallenge, readPublicConfig, retryAfter, sig
 import { OperationScope } from "../src/account-ui";
 
 const config = { backendBaseUrl: "https://stage.axi.im", accountDomain: "axi.im", turnstileSiteKey: "public", environment: "sandbox" as const };
-describe("credential-authenticated operations", () => {
-  it("sends a current single password on every recovery POST, preserving existing identities", async () => {
+describe("Account operations", () => {
+  it("uses one sign-in for both methods and never sends the password with an action", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
-    const fakeFetch: typeof fetch = async (url, init) => {
+    const status = { email_enabled: true, email_masked: "a***@example.net", totp_enabled: false };
+    const api = new AccountApi(config, async (url, init) => {
       calls.push({ url: String(url), init: init! });
-      if (String(url).endsWith("/status")) return Response.json({ email_enabled: true, email_masked: "a***@example.net", totp_enabled: false });
-      if (String(url).endsWith("/start")) return Response.json({ challenge_id: "bound", expires_in_seconds: 97, secret: "JBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/Fixture?secret=JBSWY3DPEHPK3PXP" });
-      return Response.json({ ok: true });
-    };
-    const api = new AccountApi(config, fakeFetch);
-    for (const username of ["ab", "+00123", "+00123@axi.im", "alice@axi.im"]) {
-      const credentials = { username, password: "fixture-current-password" };
-      await api.recoveryStatus(credentials);
-      for (const method of ["email", "totp"] as const) {
-        await api.startRecovery(method, credentials, "external@example.net");
-        await api.confirmRecovery(method, credentials, "bound", "000123");
-        await api.removeRecovery(method, credentials);
-      }
+      if (String(url).endsWith("/login")) return Response.json({token:"test-only", username:"+00123",storage:true,recovery:status,expiresInSeconds:900,idleTimeoutSeconds:600});
+      if (String(url).endsWith("/start")) return Response.json({ challenge_id:"bound",expires_in_seconds:97,secret:"SYNTHETIC",otpauth_uri:"otpauth://totp/Test" });
+      return Response.json({ok:true,...status});
+    });
+    const {token} = await api.login({ username: "+00123", password: "fixture" });
+    for (const method of ["email","totp"] as const) {
+      await api.startRecovery(method, token, "email@example.test");
+      await api.confirmRecovery(method, token, "bound", "000123");
+      await api.removeRecovery(method, token);
     }
-    assert.equal(calls.length, 28);
+    assert.deepEqual(calls.map(c=>JSON.parse(String(c.init.body))),[
+      {username:"+00123",password:"fixture"}, {recovery_email:"email@example.test"},
+      {challenge_id:"bound",code:"000123"},{},{},{challenge_id:"bound",code:"000123"},{}
+    ]);
     for (const { url, init } of calls) {
-      assert(url.startsWith(config.backendBaseUrl));
+      assert(url.startsWith(config.backendBaseUrl + "/api/account/"));
       assert.equal(init.method, "POST"); assert.equal(init.credentials, "omit"); assert.equal(init.cache, "no-store");
       assert.equal(init.redirect, "error");
       const headers = new Headers(init.headers);
-      assert.equal(headers.get("Content-Type"), "application/json"); assert.equal(headers.has("Authorization"), false);
-      assert.equal(headers.has("X-Client-Token"), false); assert.equal(headers.has("X-Recovery-Setup-Token"), false);
-      const body = JSON.parse(String(init.body));
-      assert.equal(body.password, "fixture-current-password"); assert.equal("xmpp_password" in body, false);
-      if (url.endsWith("/confirm")) assert.equal(body.code, "000123");
+      assert.equal(headers.get("Content-Type"), "application/json");
+      assert.equal(headers.get("Authorization"), url.endsWith("/login") ? null : "Bearer test-only");
     }
-    assert.equal(JSON.parse(String(calls[7].init.body)).username, "+00123");
+    for (const path of ["/api/signup","/api/account/login","/api/recovery/status","/api/account/storage/../login","/api/account/recovery/unknown"]) {
+      await assert.rejects(api.request(path,{method:"POST",accountToken:token}),/invalid_request/);
+    }
+    await assert.rejects(api.request("/api/account/storage/status",{accountToken:token}),/invalid_request/);
+    await assert.rejects(api.request("/api/account/logout",{method:"POST",accountToken:""}),/invalid_request/);
+    assert.equal(calls.length,7);
   });
   it("uses only the masked status from a successful change and never repeats the request", async () => {
     const credentials = { username: "alice", password: "fixture" };
@@ -49,18 +51,18 @@ describe("credential-authenticated operations", () => {
       { ok: true, email_enabled: false },
     ];
     const api = new AccountApi(config, async () => Response.json(replies.shift()));
-    assert.deepEqual(await api.confirmRecovery("email", credentials, "id", "000123"), status);
-    assert.deepEqual(await api.removeRecovery("email", credentials), { email_enabled: false, email_masked: undefined, totp_enabled: true });
-    assert.equal(await api.confirmRecovery("totp", credentials, "id", "000123"), null);
-    assert.equal(await api.removeRecovery("totp", credentials), null);
-    await assert.rejects(api.removeRecovery("totp", credentials), /invalid_response/);
-    await assert.rejects(api.recoveryStatus(credentials), /invalid_response/);
+    assert.deepEqual(await api.confirmRecovery("email", "token", "id", "000123"), status);
+    assert.deepEqual(await api.removeRecovery("email", "token"), { email_enabled: false, email_masked: undefined, totp_enabled: true });
+    assert.equal(await api.confirmRecovery("totp", "token", "id", "000123"), null);
+    assert.equal(await api.removeRecovery("totp", "token"), null);
+    await assert.rejects(api.removeRecovery("totp", "token"), /invalid_response/);
+    await assert.rejects(api.login(credentials), /invalid_response/);
     assert.equal(replies.length, 0);
   });
   it("keeps service outages, invalid codes, auth failures, and retry deadlines distinct", async () => {
-    for (const [status, code] of [[401, "auth_failed"], [401, "invalid_code"], [410, "challenge_expired"], [503, "xmpp_service_unavailable"], [429, "rate_limited"]] as const) {
+    for (const [status, code] of [[401, "auth_failed"], [422, "invalid_code"], [410, "challenge_expired"], [503, "xmpp_service_unavailable"], [429, "rate_limited"]] as const) {
       const api = new AccountApi(config, async () => Response.json({ error: code }, { status, headers: { "Retry-After": "300" } }));
-      await assert.rejects(api.recoveryStatus({ username: "alice", password: "fixture" }), error => error instanceof ApiError && error.code === code && error.status === status && error.retryAt > Date.now());
+      await assert.rejects(api.login({ username: "alice", password: "fixture" }), error => error instanceof ApiError && error.code === code && error.status === status && error.retryAt > Date.now());
     }
     assert.equal(retryAfter("300", 1000), 301000);
     assert.equal(retryAfter("Wed, 04 Nov 2026 12:00:00 GMT", 0), Date.parse("2026-11-04T12:00:00Z"));
@@ -75,7 +77,7 @@ describe("credential-authenticated operations", () => {
   });
   it("respects Retry-After even when the server returns an HTML error", async () => {
     const api = new AccountApi(config, async () => new Response('<h1>Slow down</h1>', { status: 429, headers: { 'Retry-After': '300' } }));
-    await assert.rejects(api.recoveryStatus({ username: 'alice', password: 'fixture' }), error => error instanceof ApiError && error.code === 'rate_limited' && error.retryAt > Date.now() + 290000);
+    await assert.rejects(api.login({ username: 'alice', password: 'fixture' }), error => error instanceof ApiError && error.code === 'rate_limited' && error.retryAt > Date.now() + 290000);
   });
   it("reports timeouts while reading the response body as timeouts", async () => {
     const api = new AccountApi(config, async (_url, init) => ({

@@ -27,8 +27,10 @@ function securityPolicyPlugin(backend: URL, pollBaseUrl?: string): Plugin {
         const registration = context.path === "/register/index.html";
         const donations = context.path === "/donate/index.html";
         const scripts = ["'self'"];
-        const frames = ["https://status.axi.chat"];
-        const connections = ["'self'", backend.origin, "https://api.github.com"];
+        const account = html.includes('id="account-nav"');
+        const frames = account ? ["'none'"] : ["https://status.axi.chat"];
+        const connections = ["'self'", backend.origin];
+        if (!account) connections.push("https://api.github.com");
         if (registration) {
           scripts.push(turnstile);
           frames.push(turnstile);
@@ -193,7 +195,10 @@ export default defineConfig(({ mode }) => {
           const typeface = context.server
             ? new URL(context.originalUrl || context.path, "http://vite.local").searchParams.get("type") || defaultLandingTypeface
             : defaultLandingTypeface;
-          const sections = html.replace(/<!-- AXICHAT_RECOVERY -->/g, () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim());
+          const sections = html
+            .replace("<!-- AXICHAT_ACCOUNT -->", () => readFileSync(resolve(projectRoot, "src/account-section.html"), "utf8").trim())
+            .replace("<!-- AXICHAT_RECOVERY -->", () => readFileSync(resolve(projectRoot, "src/recovery-section.html"), "utf8").trim())
+            .replace("<!-- AXICHAT_STORAGE -->", () => readFileSync(resolve(projectRoot, "src/storage-section.html"), "utf8").trim());
           return fingerprintPublicAssets(renderSiteHtml(renderAccountFields(sections).replace(downloadGridPlaceholder, downloadGridTemplate.trim()), typeface));
         },
       },

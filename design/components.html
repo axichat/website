@@ -49,17 +49,13 @@
           <p id="example-help" class="account-help">An explanation belongs directly beside its field.</p>
           <!-- AXICHAT_PASSWORD {"id":"example-password"} -->
           <div class="form-field"><label for="example-disabled">Disabled field</label><input id="example-disabled" class="field-control" type="text" disabled /></div>
-          <fieldset class="form-field choice-list"><legend>Action</legend><label class="account-check"><input type="radio" name="example-action" checked /><span>Check existing recovery methods</span></label><label class="account-check"><input type="radio" name="example-action" /><span>Set up or replace recovery email</span></label></fieldset>
+          <p class="account-help">Use the shared Account sign-in for Recovery settings and Email storage. Show the masked recovery methods only after sign-in.</p>
           <pre class="component-code"><code>&lt;fieldset class="form-stack"&gt;
   &lt;!-- AXICHAT_USERNAME {"id":"account-username"} --&gt;
   &lt;!-- AXICHAT_PASSWORD {"id":"account-password"} --&gt;
 &lt;/fieldset&gt;</code></pre>
-          <p class="account-help">Use the embedded recovery presentation when setup appears inside another account page. It shows separate email and authenticator setup tasks with shared credentials and verification states. Checking and removing existing methods stay on Recovery settings.</p>
-          <pre class="component-code"><code>setUpRecoverySettings(container, {
-  username: account.email,
-  preferSetup: true,
-  presentation: "embedded"
-});</code></pre>
+          <p class="account-help">Link to the Account area from registration. Keep passwords, addresses and session tokens out of links. Only the Account page mounts authenticated controls.</p>
+          <a class="text-action" href="%BASE_URL%account/security/">Recovery settings</a>
           <a class="text-action" href="%BASE_URL%register/?preview=signup-success">Preview signup completion</a>
           <p class="account-help">Signup completion uses visible numbered sections with jump links: recovery and downloads. Keep every section visible and mark completion only from a verified result.</p>
         </div>

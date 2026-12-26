@@ -77,7 +77,7 @@ async function loadGitHubStarCount() {
   try {
     const api = new AccountApi(readPublicConfig());
     const payload = await api.request<{ stars?: unknown }>("/api/github/stars").catch(async error => {
-      if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      if (!(error instanceof ApiError) || error.status !== 404 || document.getElementById("account-nav")) throw error;
       const response = await fetch("https://api.github.com/repos/axichat/axichat", {
         credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(10000),
       });

@@ -21,4 +21,10 @@
 /pricing/index.html / 301
 /storage /storage/index.html 200
 /storage/ /storage/index.html 200
+/account /account/index.html 200
+/account/ /account/index.html 200
+/account/security /account/security/index.html 200
+/account/security/ /account/security/index.html 200
+/account/storage /account/storage/index.html 200
+/account/storage/ /account/storage/index.html 200
 /*           /index.html          200

@@ -11,7 +11,6 @@ import {
 import { readPublicConfig, signupIdentity, signupUsernamePattern, signupUsernameMessage } from "./account-api";
 import { normalizeSignupUsername } from "./signup-username";
 import { OperationScope } from "./account-ui";
-import { setUpRecoverySettings } from "./recovery-settings";
 import { resetPasswordFields, setUpAccountFields } from "./account-fields";
 
 type PublicAxiConfig = {
@@ -874,7 +873,10 @@ function showCompleted(account: SignupSuccess) {
     title.prepend(number, " ");
   });
   setUpDownloadGrid(altView);
-  setUpRecoverySettings(altView, { username: account.email, preferSetup: true, presentation: "embedded" });
+  const moreDownloads = altView.querySelector<HTMLAnchorElement>(".hero-more-downloads a")!;
+  moreDownloads.target = "_blank";
+  moreDownloads.rel = "noopener noreferrer";
+  moreDownloads.setAttribute("aria-label", "More downloads (opens in a new tab)");
 }
 
 async function handleSignup(event: Event) {

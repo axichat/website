@@ -36,8 +36,8 @@ async function evaluate(expression) {
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.text + ': ' + result.exceptionDetails.exception?.description);
   return result.result.value;
 }
-async function wait(expression) {
-  for (let attempt = 0; attempt < 60; attempt++) {
+async function wait(expression, attempts = 60) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (await evaluate(expression)) return;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -49,14 +49,14 @@ let maintenanceActive = false;
 const assertPage = async expression => { assert(await evaluate(expression), expression); assertions++; };
 async function fill(selector, value) { await evaluate(`{const e=document.querySelector(${JSON.stringify(selector)}); e.value=${JSON.stringify(value)}; e.dispatchEvent(new Event('input',{bubbles:true}));}`); }
 async function click(selector) { await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`); }
-async function credentials(username, form = 'recovery') {
+async function credentials(username, form = 'account') {
   await fill(`#${form}-username`, username); await fill(`#${form}-password`, fixtures.fixturePassword);
 }
 async function go(path, scriptsEnabled = true, expectedPath = new URL(path, origin).pathname) {
+  if (scriptsEnabled) expectedPath = ({'/recovery/':'/account/security/','/storage/':'/account/storage/'})[expectedPath] || expectedPath;
   await cdp('Page.navigate', { url: `${origin}${path}` });
   await wait(`location.pathname === ${JSON.stringify(expectedPath)} && document.readyState !== "loading" && ${scriptsEnabled ? "document.querySelector('[data-theme-toggle]')?.hasAttribute('hidden') === false" : "true"}`);
 }
-async function choose(value) { await click(`#recovery-action input[value="${value}"]`); }
 await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
 await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
 events.set('Network.loadingFailed', failure => networkFailures.push({ error: failure.errorText, cors: failure.corsErrorStatus }));
@@ -92,6 +92,157 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
   void cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: request.url.includes('config.js') ? 'application/javascript' : 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
 });
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={render:(element,options)=>{queueMicrotask(()=>options.callback('local-fixture-only'));return 'fixture-widget';},remove:()=>{},reset:()=>{}};` });
+
+async function verifyAccount() {
+  const logins = () => fixtures.calls.filter(c=>c.path==='/api/account/login').length;
+  const capabilities = () => fixtures.publicCalls.filter(p=>p==='/api/recovery/capabilities').length;
+  const signIn = async name => {
+    await credentials(name);
+    await click('#login-form button[type=submit]');
+    await wait('!document.querySelector("#account-nav").hidden');
+    await assertPage('document.querySelectorAll("input[data-password-field]").length===1 && !document.querySelector("#account-password").value');
+  };
+  const open = async action => {
+    await wait('document.getElementById('+JSON.stringify(action)+').offsetHeight && !document.getElementById('+JSON.stringify(action)+').disabled');
+    await click('#'+action);
+    await assertPage('!document.querySelector("#recovery-back").hidden && document.activeElement.id==="credentials-title"');
+  };
+  const start = async method => {
+    await open(method+'-start');
+    if (method==='email') await fill('#recovery-email','synthetic@example.test');
+    await click('#recovery-form button[type=submit]');
+    await wait('!document.querySelector("#challenge-panel").hidden');
+    await assertPage('!document.querySelector("#recovery-email").value && !document.querySelector("#challenge-form input[type=password]")');
+  };
+  const confirm = async (code='000123') => {
+    await fill('#verification-code',code);
+    await click('#challenge-form button[type=submit]');
+  };
+  const methods = async () => wait('!history.state?.recoveryEdit && document.querySelector("#recovery-status").offsetHeight');
+  const storage = '#account-nav a[href="/account/storage/"]';
+  const security = '#account-nav a[href="/account/security/"]';
+  const mailbox = async () => wait('document.querySelector("#messages tr")?.offsetHeight && !document.querySelector("#workspace").disabled');
+  const john = logins(), reads = capabilities();
+  await go('/register/'); await go('/recovery/');
+  await assertPage('location.pathname==="/account/security/" && !document.querySelector("#recovery-status").offsetHeight && !document.querySelector("#account-nav").offsetHeight && !document.querySelector("script[src*=cloudflare]")');
+  assert.equal(logins(),john); assert.equal(reads,capabilities());
+  await credentials('bad-login'); await fill('#account-password','wrong-fixture');
+  await click('#login-form button[type=submit]');
+  await wait('document.querySelector("#login-status").textContent.includes("not accepted")');
+  await assertPage('!document.querySelector("#account-password").value && !document.querySelector("#address").textContent');
+  fixtures.failNextRecoveryStatus(1);
+  await credentials('temporary');
+  await click('#login-form button[type=submit]');
+  await wait('document.querySelector("#login-status").textContent.includes("Too many requests")');
+  await assertPage('document.querySelector("#login-form button[type=submit]").disabled && !document.querySelector("#account-password").value');
+  await wait('!document.querySelector("#login-form button[type=submit]").disabled');
+  fixtures.stallNextRecoveryRead('capabilities');
+  await signIn('slowcaps');
+  await wait('document.querySelector("#capabilities-message").textContent.includes("Loading")');
+  await assertPage('document.querySelector("#status-email").textContent.includes("***") && document.querySelector("#email-start").disabled');
+  await click('#sign-out');
+  await assertPage('!document.querySelector("#status-email").textContent && !document.querySelector("#capabilities-message").textContent');
+  const before=logins();
+  await signIn('+001Alice@AXI.IM');
+  await assertPage('document.querySelector("#account-nav a:last-child").getBoundingClientRect().left > document.querySelector("#account-nav a:first-child").getBoundingClientRect().right+12');
+  await wait('document.querySelector("#email-start").offsetHeight');
+  await assertPage('document.querySelector("#address").textContent==="+001alice@axi.im" && document.querySelector("#status-email").textContent==="o***@example.net"');
+  for (const width of [375,1280]) {
+    await cdp('Emulation.setDeviceMetricsOverride',{width,height:width===375?667:760,deviceScaleFactor:1,mobile:width===375});
+    for(const method of ['email','totp']) for(const stage of ['edit','verify']) for(const back of [false,true]){
+      if(stage==='edit') await open(method+'-start'); else await start(method);
+      if (method==='totp' && stage==='verify') await assertPage('document.querySelector("#totp-qr svg") && document.querySelector("#totp-secret").textContent');
+      if(stage==='verify') await fill('#verification-code','000123');
+      const total=fixtures.calls.length;
+      const pos=await evaluate('(()=>{const b=document.querySelector("#recovery-back"),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return r.top>=document.querySelector(".site-header").getBoundingClientRect().bottom && r.bottom<=innerHeight && document.elementFromPoint(x,y)===b && {x,y}})()');
+      assert(pos,"Back to methods visible above fold");
+      if(back) await evaluate('history.back()');
+      else for (const type of ['mousePressed','mouseReleased']) await cdp('Input.dispatchMouseEvent',{type,...pos,button:'left',clickCount:1});
+      await methods();
+      await assertPage('location.pathname==="/account/security/" && !document.querySelector("#totp-secret").textContent && !document.querySelector("#totp-qr svg") && !document.querySelector("#verification-code").value && !document.querySelector("#recovery-email").value && document.activeElement.id==="'+method+'-start"');
+      assert.equal(fixtures.calls.length,total);
+    }
+  }
+  await start('email');
+  await confirm('123456');
+  await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
+  await assertPage('document.activeElement.id==="verification-code" && !document.querySelector("#verification-code").value');
+  await confirm();await methods();
+  await assertPage('document.querySelector("#status-email").textContent==="n***@example.net"');
+  await start('totp'); await confirm(); await methods();
+  await assertPage('document.querySelector("#status-totp").textContent==="Enabled"');
+  await click(storage);await mailbox();
+  await click('#messages input');await click('#review');
+  await wait('document.querySelector("#preview tr")?.offsetHeight');
+  await fill('#count','1');await click(security);
+  await methods();
+  await assertPage('!document.querySelector("#count").value && !document.querySelector("#preview").children.length && !document.querySelector("#storage-panel").offsetHeight');
+  await evaluate('history.back()');await mailbox();
+  await assertPage('!location.hash && document.querySelector("#review-panel").hidden && document.querySelector("#messages input").checked');
+  await evaluate('history.forward()');await methods();
+  for(const method of ['email','totp']) {
+    await open(method+'-remove');
+    const count=fixtures.calls.length;
+    await click('#recovery-form button[type=submit]');
+    assert.equal(count,fixtures.calls.length);
+    await click('#removal-confirm');await evaluate("history.back()");await methods();
+    await open(method+'-remove');await assertPage('!document.querySelector("#removal-confirm").checked');
+    await click('#removal-confirm');await click('#recovery-form button[type=submit]');await methods();
+    await assertPage('document.querySelector("#status-'+method+'").textContent==="Not configured"');
+  }
+  assert.equal(logins(),before+1);
+  await start('totp');await click(storage);await mailbox();
+  await assertPage('!document.querySelector("#totp-secret").textContent && !document.querySelector("#totp-qr svg")');
+  await click('#sign-out');
+  await assertPage('!document.querySelector("#address").textContent && !document.querySelector("#messages").children.length && !document.querySelector("#status-email").textContent && !document.querySelector("#status-totp").textContent');
+  await go('/account/');
+  for (const [name,link] of [['securityonly',storage],['mailonly',security]]) {
+    await signIn(name);
+    if(name==='securityonly') await methods(); else await mailbox();
+    const count=fixtures.calls.length;
+    await click(link);await wait('document.querySelector("#unavailable").offsetHeight');
+    assert.equal(count,fixtures.calls.length);
+    await click(name==='securityonly'?security:storage);
+    if(name==='securityonly') await methods(); else await mailbox();
+    await click('#sign-out');
+    await go('/account/');
+  }
+  await go('/storage/'); await signIn('both');await mailbox();
+  await assertPage('location.pathname==="/account/storage/"');
+  await click('footer a[href="/account/security/"]');await methods();await start('totp');
+  await evaluate(`{const now=Date.now;Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"));Date.now=()=>now()+60001;delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));Date.now=now}`);
+  await assertPage('!document.querySelector("#login").hidden && !document.querySelector("#status-email").textContent && !document.querySelector("#messages").rows.length && !document.querySelector("#totp-qr svg")');
+  await signIn('short');
+  await start('totp');
+  await wait('!document.querySelector("#login").hidden');
+  await assertPage('!document.querySelector("#totp-qr svg") && !document.querySelector("#totp-secret").textContent');
+  await signIn('fresh');await start('email');fixtures.revokeStorageSessions();await confirm();
+  await wait('document.querySelector("#login-status").textContent.includes("session ended")');
+  await assertPage('!document.querySelector("#address").textContent && !document.querySelector("#status-email").textContent');
+  await signIn('expired');await start('email');await confirm();await methods();
+  await assertPage('document.querySelector("#recovery-message").textContent.includes("expired")');
+  await click('#sign-out');
+  for(const user of ['pending','interrupted'])for(const action of ['confirm','remove']){
+    await signIn(user);
+    if(action==='confirm') {await start('email');await confirm()}
+    else {await open('email-remove');await click('#removal-confirm');await click('#recovery-form button[type=submit]')}
+    if(user==='pending')await click('#recovery-back');
+    await wait('document.querySelector("#login-status").textContent.includes("before trying again")');
+    await assertPage('!document.querySelector("#totp-qr svg") && !document.querySelector("#address").textContent');
+  }
+  fixtures.failNextRecoveryCapabilities(1);
+  await signIn('recoverable');await wait('document.querySelector("#capabilities-retry").offsetHeight');
+  const attempts=logins();
+  await assertPage('document.querySelector("#status-email").offsetHeight && document.querySelector("#email-start").disabled');
+  await wait('!document.querySelector("#capabilities-retry").disabled');await click('#capabilities-retry');await open('email-start');
+  assert.equal(logins(),attempts);
+  await evaluate('location.reload()');await wait('document.querySelector("#account-username")?.offsetHeight');
+  await assertPage('!document.querySelector("#account-username").value && !document.querySelector("#address").textContent');
+  assert.equal(logins(),attempts);
+  assert(!fixtures.calls.some(c=>c.path.startsWith('/api/storage/')||c.path.startsWith('/api/recovery/')));
+  assert(fixtures.calls.filter(c=>c.path.startsWith('/api/account/')&&!c.path.endsWith('/login')).every(c=>!('password' in c.data || 'username' in c.data || 'xmpp_password' in c.data)));
+  console.log("Account switching, recovery, expiry and access fixtures passed.");
+}
 
 async function verifyWebsite() {
   await go('/404.html');
@@ -158,138 +309,7 @@ async function verifyWebsite() {
       await assertPage('!location.search && !location.hash && !!document.querySelector(".hero-section")');
     }
   }
-  fixtures.failNextRecoveryCapabilities();
-  await go('/recovery/'); await wait('document.querySelector("#capabilities-message")?.textContent.includes("Too many requests")');
-  await assertPage('document.querySelector("h1").textContent === "Recovery settings"');
-  await assertPage(`getComputedStyle(document.body).fontFamily === ${JSON.stringify(siteFont)}`);
-  await assertPage('!document.querySelector("#capabilities-retry").hidden && document.querySelector("#capabilities-retry").matches(":disabled")');
-  await credentials('+00123@axi.im', 'recovery');
-  await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#recovery-form").getAttribute("aria-busy") === "false"');
-  await assertPage('document.querySelector("#capabilities-retry").matches(":disabled")');
-  await wait('!document.querySelector("#capabilities-retry").matches(":disabled")');
-  await click('#capabilities-retry'); await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').disabled === false');
-  await assertPage('document.querySelector("#capabilities-retry").hidden');
-  await assertPage('document.querySelector("#capabilities-message").hidden && !document.querySelector(".page-links") && document.querySelector(\'label[for="recovery-password"]\').textContent === "Password"');
-  await credentials('+00123@axi.im', 'recovery');
-  await click('[data-password-toggle="recovery-password"]');
-  await assertPage('document.querySelector("#recovery-password").type === "text" && document.querySelector("#recovery-username").value === "+00123"');
-  await click('#recovery-cancel');
-  await assertPage('document.querySelector("#recovery-password").value === "" && document.querySelector("#recovery-password").type === "password"');
-  await evaluate('document.querySelector(\'#recovery-action input[value="status"]\').focus()');
-  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
-  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
-  await assertPage('document.querySelector(\'#recovery-action input[value="email-start"]\').checked && !document.querySelector("#recovery-email-wrap").hidden');
-  fixtures.setRecoveryMethods({ email: false, totp: true }); await go('/recovery/');
-  await wait('document.querySelector(\'#recovery-action input[value="totp-start"]\')?.disabled === false');
-  await assertPage('document.querySelector(\'#recovery-action input[value="status"]\').checked && document.querySelector("#recovery-email-wrap").hidden && document.querySelector(\'#recovery-action input[value="email-start"]\').closest("label").hidden');
-  await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]');
-  await wait('document.querySelector("#recovery-password").value === "" && document.querySelector("#recovery-form").getAttribute("aria-busy") === "false"');
-  await assertPage('document.querySelector(\'#recovery-action input[value="email-start"]\').disabled');
-  fixtures.setRecoveryMethods({ email: false, totp: false }); await go('/recovery/');
-  await wait('document.querySelector("#capabilities-message")?.textContent.includes("No recovery methods")');
-  await assertPage('document.querySelectorAll("#recovery-action label:not([hidden])").length === 1');
-  fixtures.setRecoveryMethods({ email: true, totp: true }); await go('/recovery/');
-  await wait('document.querySelector(\'#recovery-action input[value="email-start"]\')?.disabled === false');
-  await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('!document.querySelector("#recovery-status").hidden');
-  await assertPage('document.querySelector("#status-email").textContent.includes("o***") && document.querySelector("#recovery-password").value === ""');
-  await fill('#recovery-username', 'another');
-  await assertPage('document.querySelector("#recovery-status").hidden');
-  const startChanges = fixtures.calls.length;
-  await choose('email-start'); await credentials('+00123@axi.im', 'recovery'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type="submit"]');
-  await wait('!document.querySelector("#challenge-panel").hidden');
-  await assertPage('!document.querySelector("#recovery-password").value && !document.querySelector("#challenge-password").value && document.querySelector("#challenge-address").textContent === "+00123@axi.im"');
-  await fill('#verification-code', '111111');
-  await assertPage('!document.querySelector("#challenge-form").checkValidity()');
-  await fill('#challenge-password', fixtures.fixturePassword); await click('[data-password-toggle="challenge-password"]');
-  await assertPage('document.querySelector("#challenge-password").type === "text"');
-  await click('#challenge-form button[type="submit"]');
-  await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
-  await assertPage('document.querySelector("#challenge-feedback").contains(document.querySelector("#recovery-message")) && document.querySelector("#recovery-message").dataset.tone === "error"');
-  await assertPage('!document.querySelector("#challenge-cancel").matches(":disabled") && document.querySelector("#challenge-password").type === "password" && !document.querySelector("#challenge-password").value');
-  await assertPage('document.querySelector("#status-email").textContent.includes("o***") && !document.querySelector("#challenge-panel").hidden');
-  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("n***")');
-  await assertPage('document.querySelector("#challenge-panel").hidden && document.querySelector("#verification-code").value === ""');
-  await assertPage('document.activeElement.id === "status-title" && document.querySelector("#recovery-message").textContent.includes("shown below")');
-  await choose('totp-start'); await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#totp-qr svg")');
-  await assertPage('document.activeElement.id === "challenge-title" && !document.querySelector("#challenge-cancel").matches(":disabled") && document.querySelector("#recovery-message").hidden');
-  await assertPage('document.querySelector("#totp-secret").textContent === "JBSWY3DPEHPK3PXP"');
-  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#status-totp").textContent.includes("enabled")');
-  await assertPage('document.querySelector("#totp-secret").textContent === "" && !document.querySelector("#totp-qr svg")');
-  await choose('totp-start'); await credentials('+00123@axi.im', 'recovery'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#totp-qr svg")');
-  await click('#challenge-cancel');
-  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#verification-code").value && document.activeElement.id === "recovery-password"');
-  await choose('email-remove'); await credentials('+00123@axi.im', 'recovery');
-  await click('#removal-confirm'); await choose('totp-remove');
-  await assertPage('!document.querySelector("#removal-confirm").checked');
-  await choose('email-remove');
-  const removalsBefore = fixtures.calls.filter(call => call.path.endsWith('/remove')).length;
-  await click('#recovery-form button[type="submit"]'); await assertPage('!document.querySelector("#removal-confirm").checked');
-  assert.equal(fixtures.calls.filter(call => call.path.endsWith('/remove')).length, removalsBefore);
-  await click('#removal-confirm'); await click('#recovery-form button[type="submit"]'); await wait('document.querySelector("#status-email").textContent.includes("not configured")');
-  await assertPage('document.querySelector("#status-totp").textContent.includes("enabled") && document.activeElement.id === "status-title"');
-  assert(!fixtures.calls.slice(startChanges).some(call => call.path === '/api/recovery/status'), 'Updating recovery must not resend the password for status');
-  await choose('email-start'); await credentials('expired', 'recovery'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type="submit"]'); await wait('!document.querySelector("#challenge-panel").hidden');
-  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type="submit"]'); await wait('document.querySelector("#recovery-message").textContent.includes("expired")');
-  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#recovery-form button[type=submit]").disabled');
-  await credentials('fresh-proof'); await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type=submit]');
-  await wait('!document.querySelector("#challenge-panel").hidden');
-  await fill('#verification-code', '000123'); await fill('#challenge-password', 'different-fixture-password'); await click('#challenge-form button[type=submit]');
-  await wait('document.querySelector("#recovery-message").textContent.includes("not accepted")');
-  assert.equal(fixtures.calls.at(-1).data.password, 'different-fixture-password');
-  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#challenge-address").textContent && !document.querySelector("#challenge-password").value');
-  await credentials('ab', 'recovery'); await click('#recovery-cancel'); await assertPage('document.querySelector("#recovery-password").value === ""');
-
-  for (const mutation of ['confirm', 'remove']) {
-    await go('/recovery/');
-    await wait('document.querySelector(\'#recovery-action input[value="email-start"]\')?.disabled === false');
-    await choose(mutation === 'confirm' ? 'email-start' : 'email-remove');
-    const username = `legacy-${mutation}`;
-    await credentials(username);
-    if (mutation === 'confirm') {
-      await fill('#recovery-email', 'new@example.net'); await click('#recovery-form button[type=submit]');
-      await wait('!document.querySelector("#challenge-panel").hidden');
-      await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword);
-    } else await click('#removal-confirm');
-    const beforeMutation = fixtures.calls.length;
-    await click(mutation === 'confirm' ? '#challenge-form button[type=submit]' : '#recovery-form button[type=submit]');
-    const outcome = mutation === 'confirm' ? 'confirmed' : 'removed';
-    await wait(`document.querySelector('#recovery-message').textContent.includes('Recovery method ${outcome}. Current settings are unavailable')`);
-    assert.deepEqual(fixtures.calls.slice(beforeMutation).map(call => call.path), [`/api/recovery/email/${mutation}`]);
-    await assertPage('document.querySelector("#recovery-status").hidden && document.querySelector("#recovery-password").value === "" && document.querySelector("#challenge-panel").hidden');
-    fixtures.failNextRecoveryStatus();
-    await assertPage('document.querySelector("#recovery-action input[value=status]").checked');
-    await credentials(username); await click('#recovery-form button[type=submit]');
-    await wait('document.querySelector("#recovery-message").textContent.includes("Too many requests")');
-    const requestsBefore = fixtures.calls.length;
-    await credentials(username);
-    await evaluate('document.querySelector("#recovery-form").requestSubmit()');
-    await new Promise(resolve => setTimeout(resolve, 100));
-    assert.equal(fixtures.calls.length, requestsBefore, 'The follow-up status retry deadline must block another protected operation'); assertions++;
-    await click('#recovery-cancel');
-    await assertPage('document.querySelector("#recovery-form button[type=submit]").disabled');
-    await wait('!document.querySelector("#recovery-form button[type=submit]").disabled');
-    await credentials(username); await click('#recovery-form button[type=submit]');
-    await wait('!document.querySelector("#recovery-status").hidden');
-    await assertPage(`document.querySelector('#status-email').textContent.includes('${mutation === 'confirm' ? 'n***' : 'not configured'}')`);
-  }
-
-  for (const mutation of ['confirm', 'remove']) {
-    await choose('status'); await credentials('interrupted'); await click('#recovery-form button[type=submit]');
-    await wait('!document.querySelector("#recovery-status").hidden');
-    await choose(mutation === 'confirm' ? 'totp-start' : 'totp-remove');
-    await credentials('interrupted');
-    if (mutation === 'confirm') {
-      await click('#recovery-form button[type=submit]'); await wait('document.querySelector("#totp-qr svg")');
-      await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword);
-    } else await click('#removal-confirm');
-    const before = fixtures.calls.length;
-    await click(mutation === 'confirm' ? '#challenge-form button[type=submit]' : '#recovery-form button[type=submit]');
-    await wait('document.querySelector("#recovery-message").textContent.includes("before trying again")');
-    await assertPage('document.querySelector("#recovery-action input[value=status]").checked');
-    await assertPage('document.activeElement.id === "recovery-message" && document.querySelector("#recovery-status").hidden && document.querySelector("#challenge-panel").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#verification-code").value && !document.querySelector("#recovery-password").value');
-    assert.deepEqual(fixtures.calls.slice(before).map(call => call.path), [`/api/recovery/totp/${mutation}`]);
-  }
-
+  await verifyAccount();
   await go('/register/'); await wait('document.documentElement.hasAttribute("data-registration-ready")');
   await fill('#signup-localpart', '+000123'); await fill('#signup-password', fixtures.fixturePassword); await fill('#signup-password-confirm', fixtures.fixturePassword);
   await click('[data-password-toggle="signup-password"]');
@@ -299,7 +319,6 @@ async function verifyWebsite() {
   const signups = fixtures.calls.filter(call => call.path === '/api/signup'); assert.equal(signups.length, 2); assert.equal(signups[0].key, signups[1].key);
   await assertPage('document.querySelector("#signup-password").value === "" && document.querySelector("#signup-password-confirm").value === "" && !document.body.textContent.includes("Expires in")');
   await assertPage('document.querySelector("#signup-password").type === "password" && document.querySelector(\'[data-password-toggle="signup-password"]\').getAttribute("aria-label") === "Show password"');
-  await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
   await wait('document.querySelector(".hero-macos-download")?.href.endsWith("/v1.1.0/axichat-macos.dmg")');
   await assertPage('document.querySelector("[data-linux-download]").href.endsWith("/v1.0.0/axichat-x86_64.AppImage")');
   await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
@@ -307,15 +326,9 @@ async function verifyWebsite() {
   await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title" && !document.querySelector(".completion-step-note")');
   await assertPage('document.querySelector(".completion-help").textContent.includes("each available recovery method") && document.querySelector(".completion-summary").textContent.includes("sending from linked email accounts")');
   await assertPage('location.pathname === "/register/" && document.querySelector("#register-title").textContent === "Account ready" && !document.querySelector("[data-completion-downloads]").hidden');
-  await assertPage('document.querySelector("#recovery-username").value === "+000123" && document.querySelector("#recovery-password").value === "" && !document.querySelector("#recovery-email-wrap").hidden');
-  await assertPage('document.querySelector("#recovery-form button[type=submit]").textContent === "Send verification email"');
-  await assertPage('document.querySelector("#recovery-action").hidden && document.querySelectorAll("[data-recovery-setup]").length === 2 && document.querySelector("#credentials-title").tagName === "H3" && document.querySelector("#challenge-title").tagName === "H3"');
-  const beforeIncompleteSetup = fixtures.calls.length;
-  await click('[data-recovery-setup="email-start"]');
-  assert.equal(fixtures.calls.length, beforeIncompleteSetup, 'Setup must validate the password before sending a request'); assertions++;
-  await assertPage('document.activeElement.id === "recovery-password"');
+  await assertPage(`document.querySelector('[data-completion-downloads] a[href="/downloads/"][target="_blank"][rel~="noopener"]')`);
+  await assertPage(`!document.querySelector("#login-form, #recovery-form") && !!document.querySelector('.completion-recovery a[href="/account/security/"][target="_blank"][rel~="noopener"]')`);
   await assertPage('document.querySelector("#alt-view").textContent.includes("Always check your spam or junk folder") && document.querySelector("#alt-view").textContent.includes("other emails from Axichat")');
-  await assertPage('document.querySelector("#recovery-form").getBoundingClientRect().width > 0');
   for (const [width, theme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1440, 'light'], [1440, 'dark']]) {
     await cdp('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:width<500});
     await evaluate(`if(document.documentElement.dataset.theme!==${JSON.stringify(theme)})document.querySelector('[data-theme-toggle]').click()`);
@@ -330,62 +343,18 @@ async function verifyWebsite() {
     await assertPage(`(() => {
       const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
       const column=bounds('#register-heading');
-      const aligned=['[data-completion-downloads]','.completion-recovery','#recovery-form'];
+      const aligned=['[data-completion-downloads]','.completion-recovery'];
       return aligned.every(selector=>Math.abs(bounds(selector).left-column.left)<1&&Math.abs(bounds(selector).width-column.width)<1)
         && Math.abs(bounds('.app-store-download').left-column.left)<1
         && Math.abs(bounds('[data-completion-downloads]').width-Math.min(672,innerWidth-40))<1
         && ['#completion-downloads-title','#completion-recovery-title'].every(selector=>Math.abs(bounds(selector).left-column.left)<1)
         && parseFloat(getComputedStyle(document.querySelector('#register-title')).fontSize)>parseFloat(getComputedStyle(document.querySelector('#completion-recovery-title')).fontSize)
-        && parseFloat(getComputedStyle(document.querySelector('#completion-recovery-title')).fontSize)>parseFloat(getComputedStyle(document.querySelector('#credentials-title')).fontSize)
-        && ['#completion-downloads-title','#completion-recovery-title','#credentials-title'].every(selector=>getComputedStyle(document.querySelector(selector)).fontFamily===getComputedStyle(document.querySelector('#register-title')).fontFamily)
-        && (innerWidth>=640 ? Math.abs(bounds('#recovery-username-group').top-bounds('#recovery-password').top)<1 : bounds('#recovery-password').top>bounds('#recovery-username-group').bottom);
+        && ['#completion-downloads-title','#completion-recovery-title'].every(selector=>getComputedStyle(document.querySelector(selector)).fontFamily===getComputedStyle(document.querySelector('#register-title')).fontFamily);
     })()`);
     await evaluate('window.scrollTo({top:0,behavior:"instant"})');
     const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
     await writeFile(`.ui-review/signup-fixture-${width}-${theme}.png`,Buffer.from(shot.data,'base64'));
   }
-  await fill('#recovery-password', fixtures.fixturePassword); await fill('#recovery-email', 'signup@example.net'); await click('#recovery-form button[type=submit]');
-  await wait('!document.querySelector("#challenge-panel").hidden');
-  await assertPage('document.querySelector("#challenge-description").textContent.includes("spam or junk") && document.querySelector("#recovery-password").value === ""');
-  await assertPage('document.querySelector("#recovery-form").hidden && !document.querySelector("[data-completion-downloads]").hidden && !document.querySelector("#challenge-panel").textContent.includes("credentials above")');
-  await fill('#verification-code', '000123'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type=submit]');
-  await wait('document.querySelector("#challenge-panel").hidden && document.querySelector("#status-email").textContent.includes("n***")');
-  assert.equal(fixtures.calls.at(-1).path, '/api/recovery/email/confirm');
-  await wait('document.activeElement.id === "status-title" && document.activeElement.getBoundingClientRect().top >= document.querySelector(".site-header").getBoundingClientRect().bottom && document.activeElement.getBoundingClientRect().bottom < innerHeight');
-  await assertPage('!document.querySelector("[data-completion-downloads]").hidden && document.querySelector("#recovery-password").value === ""');
-  await fill('#recovery-email','invalid email');
-  await fill('#recovery-password', fixtures.fixturePassword); await click('[data-recovery-setup="totp-start"]');
-  await wait('document.querySelector("#totp-qr svg")');
-  await assertPage('document.activeElement.id === "challenge-title" && document.querySelector("#challenge-title").tagName === "H3"');
-  await fill('#verification-code', '111111'); await fill('#challenge-password', fixtures.fixturePassword); await click('#challenge-form button[type=submit]');
-  await wait('document.querySelector("#recovery-message").textContent.includes("incorrect")');
-  await assertPage('document.querySelector("#challenge-feedback").contains(document.querySelector("#recovery-message"))');
-  await click('#challenge-cancel');
-  await assertPage('document.querySelector("#challenge-panel").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#recovery-password").value && document.activeElement.id === "recovery-password"');
-  await fill('#recovery-password', fixtures.fixturePassword); await click('[data-recovery-setup="totp-start"]');
-  await wait('document.querySelector("#totp-qr svg")');
-  await evaluate('document.querySelector("#verification-code").focus();window.__recoveryNow=Date.now;Date.now=()=>window.__recoveryNow()+901000');
-  await wait('document.querySelector("#challenge-panel").hidden');
-  await evaluate('Date.now=window.__recoveryNow;delete window.__recoveryNow');
-  await assertPage('document.activeElement.id === "recovery-password" && !document.querySelector("#recovery-form").hidden && !document.querySelector("#totp-secret").textContent && !document.querySelector("#recovery-password").value && document.querySelector("#recovery-message").textContent.includes("expired")');
-  fixtures.setRecoveryMethods({email:false,totp:true}); await go('/register/?preview=signup-success');
-  await wait('document.querySelector(\'#recovery-action input[value="totp-start"]\')?.checked');
-  await assertPage('document.querySelector(\'[data-recovery-setup-task="email"]\').hidden && !document.querySelector(\'[data-recovery-setup="totp-start"]\').disabled');
-  await fill('#recovery-password', fixtures.fixturePassword);
-  await evaluate('document.querySelector("#recovery-password").focus()');
-  await cdp('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
-  await cdp('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
-  await wait('document.querySelector("#totp-qr svg")');
-  await click('#challenge-cancel');
-  fixtures.setRecoveryMethods({email:false,totp:false}); await go('/register/?preview=signup-success');
-  await wait('document.querySelector("#capabilities-message")?.textContent.includes("No recovery methods")');
-  await assertPage('document.querySelector(\'#recovery-action input[value="status"]\').checked && !document.querySelector("[data-completion-downloads]").hidden');
-  await assertPage('Array.from(document.querySelectorAll("[data-recovery-setup-task]")).every(task=>task.hidden) && document.querySelector(".recovery-credentials").hidden');
-  fixtures.setRecoveryMethods({email:true,totp:true}); fixtures.failNextRecoveryCapabilities(1); await go('/register/?preview=signup-success');
-  await wait('!document.querySelector("#capabilities-retry")?.hidden');
-  await wait('!document.querySelector("#capabilities-retry").disabled'); await click('#capabilities-retry');
-  await wait('document.querySelector(\'#recovery-action input[value="email-start"]\').checked');
-  await assertPage('document.querySelector("#capabilities-retry").hidden && !document.querySelector("#recovery-email-wrap").hidden');
   await go('/register/'); await wait('document.documentElement.hasAttribute("data-registration-ready")');
   await fill('#signup-localpart', '+000456'); await fill('#signup-password', fixtures.fixturePassword); await fill('#signup-password-confirm', fixtures.fixturePassword);
   await click('#signup-submit'); await wait('document.querySelector("#signup-error").textContent.includes("temporarily unavailable")');
@@ -407,11 +376,6 @@ async function verifyWebsite() {
   await wait('document.querySelector("[data-completion-downloads]")');
   const maintenanceAttempts = fixtures.calls.filter(call => call.path === '/api/signup' && call.data.localpart === '+000999');
   assert.equal(maintenanceAttempts.length, 2); assert.notEqual(maintenanceAttempts[0].key, maintenanceAttempts[1].key);
-  const recoveryCalls = fixtures.calls.filter(call => call.path.startsWith('/api/recovery/'));
-  assert(recoveryCalls.every(({path,data}) => {
-    const wrongPassword = data.username === 'fresh-proof' && path.endsWith('/confirm');
-    return data.password === (wrongPassword ? 'different-fixture-password' : fixtures.fixturePassword) && !('xmpp_password' in data);
-  }));
   await assertPage('!Object.keys(localStorage).some(key => /password|token|secret|credential|session/i.test(key))');
 
 
@@ -422,10 +386,11 @@ async function verifyWebsite() {
     await evaluate('document.fonts.ready');
     await assertPage('document.documentElement.scrollWidth <= innerWidth');
     await assertPage('!document.querySelector("#billing-checkout") && !document.querySelector("[data-package-price]")');
-    await assertPage(`document.querySelector('iframe[data-status-badge]').src.endsWith('?theme=${theme}') && !document.querySelector('.footer-status-link')`);
+    if (page === 'recovery') await assertPage('!document.querySelector("iframe")');
+    else await assertPage(`document.querySelector('iframe[data-status-badge]').src.endsWith('?theme=${theme}') && !document.querySelector('.footer-status-link')`);
   }
   await cdp('Emulation.setScriptExecutionDisabled', { value: true });
-  for (const page of ['recovery', 'register']) {
+  for (const page of ['account/security', 'register']) {
     await go(`/${page}/`, false);
     await assertPage('Array.from(document.querySelectorAll("input[autocomplete=username], input[type=password], input[name=code], button[type=submit]")).every(element => element.matches(":disabled"))');
     await assertPage('Array.from(document.forms).every(form => form.method === "post")');
@@ -437,7 +402,8 @@ async function verifyWebsite() {
 }
 
 try {
-  if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
+  if (process.argv.includes('--account')) await verifyAccount();
+  else if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
   else if (process.argv.includes('--header')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   else {
     await checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials });

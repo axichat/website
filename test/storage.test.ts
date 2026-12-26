@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { download, login, logout, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, storageError } from "../src/storage-api";
+import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, storageError } from "../src/storage-api";
 import { AccountApi, ApiError } from "../src/account-api";
 import { validateArchive } from "../src/storage-archive";
 import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mjs";
@@ -8,11 +8,11 @@ import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mj
 const mail = { id: "m1", subject: "Hello", from: "Fixture", size: 42, folderIds: ["a"], receivedAt: "2026-12-20T00:00:00Z", hasAttachment: false };
 const other = { ...mail, id: "m2" };
 const ids = ["m1", "m2"];
-const session = { token: "storage-only", expiresAt: Date.now() + 1800000 };
+const session = { token: "account-test", expiresAt: Date.now() + 900000 };
 
-test("storage exchanges credentials once, bounds lifetime and confines the session to storage", async () => {
+test("Account login bounds the lifetime and confines the token to Account routes", async () => {
   const credentials = { username: "+001alice", password: "synthetic" };
-  const valid = { token: session.token, expiresInSeconds: 1800, idleTimeoutSeconds: 600 };
+  const valid = { token: session.token, expiresInSeconds: 900, idleTimeoutSeconds: 600, username: "+001alice", storage: true, recovery: null };
   let response = valid;
   const api = new AccountApi({ backendBaseUrl: "https://example.invalid", accountDomain: "example.invalid", environment: "sandbox", turnstileSiteKey: "" }, async (url, init) => {
     const headers = new Headers(init?.headers);
@@ -20,21 +20,21 @@ test("storage exchanges credentials once, bounds lifetime and confines the sessi
     assert.equal(init?.redirect, "error");
     if (String(url).endsWith("/logout")) {
       assert.equal(init?.keepalive, true);
-      assert.equal(headers.get("authorization"), "Bearer storage-only");
+      assert.equal(headers.get("authorization"), "Bearer account-test");
       assert.equal(init?.body, "{}");
       return Response.json({ ok: true });
     }
-    assert.equal(url, "https://example.invalid/api/storage/login");
+    assert.equal(url, "https://example.invalid/api/account/login");
     assert.equal(headers.has("authorization"), false);
     assert.deepEqual(JSON.parse(String(init?.body)), credentials);
     return Response.json(response);
   });
-  const signIn = () => login(api, credentials, new AbortController().signal);
+  const signIn = () => api.login(credentials, new AbortController().signal);
   const opened = await signIn();
-  assert.deepEqual(Object.keys(opened).sort(), ["expiresAt", "token"]);
-  await logout(api, opened);
-  await assert.rejects(api.request("/api/recovery/status", { method:"POST", storageToken: opened.token }), /invalid_request/);
-  for (const change of [{ token: "" }, { token: "bad token" }, { expiresInSeconds: 0 }, { expiresInSeconds: 1801 }, { idleTimeoutSeconds: 0 }]) {
+  assert.deepEqual(Object.keys(opened).sort(), ["expiresAt", "idleMs", "recovery", "storage", "token", "username"]);
+  await api.logout(opened.token);
+  await assert.rejects(api.request("/api/recovery/status", { method:"POST", accountToken: opened.token }), /invalid_request/);
+  for (const change of [{ token: "" }, { token: "bad token" }, { expiresInSeconds: 0 }, { expiresInSeconds: 901 }, { idleTimeoutSeconds: 0 }, {idleTimeoutSeconds: 601}, {username: ""}, {username: "a@b"}, {storage: "yes"}, {recovery: {}}, {recovery: undefined}]) {
     response = { ...valid, ...change };
     await assert.rejects(signIn(), /invalid_response/);
   }
@@ -108,12 +108,12 @@ test("original downloads omit cookies, reject redirects, wrong types and truncat
   let mime = "text/html";
   let length = "3";
   context.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
-    assert.equal(url, "https://example.invalid/api/storage/download");
+    assert.equal(url, "https://example.invalid/api/account/storage/download");
     assert.equal(options.credentials, "omit");
     assert.equal(options.cache, "no-store");
     assert.equal(options.redirect, "error");
     assert.equal(options.method, "POST");
-    assert.equal(new Headers(options.headers).get("authorization"), "Bearer storage-only");
+    assert.equal(new Headers(options.headers).get("authorization"), "Bearer account-test");
     assert.deepEqual(JSON.parse(String(options.body)), { id: "m1" });
     return new Response("eml", { headers: { "Content-Type": mime, "Content-Length": length } });
   });
@@ -155,7 +155,7 @@ test("ZIP parts match the plan across out-of-order downloads and retries", async
   let messages = 0;
   context.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     const body = JSON.parse(String(options.body));
-    assert.equal(new Headers(options.headers).get("authorization"), "Bearer storage-only");
+    assert.equal(new Headers(options.headers).get("authorization"), "Bearer account-test");
     assert.deepEqual(body, { token: plan.token, part: body.part });
     return new Response(await messageZip(messages, body.part), { headers: { "Content-Type": "application/zip" } });
   });

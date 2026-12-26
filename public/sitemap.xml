@@ -20,4 +20,7 @@
   </url>
   <url><loc>https://axi.chat/recovery/</loc></url>
   <url><loc>https://axi.chat/storage/</loc></url>
+  <url><loc>https://axi.chat/account/</loc></url>
+  <url><loc>https://axi.chat/account/security/</loc></url>
+  <url><loc>https://axi.chat/account/storage/</loc></url>
 </urlset>

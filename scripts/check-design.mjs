@@ -29,8 +29,10 @@ for (const page of pages) {
   assert.equal(page.route, expectedRoute, `${page.file}: route must match its source file`);
   files.add(page.file); routes.add(page.route); ids.add(page.id);
   const source = await readFile(resolve(root, page.file), 'utf8');
-  if (['recovery/index.html', 'register/index.html'].includes(page.file)) assert(source.includes('<!-- AXICHAT_RECOVERY -->'), `${page.file}: reuse the shared recovery section`);
+  if (/^(?:account|recovery|storage)\//.test(page.file)) assert(source.includes('<!-- AXICHAT_ACCOUNT -->'), `${page.file}: reuse the shared Account view`);
   const html = source
+    .replace('<!-- AXICHAT_ACCOUNT -->', await readFile(resolve(root, 'src/account-section.html'), 'utf8'))
+    .replace('<!-- AXICHAT_STORAGE -->', await readFile(resolve(root, 'src/storage-section.html'), 'utf8'))
     .replace(/<!-- AXICHAT_RECOVERY -->/g, await readFile(resolve(root, 'src/recovery-section.html'), 'utf8'));
   assert(!/<input\b[^>]*(?:type="password"|name="(?:username|password)"|autocomplete="(?:username|current-password|new-password)")/.test(html), `${page.file}: reuse AXICHAT_USERNAME and AXICHAT_PASSWORD fields`);
   assert(!/class="[^"]*\bpage-links\b/.test(html), `${page.file}: use the shared footer instead of a duplicate navigation row`);

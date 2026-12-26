@@ -60,7 +60,7 @@ export async function storageFixture(path, data, response, send) {
 }
 
 export async function checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials }) {
-  const calls = (name) => fixtures.calls.filter(c=>c.path === '/api/storage/'+name);
+  const calls = (name) => fixtures.calls.filter(c=>c.path === '/api/account/'+(name==='login' || name==='logout' ? name : 'storage/'+name));
   const ready = () => wait('document.querySelector("#workspace").getAttribute("aria-busy") !== "true"');
   const enter = async selector => {
     await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
@@ -74,7 +74,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await enter('#review');
   };
   const signIn = async name => {
-    await credentials(name,'storage');
+    await credentials(name,'account');
     await click('#login-form button[type=submit]');
     await wait('!document.querySelector("#mailbox").hidden');
     await ready();
@@ -91,8 +91,8 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     const originalFetch = window.fetch;
     window.confirmRequests = 0;
     window.fetch = (url, init) => {
-      if (String(url).endsWith('/api/storage/delete/confirm')) window.confirmRequests++;
-      if (window.hold && String(url).endsWith('/api/storage/' + window.hold)) {
+      if (String(url).endsWith('/api/account/storage/delete/confirm')) window.confirmRequests++;
+      if (window.hold && String(url).endsWith('/api/account/' + (window.hold === 'login' ? 'login' : 'storage/' + window.hold))) {
         window.hold = '';
         window.heldSignal = init.signal;
         return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason), {once:true}));
@@ -100,31 +100,44 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
       return originalFetch(url, init);
     };
   ` });
-  await go('/storage/');
+  await go('/account/storage/');
   await cdp('Page.removeScriptToEvaluateOnNewDocument', counter);
   await assertPage('window.AXI_CONFIG.backendBaseUrl.startsWith("http://127.0.0.1:")');
-  await credentials('unsupported','storage');
-  await click('#login-form button[type=submit]'); await ready();
-  await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#storage-password").value && document.querySelector("#feedback").textContent.includes("unavailable")');
+  await credentials('unsupported','account');
+  await click('#login-form button[type=submit]'); await wait('!document.querySelector("#login-form button[type=submit]").disabled');
+  await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#account-password").value && document.querySelector("#login-status").textContent.includes("unavailable")');
   assert.equal(calls('login').length,1);
   assert.equal(calls('status').length,0);
   await signIn('revoked');
   await assertPage('![location.href, JSON.stringify(history.state), document.body.textContent, JSON.stringify(localStorage), JSON.stringify(sessionStorage),document.cookie].some(value=>value.includes("fixture-session-"))');
   fixtures.revokeStorageSessions();
   await click('#refresh'); await ready();
-  await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#messages").children.length && document.querySelector("#feedback").textContent.includes("session ended")');
+  await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#messages").children.length && document.querySelector("#login-status").textContent.includes("session ended")');
   assert.equal(calls('login').length,2);
   await signIn('absolute');
   await evaluate(`{
     const now = Date.now;
-    for (let minutes = 5; minutes <= 30; minutes += 5) {
+    for (let minutes = 5; minutes <= 15; minutes += 5) {
       Date.now = () => now() + minutes*60000;
       if (document.querySelector('#mailbox').hidden) throw Error("Early expiry");
       document.dispatchEvent(new Event("pointerdown"));
     }
     Date.now = now;
   }`);
-  await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#feedback").textContent.includes("Session cleared")');
+  await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#login-status").textContent.includes("Session cleared")');
+  await evaluate("window.hold='login'");
+  await credentials('slow','account');
+  await click('#login-form button[type=submit]');
+  await wait('!window.hold && document.querySelector("#cancel-login:enabled")?.offsetHeight');
+  await enter('#cancel-login');
+  await assertPage('window.heldSignal.aborted && document.querySelector("#mailbox").hidden && !document.querySelector("#account-password").value && document.activeElement.id==="account-username"');
+  await evaluate("window.hold='messages'");
+  await credentials('slow','account');
+  await click('#login-form button[type=submit]');
+  await wait('!window.hold && document.querySelector("#cancel-request:enabled")?.offsetHeight');
+  await enter('#cancel-request');
+  await assertPage('window.heldSignal.aborted && document.querySelector("#retry-refresh").offsetHeight');
+  await click('#sign-out');
   await signIn('pendinglogin');
   await evaluate('window.hold="messages"');
   await click('#refresh');
@@ -146,7 +159,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await click('#sign-out');
     await signIn('+001alice@axi.im');
     await assertPage('!document.querySelector("#usage").hidden && document.querySelector("#usage").value === 103000000');
-    await assertPage('document.querySelector("#storage-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
+    await assertPage('document.querySelector("#account-password").value==="" && !document.querySelector("#messages img") && document.querySelector("#messages").children.length===50');
     await assertPage('document.querySelector("#messages tr small").textContent === "Attachment" && document.querySelector("#messages tr td:nth-child(3)").textContent === "Inbox"');
     await assertPage('!document.querySelector("#messages tr:nth-child(2) strong small")');
     await assertPage('document.querySelector("#messages td:nth-child(5) small").textContent === "1,000,000 bytes"');
@@ -172,11 +185,35 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await enter('#cancel');
     await assertPage('document.activeElement.id === "review"');
     await click('#sign-out');
-    await assertPage('!document.querySelector("#messages").childElementCount && !document.querySelector("#storage-username").value');
+    await assertPage('!document.querySelector("#messages").childElementCount && !document.querySelector("#account-username").value');
   }
-  await assertPage('document.querySelectorAll("#login-form input").length===2 && document.querySelector("#storage-password").labels[0].textContent==="Password"');
+  await assertPage('document.querySelectorAll("#login-form input").length===2 && document.querySelector("#account-password").labels[0].textContent==="Password"');
   await signIn('mailbox');
-  await assertPage('document.querySelector("#storage-password").value==="" && document.querySelector("#capacity").textContent.includes("98.23 MiB used")');
+  await assertPage('document.querySelector("#account-password").value==="" && document.querySelector("#capacity").textContent.includes("98.23 MiB used")');
+  const traverse = async (direction, range) => {
+    await evaluate(`history.${direction}()`);
+    await wait(`document.querySelector('#results').textContent.startsWith('${range}')`);
+    await ready();
+  };
+  const logins = calls('login').length;
+  await click('#messages input');
+  await enter('#top-next');
+  await assertPage('!document.querySelector("#top-previous").disabled && document.querySelector("#results").textContent.startsWith("51–100")');
+  await traverse('back','1–50');
+  await assertPage('document.querySelector("#messages input").checked && document.querySelector("#top-previous").disabled');
+  await traverse('forward','51–100');
+  await evaluate('window.hold="messages"; history.back()');
+  await wait('!window.hold && !window.heldSignal.aborted');
+  await evaluate('history.forward()');
+  await wait('window.heldSignal.aborted');
+  await assertPage('document.querySelector("#results").textContent.startsWith("51–100") && !document.querySelector("#mailbox").hidden');
+  await enter('#review'); await evaluate('history.back()');
+  await wait('!location.hash && !document.querySelector("#browse").hidden');
+  await assertPage('document.querySelector("#results").textContent.startsWith("51–100") && document.activeElement.id==="review"');
+  await enter('#top-previous');
+  await assertPage('document.querySelector("#messages input").checked');
+  assert.equal(calls('login').length, logins);
+  await click('#clear');
   await click('#select-page'); await click('#next'); await ready(); await click('#select-page');
   await click('#next'); await ready();
   await assertPage('document.querySelector("#messages input").disabled && document.querySelector("#selected").textContent.startsWith("100 ")');
@@ -199,6 +236,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#close');
   await click("#options summary");
   await assertPage('!document.querySelector("#attachments")');
+  await assertPage('document.querySelector("#reset-filters").hidden && document.querySelector("#discard-filters").hidden');
   await fill('#folder','inbox');await fill('#after','2026-12-01');await fill('#before','2027-01-01');
   await fill('#minimum','0.5');await fill('#sort','oldest');
   await click('#filters button[type=submit]');await ready();
@@ -214,7 +252,19 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#messages input');await click('#options summary');await fill('#minimum','1.5');
   await click('#next');await ready();
   await assertPage('document.querySelector("#export-filter").disabled && document.querySelector("#filter-hint").innerText.includes("Apply") && document.querySelector("#selected").textContent.startsWith("1 ")');
+  const beforeDiscard = fixtures.calls.length;
+  await fill('#minimum','0.5');
+  await assertPage('!document.querySelector("#export-filter").disabled && document.querySelector("#discard-filters").hidden');
+  await fill('#minimum','1.5'); await enter('#discard-filters');
+  await assertPage('document.querySelector("#minimum").value==="0.5" && !document.querySelector("#export-filter").disabled && document.querySelector("#selected").textContent.startsWith("1 ") && document.querySelector("#results").textContent.startsWith("51–100")');
+  assert.equal(fixtures.calls.length, beforeDiscard);
+  await click('#options summary');
   await click('#reset-filters');await ready();
+  await traverse('back','51–100');
+  await assertPage('document.querySelector("#minimum").value==="0.5" && document.querySelector("#sort").value==="oldest" && !document.querySelector("#export-filter").disabled');
+  assert.deepEqual(calls('messages').at(-1).data.filter, filter);
+  await assertPage('!JSON.stringify(history.state).includes("inbox") && !location.search');
+  await traverse('forward','1–50');
   await assertPage('document.querySelector("#export-filter").hidden && !document.querySelector("#filter-hint").textContent && document.querySelector("#export-selected").disabled');
   await click('#export-all');await ready();
   assert.deepEqual(calls('export').at(-1).data,{});
@@ -231,7 +281,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await assertPage('document.querySelector("#feedback").textContent.includes("1 failed")');
   await assertPage('document.querySelector("#failed").open && document.querySelector("#failed-list").children.length===1 && document.querySelector("#failed-list").textContent.startsWith("#2 · Project update 1")');
   const operations = fixtures.calls.filter(c=>c.account==='mailbox');
-  assert.deepEqual(new Set(operations.map(c=>c.path.slice('/api/storage/'.length))),new Set(['status','messages','export','download','delete/preview','delete/confirm']));
+  assert.deepEqual(new Set(operations.map(c=>c.path.slice('/api/account/storage/'.length))),new Set(['status','messages','export','download','delete/preview','delete/confirm']));
   assert(operations.some(c=>c.data.part) && operations.some(c=>c.path.endsWith('/export') && !c.data.part));
   await click('#sign-out');
   await signIn('badarchive');await click('#export-all');await ready();await click('#parts button');await ready();
@@ -259,7 +309,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await fill('#count','1');await click('#delete');await ready();
   await assertPage('document.querySelector("#review-panel").hidden && document.querySelector("#feedback").textContent.includes("could not be confirmed")');
   await locked();
-  await cdp('Network.setBlockedURLs',{urls:['*/api/storage/messages']});
+  await cdp('Network.setBlockedURLs',{urls:['*/api/account/storage/messages']});
   try {
     await click('#retry-refresh');await ready();
     await locked();
@@ -292,7 +342,7 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   for (const hidden of [true, false]) {
     await signIn("expiry");
     await evaluate(`{const now = Date.now; Object.defineProperty(document,"hidden",{configurable:true,value:${hidden}});document.dispatchEvent(new Event("visibilitychange")); Date.now = () => now() + ${hidden ? 60001 : 600001};delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));Date.now=now;}`);
-    await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#feedback").textContent.includes("Session cleared")');
+    await assertPage('document.querySelector("#mailbox").hidden && document.querySelector("#login-status").textContent.includes("Session cleared")');
   }
   await assertPage('window.confirmRequests === 4');
   await signIn('incomplete');
@@ -326,10 +376,10 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     await reviewPair();
     fixtures.failNextStorageRequest(endpoint,status);
     await fill('#count','2');await enter('#delete');
-    const report = () => assertPage('document.activeElement.id === "feedback" && document.activeElement.textContent.includes("1 deleted · 1 failed")');
+    const report = () => assertPage('["feedback","login-status"].includes(document.activeElement.id) && document.activeElement.textContent.includes("1 deleted · 1 failed")');
     await report();
     if (status === 401) {
-      await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#storage-password").value && !document.querySelector("#address").textContent && document.activeElement.textContent.includes("sign in again")');
+      await assertPage('document.querySelector("#mailbox").hidden && !document.querySelector("#account-password").value && !document.querySelector("#address").textContent && document.activeElement.textContent.includes("sign in again")');
       await signIn('fresh');
       await assertPage('!document.querySelector("#feedback").textContent');
     } else {
@@ -402,7 +452,30 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await enter('#messages .mail-tools button');
   await click('#sign-out');
   await assertPage('!document.querySelector("#mail-text")');
+  const reads = calls('messages').length;
+  await evaluate('history.back()');
+  await wait('!document.querySelector("#login").hidden');
+  await assertPage('!document.querySelector("#messages").children.length && !document.querySelector("#selected").textContent');
+  assert.equal(calls('messages').length, reads);
   await signIn('pending');
+  for (const reviewing of [false,true]) for (const endpoint of ['preview','download']) {
+    if (reviewing) { await click('#messages input'); await enter('#review'); }
+    const row = reviewing ? '#preview' : '#messages';
+    const source = row + (endpoint === 'preview' ? ' .mail-tools button' : ' td:last-child button');
+    await evaluate(`window.hold='${endpoint}'`);
+    await click(source);
+    await wait('!window.hold && document.querySelector("#cancel-request:enabled")?.offsetHeight');
+    if (reviewing) await assertPage('document.querySelector("#cancel:enabled") && document.querySelector("#back:enabled") && !document.querySelector("#preview button:enabled") && document.querySelector("#delete").disabled');
+    if (reviewing && endpoint === 'download') await enter('#cancel');
+    else {
+      await enter('#cancel-request');
+      await assertPage(`document.activeElement===document.querySelector('${source}')`);
+      if (reviewing) await enter('#back');
+    }
+    await wait('!location.hash');
+    await assertPage('window.heldSignal.aborted && !document.querySelector("#mail-text") && document.querySelector("#pending").hidden');
+    if (reviewing) await click('#clear');
+  }
   for (const rebuilding of [false,true]) for (const back of [false,true]) {
     if (rebuilding) {
       await reviewPair();
@@ -479,17 +552,17 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
     const before = fixtures.calls.length;
     await enter(mode === 'review' ? '#preview td:last-child button' : '#parts button');
     await assertPage(`document.querySelector("#mailbox").hidden && !document.querySelector("#login").hidden &&
-      document.querySelector("#feedback").textContent.includes("session ended") && !location.hash &&
+      document.querySelector("#login-status").textContent.includes("session ended") && !location.hash &&
       !document.querySelector("#messages").children.length && !document.querySelector("#preview").children.length &&
       !document.querySelector("#parts").children.length && !document.querySelector("#count").value &&
-      document.querySelector("#delete").disabled && !document.querySelector("#storage-password").value &&
+      document.querySelector("#delete").disabled && !document.querySelector("#account-password").value &&
       files.length===${saved} && window.confirmRequests===7`);
-    assert.deepEqual(fixtures.calls.slice(before).map(c=>c.path), ['/api/storage/' + (mode === 'review' ? 'download' : 'export')]);
+    assert.deepEqual(fixtures.calls.slice(before).map(c=>c.path), ['/api/account/storage/' + (mode === 'review' ? 'download' : 'export')]);
   }
   assert([...calls('messages'), ...calls('export')].every(({data}) => !('hasAttachment' in (data.filter ?? {}))));
   assert(calls('login').every(({data}) => data.password===fixtures.fixturePassword && Object.keys(data).sort().join() === 'password,username'));
   assert(calls('logout').some(c=>c.account==='mailbox'));
-  assert(fixtures.calls.filter(c=>c.path.startsWith('/api/storage/') && !c.path.endsWith('/login'))
+  assert(fixtures.calls.filter(c=>c.path.startsWith('/api/account/storage/') && !c.path.endsWith('/login'))
     .every(({data})=>!('username' in data || 'password' in data || 'xmpp_password' in data)));
   console.log('Storage fixture checks passed.');
 }

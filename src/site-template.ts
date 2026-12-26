@@ -124,8 +124,8 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
-                  <a href="%BASE_URL%recovery/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
-                  <a href="%BASE_URL%storage/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Email storage</a>
+                  <a href="%BASE_URL%account/security/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
+                  <a href="%BASE_URL%account/storage/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Email storage</a>
                   <button
                     type="button"
                     class="theme-toggle-menu inline-flex w-full items-center gap-3 squircle-control px-3 py-2 text-left text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black sm:hidden"
@@ -162,7 +162,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
           </div>
         </div>
       </header>`;
-function siteFooter() {
+function siteFooter(account: boolean) {
   return `<footer class="site-footer border-t border-black/10 py-12">
         <div class="site-shell">
           <div class="footer-layout">
@@ -180,11 +180,11 @@ function siteFooter() {
             </div>
 
             <div>
-              <h2 class="footer-heading">Account</h2>
+              <h2 class="footer-heading"><a href="%BASE_URL%account/">Account</a></h2>
               <div class="footer-links">
                 <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="footer-register axi-button-bounce"><span>Register</span> <span class="username-shimmer">@axi.im</span></a>
-                <a href="%BASE_URL%recovery/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
-                <a href="%BASE_URL%storage/" class="text-sm text-black/70 transition hover:text-black">Email storage</a>
+                <a href="%BASE_URL%account/security/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>
+                <a href="%BASE_URL%account/storage/" class="text-sm text-black/70 transition hover:text-black">Email storage</a>
               </div>
             </div>
 
@@ -233,9 +233,9 @@ function siteFooter() {
               <span>© <span id="footer-year">2026</span> Axichat LLC</span>
               <a href="%BASE_URL%LICENSE.txt">AGPL-3.0</a>
             </div>
-            <div class="status-embed">
+            ${account ? '<a href="https://status.axi.chat/" target="_blank" rel="noopener noreferrer">Service status</a>' : `<div class="status-embed">
               <iframe data-status-badge="https://status.axi.chat/badge" src="https://status.axi.chat/badge?theme=light" title="Axichat service status" width="250" height="30" frameborder="0" scrolling="no" style="color-scheme: normal" loading="lazy"></iframe>
-            </div>
+            </div>`}
           </div>
         </div>
       </footer>`;
@@ -261,5 +261,5 @@ export function renderSiteHtml(html: string, requestedTypeface: string = default
     /\bid=/.test(attributes) ? tag : `<main id="${mainId}"${attributes}>`);
   return page.replace('<!-- AXICHAT_BRAND_HEAD -->', brand)
     .replace('<!-- AXICHAT_HEADER -->', `${skipLink}\n${siteHeader}`)
-    .replace('<!-- AXICHAT_FOOTER -->', siteFooter());
+    .replace('<!-- AXICHAT_FOOTER -->', siteFooter(html.includes('id="account-nav"')));
 }

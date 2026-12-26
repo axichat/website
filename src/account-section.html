@@ -1,0 +1,37 @@
+<main id="main-content" class="site-shell page-layout account-shell account-area">
+      <p id="deployment-notice" class="deployment-notice" hidden>Sandbox preview — use a coordinated test account.</p>
+      <div class="page-heading">
+        <h1 tabindex="-1" id="account-title">Account</h1>
+        <p id="login-description">Manage recovery settings and email storage.</p>
+        <div id="identity" class="storage-line" hidden>
+          <bdi id="address" class="account-help"></bdi>
+          <button id="sign-out" type="button" class="text-action">Sign out</button>
+        </div>
+      </div>
+      <section id="login" aria-labelledby="account-title">
+        <form id="login-form" method="post" autocomplete="off">
+          <fieldset class="form-stack" disabled>
+            <!-- AXICHAT_USERNAME {"id":"account-username"} -->
+            <!-- AXICHAT_PASSWORD {"id":"account-password"} -->
+            <div class="form-actions">
+              <button class="primary-action" type="submit">Sign in</button>
+              <button id="cancel-login" type="button" class="text-action" data-cancel hidden>Cancel sign-in</button>
+            </div>
+          </fieldset>
+        </form>
+        <p id="login-status" class="status-message" role="status" tabindex="-1" hidden></p>
+        <p class="account-help">You’ll be signed out after 15 minutes, 10 minutes of inactivity or one minute in the background.</p>
+        <noscript><p class="account-notice">JavaScript is required to manage your account.</p></noscript>
+      </section>
+      <nav id="account-nav" aria-label="Account" hidden>
+        <a class="text-action" href="%BASE_URL%account/security/">Recovery settings</a>
+        <a class="text-action" href="%BASE_URL%account/storage/">Email storage</a>
+      </nav>
+      <p id="unavailable" class="status-message" role="status" hidden></p>
+      <div id="security-panel" hidden>
+        <!-- AXICHAT_RECOVERY -->
+      </div>
+      <div id="storage-panel" hidden>
+        <!-- AXICHAT_STORAGE -->
+      </div>
+    </main>

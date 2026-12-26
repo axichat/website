@@ -31,8 +31,10 @@ function checkPolicy(html, route) {
   }
   const registration = route === 'register/index.html';
   const turnstile = 'https://challenges.cloudflare.com';
-  const frames = ['https://status.axi.chat'];
-  const connections = ["'self'", new URL(config.backendBaseUrl).origin, 'https://api.github.com'];
+  const account = /^(?:account|recovery|storage)\//.test(route);
+  const frames = account ? ["'none'"] : ['https://status.axi.chat'];
+  const connections = ["'self'", new URL(config.backendBaseUrl).origin];
+  if (!account) connections.push('https://api.github.com');
   if (registration) {
     frames.push(turnstile);
     connections.push('https://api.pwnedpasswords.com', 'https://status.axi.chat');
@@ -66,6 +68,11 @@ for (const name of ['AtkinsonHyperlegibleNext-roman.woff2', 'AtkinsonHyperlegibl
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
   checkPolicy(html, route);
+  if (/^(?:account|recovery|storage)\//.test(route)) {
+    assert(!html.includes("challenges.cloudflare.com") && !html.includes("signup-password"), route + ": isolate registration");
+    assert.equal((html.match(/type="password"/g) || []).length, 1, route + ": one sign-in");
+    for (const id of ["login-form", "recovery-form", "workspace"]) assert(html.includes('id="' + id + '"'), route + ": missing " + id);
+  }
   if (route === 'index.html' || route === 'register/index.html') {
     assert.match(html, /id="hero-downloads"[\s\S]*?<a href="[^"]*\/downloads\/"[^>]*>More downloads<\/a>[\s\S]*?verify checksums/, route + ': shared download links');
   }
@@ -175,14 +182,16 @@ for (const path of ['plans', 'pricing', 'billing']) {
   await assert.rejects(access(resolve(output, path, 'index.html')), { code: 'ENOENT' });
 }
 const signup = await readFile(resolve(output, 'register/index.html'), 'utf8');
-assert(signup.includes('recovery-form') && signup.includes('sending from linked email accounts') && signup.includes('hero-downloads'), 'signup: recovery and downloads');
+assert(!signup.includes('recovery-form') && signup.includes('account/security/') && !signup.includes('login-form') && signup.includes('sending from linked email accounts') && signup.includes('hero-downloads'), 'signup: recovery and downloads');
 assert.equal((signup.match(/class="completion-step /g) || []).length, 2);
 assert(!signup.includes('data-continue-free') && !/data-completion-downloads\s+hidden/.test(signup), 'signup: downloads do not require a separate free-account action');
 assert.equal(config.environment, staging ? 'sandbox' : 'production', 'build must match the requested environment');
 assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
-  assert(html.includes('data-status-badge="https://status.axi.chat/badge"'), `${route}: theme-aware Better Stack widget`);
+  if (html.includes('id="account-nav"')) {
+    assert(!html.includes("<iframe") && html.includes('href="https://status.axi.chat/"'), route + ": no embedded third-party widgets");
+  } else assert(html.includes('data-status-badge="https://status.axi.chat/badge"'), `${route}: theme-aware Better Stack widget`);
   assert(!html.includes('footer-status-link'), `${route}: no redundant status link`);
 }
 console.log(`Verified ${routes.length} pages, shared keyboard navigation, structured-data logos, local assets, ${Object.keys(provenance.exports).length} branding exports, and ordinary/maskable icons.`);

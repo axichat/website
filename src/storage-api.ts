@@ -1,4 +1,4 @@
-import { AccountApi, ApiError, type Credentials } from "./account-api";
+import { AccountApi, ApiError, type AccountSession } from "./account-api";
 
 export type Filter = { folderId?: string; after?: string; before?: string; minBytes?: number };
 export type Mail = {
@@ -22,21 +22,6 @@ function check(ok: unknown): asserts ok {
   if (!ok) throw new ApiError("invalid_response");
 }
 
-export type StorageSession = { token: string; expiresAt: number };
-
-export async function login(api: AccountApi, credentials: Credentials, signal: AbortSignal): Promise<StorageSession> {
-  const started = Date.now();
-  const result = await api.protectedPost<{ token: string; expiresInSeconds: number; idleTimeoutSeconds: number }>(
-    "/api/storage/login", credentials, {}, signal,
-  );
-  check(typeof result?.token === "string" && /^[A-Za-z0-9._~+/-]+=*$/.test(result.token));
-  check(Number.isSafeInteger(result.expiresInSeconds) && result.expiresInSeconds > 0 && result.expiresInSeconds <= 1800 && result.idleTimeoutSeconds === 600);
-  return { token: result.token, expiresAt: started + result.expiresInSeconds * 1000 };
-}
-
-export function logout(api: AccountApi, session: StorageSession) {
-  return api.request("/api/storage/logout", { method: "POST", storageToken: session.token, body: {}, timeoutMs: 5000 });
-}
 function number(value: number) { return Number.isSafeInteger(value) && value >= 0; }
 function identifier(value: string) { return typeof value === "string" && value.length > 0; }
 function unique(ids: string[]) {
@@ -101,13 +86,13 @@ function recordPart({ plan, part, checked }: ExportPart, summary: PartSummary) {
   checked.set(part, summary);
 }
 
-export async function download(api: AccountApi, session: StorageSession, signal: AbortSignal,
+export async function download(api: AccountApi, session: Pick<AccountSession, "token">, signal: AbortSignal,
   request: DownloadRequest) {
   const original = "id" in request;
   const mime = original ? "message/rfc822" : "application/zip";
   const fields = original ? { id: request.id } : { token: request.plan.token, part: request.part };
-  return api.request<Blob>("/api/storage/" + (original ? "download" : "export"), {
-    method: "POST", storageToken: session.token, body: fields, accept: mime, signal, timeoutMs: transferTimeoutMs,
+  return api.request<Blob>("/api/account/storage/" + (original ? "download" : "export"), {
+    method: "POST", accountToken: session.token, body: fields, accept: mime, signal, timeoutMs: transferTimeoutMs,
     async read(response, transfer) {
       if (response.status !== 200) throw new ApiError("download_failed", response.status);
       check(response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() === mime);

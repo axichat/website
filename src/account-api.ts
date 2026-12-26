@@ -69,18 +69,26 @@ function savedRecoveryStatus(payload: unknown): RecoveryStatus | null {
   return recoveryStatusFrom(payload);
 }
 
+export type AccountSession = {
+  token: string; username: string; expiresAt: number; idleMs: number; storage: boolean; recovery: RecoveryStatus | null;
+};
+
+const accountAction = /^\/api\/account\/(?:logout|recovery\/(?:email|totp)\/(?:start|confirm|remove)|storage\/(?:status|messages|preview|download|export|delete\/(?:preview|confirm)))$/;
+const validToken = (token: unknown): token is string => typeof token === "string" && /^[A-Za-z0-9._~+/-]+=*$/.test(token);
+const seconds = (value: unknown, max: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= max;
+
 export class AccountApi {
   constructor(public config: PublicConfig, private fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {}
   async request<T>(path: string, options: {
     method?: "GET" | "POST"; body?: unknown; idempotencyKey?: string; signal?: AbortSignal; timeoutMs?: number;
-    storageToken?: string; accept?: string; read?: (response: Response, signal: AbortSignal) => Promise<T>;
+    accountToken?: string; accept?: string; read?: (response: Response, signal: AbortSignal) => Promise<T>;
   } = {}): Promise<T> {
     const headers = new Headers({ Accept: options.accept ?? "application/json" });
     if (options.body !== undefined) headers.set("Content-Type", "application/json");
     if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
-    if (options.storageToken !== undefined) {
-      if (!/^\/api\/storage\/[a-z/]+$/.test(path) || options.method !== "POST") throw new ApiError("invalid_request");
-      headers.set("Authorization", "Bearer " + options.storageToken);
+    if (options.accountToken !== undefined) {
+      if (!accountAction.test(path) || options.method !== "POST" || !validToken(options.accountToken)) throw new ApiError("invalid_request");
+      headers.set("Authorization", "Bearer " + options.accountToken);
     }
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -90,7 +98,7 @@ export class AccountApi {
     const timer = setTimeout(() => { timeout = true; controller.abort(); }, options.timeoutMs ?? 45000);
     try {
       const response = await this.fetcher(`${this.config.backendBaseUrl}${path}`, { method: options.method ?? "GET", credentials: "omit", cache: "no-store", redirect: "error", signal: controller.signal,
-        referrerPolicy: "no-referrer", headers, keepalive: path === "/api/storage/logout",
+        referrerPolicy: "no-referrer", headers, keepalive: path === "/api/account/logout",
         body: options.body === undefined ? undefined : JSON.stringify(options.body) });
       if (options.read) return await options.read(response, controller.signal);
       const retryAt = retryAfter(response.headers.get("Retry-After"));
@@ -107,22 +115,40 @@ export class AccountApi {
       throw new ApiError(timeout ? "request_timeout" : controller.signal.aborted ? "cancelled" : "network_error");
     } finally { clearTimeout(timer); options.signal?.removeEventListener("abort", abort); }
   }
-  protectedPost<T>(path: string, credentials: Credentials, fields: Record<string, unknown> = {}, signal?: AbortSignal) {
-    return this.request<T>(path, { method: "POST", body: { ...fields, username: credentials.username.trim(), password: credentials.password }, signal });
+  async login(credentials: Credentials, signal?: AbortSignal): Promise<AccountSession> {
+    const start = Date.now();
+    const data = await this.request<unknown>("/api/account/login", {
+      method: "POST", body: { username: credentials.username.trim(), password: credentials.password }, signal, timeoutMs: 15000,
+    });
+    if (!isRecord(data) || !validToken(data.token) || typeof data.username !== "string" || !data.username ||
+        /[@\s]/.test(data.username) || !seconds(data.expiresInSeconds, 900) || !seconds(data.idleTimeoutSeconds, 600) ||
+        typeof data.storage !== "boolean") throw new ApiError("invalid_response");
+    const recovery = recoveryStatusFrom(data.recovery);
+    if (data.recovery !== null && !recovery) throw new ApiError("invalid_response");
+    return { token: data.token, username: data.username, storage: data.storage, recovery,
+      expiresAt: start + data.expiresInSeconds * 1000, idleMs: data.idleTimeoutSeconds * 1000 };
   }
-  async recoveryStatus(credentials: Credentials, signal?: AbortSignal): Promise<RecoveryStatus> {
-    const status = recoveryStatusFrom(await this.protectedPost("/api/recovery/status", credentials, {}, signal));
-    if (!status) throw new ApiError("invalid_response");
-    return status;
+
+  logout(token: string) {
+    return this.request("/api/account/logout", { method: "POST", accountToken: token, body: {}, timeoutMs: 5000 });
   }
-  async startRecovery(method: "email" | "totp", credentials: Credentials, recoveryEmail: string, signal?: AbortSignal) {
-    return parseChallenge(await this.protectedPost(`/api/recovery/${method}/start`, credentials, method === "email" ? { recovery_email: recoveryEmail.trim() } : {}, signal), method);
+
+  async startRecovery(method: "email" | "totp", token: string, recoveryEmail: string, signal?: AbortSignal) {
+    return parseChallenge(await this.request(`/api/account/recovery/${method}/start`, {
+      method: "POST", accountToken: token, body: method === "email" ? { recovery_email: recoveryEmail.trim() } : {}, signal,
+    }), method);
   }
-  confirmRecovery(method: "email" | "totp", credentials: Credentials, challengeId: string, code: string, signal?: AbortSignal) {
-    return this.protectedPost(`/api/recovery/${method}/confirm`, credentials, { challenge_id: challengeId, code }, signal).then(savedRecoveryStatus);
+
+  confirmRecovery(method: "email" | "totp", token: string, challengeId: string, code: string, signal?: AbortSignal) {
+    return this.request(`/api/account/recovery/${method}/confirm`, {
+      method: "POST", accountToken: token, body: { challenge_id: challengeId, code }, signal,
+    }).then(savedRecoveryStatus);
   }
-  removeRecovery(method: "email" | "totp", credentials: Credentials, signal?: AbortSignal) {
-    return this.protectedPost(`/api/recovery/${method}/remove`, credentials, {}, signal).then(savedRecoveryStatus);
+
+  removeRecovery(method: "email" | "totp", token: string, signal?: AbortSignal) {
+    return this.request(`/api/account/recovery/${method}/remove`, {
+      method: "POST", accountToken: token, body: {}, signal,
+    }).then(savedRecoveryStatus);
   }
 }
 

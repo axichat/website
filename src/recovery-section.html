@@ -1,26 +1,13 @@
-<section class="account-section" aria-labelledby="credentials-title">
+<button id="recovery-back" type="button" class="text-action" hidden>← Back to recovery methods</button>
+      <section hidden id="recovery-entry" class="account-section" aria-labelledby="credentials-title">
         <div class="account-section__heading">
-          <h2 id="credentials-title" class="account-section-heading">Your account</h2>
-          <p class="account-help" data-recovery-help="totp">TOTP is an account-recovery method, not login two-factor authentication.</p>
-          <p class="account-help" data-recovery-help="email">Always check your spam or junk folder for recovery emails and other emails from Axichat.</p>
+          <h2 id="credentials-title" class="account-section-heading" tabindex="-1">Your account</h2>
+          <p class="account-help" data-recovery-help="totp" hidden>TOTP is an account-recovery method, not login two-factor authentication.</p>
+          <p class="account-help" data-recovery-help="email" hidden>Always check your spam or junk folder for recovery emails and other emails from Axichat.</p>
         </div>
         <div class="account-section__body">
         <form id="recovery-form" method="post">
           <fieldset id="recovery-controls" class="form-stack" disabled>
-          <!-- AXICHAT_USERNAME {"id":"recovery-username"} -->
-          <!-- AXICHAT_PASSWORD {"id":"recovery-password"} -->
-          <fieldset id="recovery-action" class="form-field choice-list" aria-describedby="capabilities-message">
-          <legend>Action</legend>
-          <div class="inline-status">
-            <p id="capabilities-message" class="account-help" role="status">Loading supported recovery methods…</p>
-            <button id="capabilities-retry" type="button" class="text-action" hidden>Try again</button>
-          </div>
-          <label class="account-check"><input name="action" type="radio" value="status" checked /><span>Check existing recovery methods</span></label>
-          <label class="account-check" hidden><input name="action" type="radio" value="email-start" data-method="email" disabled /><span>Set up or replace recovery email</span></label>
-          <label class="account-check" hidden><input name="action" type="radio" value="email-remove" data-method="email" disabled /><span>Remove recovery email</span></label>
-          <label class="account-check" hidden><input name="action" type="radio" value="totp-start" data-method="totp" disabled /><span>Set up or replace TOTP recovery</span></label>
-          <label class="account-check" hidden><input name="action" type="radio" value="totp-remove" data-method="totp" disabled /><span>Remove TOTP recovery</span></label>
-          </fieldset>
           <div id="recovery-email-wrap" class="form-field" hidden>
             <label for="recovery-email">New recovery email</label>
             <input id="recovery-email" class="field-control" name="recovery_email" type="email" autocomplete="off" aria-describedby="recovery-email-help" data-secret />
@@ -29,7 +16,6 @@
           <label id="removal-wrap" class="account-check" hidden><input id="removal-confirm" type="checkbox" /><span>I confirm I want to remove this recovery method.</span></label>
           <div class="form-actions">
             <button class="primary-action" type="submit">Continue</button>
-            <button id="recovery-cancel" type="button" class="text-action" data-cancel>Cancel and clear credentials</button>
           </div>
           </fieldset>
         </form>
@@ -37,8 +23,30 @@
         </div>
       </section>
       <section id="recovery-status" class="account-section" hidden aria-labelledby="status-title">
-        <div class="account-section__heading"><h2 id="status-title" class="account-section-heading" tabindex="-1">Existing recovery methods</h2></div>
-        <div class="account-section__body detail-list"><p id="status-email"></p><p id="status-totp"></p></div>
+        <div class="account-section__heading">
+          <h2 id="status-title" class="account-section-heading" tabindex="-1">Existing recovery methods</h2>
+        </div>
+        <div class="account-section__body">
+          <div id="status-feedback" class="feedback-slot"></div>
+          <div class="recovery-method">
+            <div><strong>Recovery email</strong><p class="account-help" id="status-email"></p></div>
+            <div class="recovery-actions" hidden>
+              <button class="secondary-action" type="button" id="email-start">Add</button>
+              <button class="text-action" type="button" id="email-remove" aria-label="Remove recovery email" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="recovery-method">
+            <div><strong>Authenticator app</strong><p class="account-help" id="status-totp"></p></div>
+            <div class="recovery-actions" hidden>
+              <button class="secondary-action" type="button" id="totp-start">Add</button>
+              <button class="text-action" type="button" id="totp-remove" aria-label="Remove authenticator app" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="inline-status">
+            <p id="capabilities-message" class="account-help" role="status" hidden></p>
+            <button id="capabilities-retry" type="button" class="text-action" hidden>Try again</button>
+          </div>
+        </div>
       </section>
       <section id="challenge-panel" class="account-section scroll-mt-24" hidden aria-labelledby="challenge-title">
         <div class="account-section__heading">
@@ -54,12 +62,8 @@
             <label for="verification-code">Six-digit verification code</label>
             <input id="verification-code" class="field-control account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="challenge-description recovery-message" pattern="[0-9]{6}" minlength="6" maxlength="6" required />
           </div>
-          <div class="form-field">
-            <!-- AXICHAT_PASSWORD {"id":"challenge-password","describedBy":"challenge-password-help"} -->
-            <p class="account-help" id="challenge-password-help">Re-enter your password for <bdi id="challenge-address"></bdi> to confirm this change.</p>
-          </div>
           <div id="challenge-feedback" class="feedback-slot"></div>
-          <div class="form-actions"><button type="submit" class="primary-action">Confirm recovery method</button><button id="challenge-cancel" type="button" class="text-action" data-cancel>Cancel and clear credentials</button></div>
+          <div class="form-actions"><button type="submit" class="primary-action">Confirm recovery method</button></div>
           </fieldset>
         </form>
         <p class="account-help" data-recovery-help="challenge">Your previous method remains active until confirmation succeeds. If this challenge expires, start setup again.</p>

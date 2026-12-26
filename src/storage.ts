@@ -1,18 +1,15 @@
-import { AccountApi, ApiError, readPublicConfig } from "./account-api";
-import { setUpAccountFields } from "./account-fields";
-import { byId, clearFields, credentialsFrom, message } from "./account-ui";
-import { download, login, logout, type StorageSession, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, selectionLimit,
+import { AccountApi, ApiError, type AccountSession } from "./account-api";
+import { byId, message } from "./account-ui";
+import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, selectionLimit,
   storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Parts, type Preview, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
 const button = (id: string) => byId<HTMLButtonElement>(id);
-const form = byId<HTMLFormElement>("login-form");
-const loginFields = form.querySelector("fieldset")!;
 const filters = byId<HTMLFormElement>("filters");
 const mailActions = byId("mail-actions");
 const folder = byId<HTMLSelectElement>("folder");
 const sort = byId<HTMLSelectElement>("sort");
-const main = byId("main-content");
+const storagePanel = byId("storage-panel");
 const workspace = byId<HTMLFieldSetElement>("workspace");
 const browse = byId<HTMLFieldSetElement>("browse");
 const reviewPanel = byId("review-panel");
@@ -20,22 +17,24 @@ const archive = byId("archive");
 const parts = byId<HTMLFieldSetElement>("parts");
 const feedback = byId("feedback");
 const pending = byId("pending");
+const cancelRequest = button("cancel-request");
 const selection = new Set<string>();
 const references = new Map<string, number>();
 const urls = new Set<string>();
 let api: AccountApi;
-let session: StorageSession | undefined;
+let session: AccountSession | undefined;
+let endSession: () => void;
+let deleting = false;
 let request: AbortController | undefined;
 let folders = new Map<string, string>();
 let page: Page | undefined;
 const defaultQuery: { filter: Filter; sort: string } = { filter: {}, sort: "largest" };
+const views = new Map<string, { offset: number; query: typeof defaultQuery }>();
+let viewId: string | undefined;
 let query = defaultQuery;
 let filtersEdited = false;
 let preview: Preview | undefined;
 let deletionReport: { text: string; failed: boolean } | undefined;
-let idleAt = Date.now();
-let hiddenAt: number | undefined;
-let expiry: number | undefined;
 let panelTimer: number | undefined;
 
 function size(bytes: number) {
@@ -45,7 +44,7 @@ function size(bytes: number) {
 
 function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh") {
   clearTimeout(panelTimer);
-  byId("login").after(feedback, pending);
+  storagePanel.prepend(feedback, pending);
   closeText();
   if (panel === "archive" || panel === "review-panel") {
     const hash = panel === "archive" ? "#export" : "#review";
@@ -69,6 +68,8 @@ function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh
 
 function clearMailbox() {
   page = undefined;
+  views.clear();
+  viewId = undefined;
   showPanel("retry-refresh");
   selection.clear();
   folders.clear();
@@ -84,49 +85,18 @@ function clearMailbox() {
   byId("usage").removeAttribute("max");
 }
 
-function signOut(reason = "", leaving = false) {
+function clearStorage() {
   abortRequest();
-  if (session) void logout(api, session).catch(() => {
-    if (!leaving && !reason && !session && !request && feedback.hidden) {
-      notify("Signed out on this device. The server couldn’t confirm sign-out.", true);
-    }
-  });
   session = undefined;
-  if (!leaving && history.state?.storage) history.replaceState(null, "", location.pathname);
-  main.classList.remove("signed-in");
   deletionReport = undefined;
-  clearTimeout(expiry);
+  deleting = false;
   clearMailbox();
   references.clear();
   showFailures([]);
   urls.forEach(url => URL.revokeObjectURL(url));
   urls.clear();
-  form.reset();
-  clearFields(form);
-  input("storage-username").value = "";
-  byId("address").textContent = "";
   byId("mailbox").hidden = true;
-  byId("login").hidden = false;
-  loginFields.disabled = !api;
-  if (reason) notify(reason, true);
-  else message(feedback, "");
-}
-
-function checkTime(activity = false) {
-  const now = Date.now();
-  const sensitive = session || input("storage-password").value || input("storage-username").value;
-  const deadline = session?.expiresAt ?? Infinity;
-  if (sensitive && (now >= deadline || now - idleAt >= 600000 || (hiddenAt !== undefined && now - hiddenAt >= 60000))) {
-    signOut("Session cleared. Sign in again to check storage.");
-    idleAt = now;
-    hiddenAt = undefined;
-    return;
-  }
-  if (activity || now - idleAt >= 600000) idleAt = now;
-  hiddenAt = document.hidden ? hiddenAt ?? now : undefined;
-  clearTimeout(expiry);
-  if (!sensitive) return;
-  expiry = window.setTimeout(checkTime, Math.min(deadline, idleAt + 600000, (hiddenAt ?? Infinity) + 60000) - now);
+  message(feedback, "");
 }
 
 function notify(text: string, error = false) {
@@ -134,14 +104,20 @@ function notify(text: string, error = false) {
   feedback.focus();
 }
 
-function setBusy(busy: boolean) {
+function setBusy(busy: boolean, reading = false) {
   const preparing = busy && !reviewPanel.hidden && !preview;
   reviewPanel.classList.toggle("preparing", preparing);
-  loginFields.disabled = busy || !!session;
-  workspace.disabled = busy && !preparing && archive.hidden;
+  workspace.disabled = busy && archive.hidden && !preparing && (reviewPanel.hidden || !reading);
+  byId("skip-review").hidden = busy;
+  byId("preview").querySelectorAll("button").forEach(item => { item.disabled = busy; });
+  button("backup").disabled = input("count").disabled = busy;
+  button("delete").disabled = busy || !preview || input("count").value !== String(preview.count);
   parts.disabled = busy;
   workspace.setAttribute("aria-busy", String(busy));
-  if (!busy) pending.hidden = true;
+  if (!busy) {
+    pending.hidden = true;
+    cancelRequest.onclick = null;
+  }
 }
 
 function abortRequest() {
@@ -159,16 +135,25 @@ function dismissPanel() {
 }
 
 async function run(task: (signal: AbortSignal) => Promise<void>, {
-  anchor = byId("login"), progress = "Checking storage…", failure = "", focus,
-}: { anchor?: HTMLElement; progress?: string; failure?: string; focus?: () => HTMLElement | null } = {}) {
-  if (request || (!session && task !== signIn)) return;
+  anchor = byId("mailbox"), progress = "Checking storage…", failure = "", focus, cancelLabel = "",
+}: { anchor?: HTMLElement; progress?: string; failure?: string; focus?: () => HTMLElement | null; cancelLabel?: string } = {}) {
+  if (request || !session) return;
   const controller = request = new AbortController();
-  setBusy(true);
+  setBusy(true, !!cancelLabel);
   if (!deletionReport) message(feedback, "");
-  anchor.after(feedback, pending);
+  anchor.after(feedback);
+  if (cancelLabel) workspace.before(pending);
+  else feedback.after(pending);
   const timer = window.setTimeout(() => {
-    if (request !== controller || !feedback.hidden || !workspace.disabled) return;
-    pending.textContent = progress;
+    if (request !== controller || !feedback.hidden || (!workspace.disabled && !cancelLabel)) return;
+    byId("pending-text").textContent = progress;
+    cancelRequest.hidden = !cancelLabel;
+    cancelRequest.textContent = cancelLabel;
+    cancelRequest.onclick = () => {
+      if (request !== controller || !cancelLabel) return;
+      abortRequest();
+      (focus?.() ?? anchor).focus();
+    };
     pending.hidden = false;
   }, 350);
   try {
@@ -178,11 +163,14 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
     const status = error instanceof ApiError ? error.status : 0;
     const prefix = deletionReport ? deletionReport.text + ". " : failure;
     if (session && status === 401) {
-      session = undefined;
-      return signOut(prefix + "Your storage session ended. Please sign in again.");
+      return endSession();
     }
     const reason = prefix + storageError(error);
-    if (!byId("login").hidden) return signOut(reason);
+    if (status === 403) {
+      session!.storage = false;
+      clearStorage();
+      return notify("Email storage is unavailable for this session. Sign in again to check access.", true);
+    }
     if (!reviewPanel.hidden && (!preview || status === 409)) showPanel("browse");
     if (!archive.hidden && !parts.childElementCount) showPanel("browse");
     if (!archive.hidden && status === 409) {
@@ -194,6 +182,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
   } finally {
     clearTimeout(timer);
     if (request === controller) {
+      deleting = false;
       request = undefined;
       setBusy(false);
       if (!controller.signal.aborted && feedback.hidden) focus?.()?.focus();
@@ -202,8 +191,8 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
 }
 
 function post<T>(signal: AbortSignal, path: string, fields: Record<string, unknown> = {}) {
-  return api.request<T>("/api/storage/" + path, {
-    method: "POST", storageToken: session!.token, body: fields, signal,
+  return api.request<T>("/api/account/storage/" + path, {
+    method: "POST", accountToken: session!.token, body: fields, signal,
     timeoutMs: path === "export" ? transferTimeoutMs : undefined,
   });
 }
@@ -285,7 +274,7 @@ function toggleText(row: HTMLTableRowElement, toggle: HTMLButtonElement, id: str
     if (data.truncated) cell.append("Preview shortened.");
     toggle.setAttribute("aria-expanded", "true");
     toggle.setAttribute("aria-controls", excerpt.id);
-  }, { anchor: toggle.parentElement!, progress: "Loading preview…", focus: () => toggle });
+  }, { anchor: toggle.parentElement!, progress: "Loading preview…", focus: () => toggle, cancelLabel: "Cancel preview" });
 }
 
 function renderMail(mail: Mail, selectable: boolean) {
@@ -340,7 +329,7 @@ function renderMail(mail: Mail, selectable: boolean) {
   const actions = row.insertCell();
   const original = action(actions, "Save .eml");
   original.onclick = () => run(signal => save(signal, { id: mail.id }), {
-    anchor: tools, progress: "Downloading .eml…", focus: () => original,
+    anchor: tools, progress: "Downloading .eml…", focus: () => original, cancelLabel: "Cancel download",
   });
   if (!selectable) action(actions, "Keep").onclick = () => keep(mail);
   return row;
@@ -374,23 +363,54 @@ function showStatus(data: StorageStatus) {
   folder.replaceChildren(new Option("All folders", ""), ...data.folders.map(f => new Option(f.name, f.id)));
 }
 
+function readQuery() {
+  const filter: Filter = {};
+  if (folder.value) filter.folderId = folder.value;
+  if (input("minimum").value) filter.minBytes = Math.ceil(input("minimum").valueAsNumber * 1024 ** 2);
+  if (input("after").value) filter.after = input("after").valueAsDate!.toISOString();
+  if (input("before").value) filter.before = input("before").valueAsDate!.toISOString();
+  const next = { filter, sort: sort.value };
+  return JSON.stringify(next) === JSON.stringify(query) ? query : next;
+}
+
+function restoreFilters() {
+  const { folderId, minBytes, after, before } = query.filter;
+  folder.value = folderId ?? "";
+  input("minimum").value = minBytes === undefined ? "" : String(Math.round(minBytes * 100 / 1024 ** 2) / 100);
+  input("after").value = after?.slice(0, 10) ?? "";
+  input("before").value = before?.slice(0, 10) ?? "";
+  sort.value = query.sort;
+  filtersEdited = false;
+}
+
 function updateFilterExport() {
   const action = button("export-filter");
+  button("discard-filters").hidden = !filtersEdited;
   action.disabled = filtersEdited || !page?.total;
   byId("filter-hint").textContent = filtersEdited && !action.hidden ? "Apply filters to update the export." : "";
 }
 
-async function list(signal: AbortSignal, offset: number, next?: typeof defaultQuery, status?: StorageStatus) {
+async function list(signal: AbortSignal, offset: number, {
+  next, status, restoring,
+}: { next?: typeof defaultQuery; status?: StorageStatus; restoring?: string } = {}) {
   const data = parsePage(await post<Page>(signal, "messages", { ...(next ?? query), offset }), offset);
   if (signal.aborted) return;
   if (status) showStatus(status);
   if (next) {
     query = next;
-    if (next === defaultQuery) filters.reset();
     selection.clear();
-    filtersEdited = false;
+    restoreFilters();
   }
   page = data;
+  if (restoring) {
+    viewId = restoring;
+  } else {
+    const previous = viewId ? views.get(viewId) : undefined;
+    viewId = crypto.randomUUID();
+    views.set(viewId, { offset, query });
+    if (status || (previous?.offset === offset && previous.query === query)) history.replaceState({ mailView: viewId }, "");
+    else history.pushState({ mailView: viewId }, "");
+  }
   closeText();
   const filtered = Object.keys(query.filter).length > 0;
   const { folderId, after, before, minBytes } = query.filter;
@@ -402,12 +422,13 @@ async function list(signal: AbortSignal, offset: number, next?: typeof defaultQu
   byId("size-heading").setAttribute("aria-sort", query.sort === "largest" ? "descending" : "none");
   byId("received-heading").setAttribute("aria-sort", query.sort === "largest" ? "none" : query.sort === "newest" ? "descending" : "ascending");
   byId<HTMLDetailsElement>("options").open = filtersEdited;
-  button("previous").disabled = !offset;
-  button("next").disabled = offset + pageSize >= data.total;
-  byId("pages").hidden = !offset && data.total <= pageSize;
+  button("top-previous").disabled = button("previous").disabled = !offset;
+  button("top-next").disabled = button("next").disabled = offset + pageSize >= data.total;
+  button("top-previous").hidden = button("top-next").hidden = byId("pages").hidden = !offset && data.total <= pageSize;
   byId("mail-table").hidden = byId("select-label").hidden = !data.messages.length;
   button("export-all").disabled = !filtered && !data.total;
   button("export-filter").hidden = !filtered;
+  button("reset-filters").hidden = !filtered && query.sort === defaultQuery.sort;
   updateFilterExport();
   const range = data.total > pageSize ? (offset + 1) + "–" + (offset + data.messages.length) + " of " : "";
   byId("results").textContent = data.messages.length
@@ -418,10 +439,18 @@ async function list(signal: AbortSignal, offset: number, next?: typeof defaultQu
   if (status) showPanel("browse");
 }
 
+function goToPage(offset: number, restoring?: string) {
+  const target = restoring ? views.get(restoring)?.query : query;
+  return run(async signal => {
+    await list(signal, offset, { next: target === query ? undefined : target, restoring });
+    if (!signal.aborted) mailActions.scrollIntoView({ block: "start", behavior: "instant" });
+  }, { anchor: byId("top-pages"), progress: "Loading messages…", focus: () => byId("results") });
+}
+
 async function refresh(signal: AbortSignal) {
   const status = parseStatus(await post<StorageStatus>(signal, "status"));
   if (signal.aborted) return;
-  await list(signal, 0, defaultQuery, status);
+  await list(signal, 0, { next: defaultQuery, status });
   if (signal.aborted) return;
   if (deletionReport) {
     notify(deletionReport.text, deletionReport.failed);
@@ -473,7 +502,7 @@ function prepare(origin: string, fields: { ids?: string[]; filter?: Filter }) {
       abortRequest();
       showPanel("browse");
       notify("Export expired. Prepare a new export.");
-    }, 1800000);
+    }, Math.min(1800000, session!.expiresAt - Date.now()));
   });
 }
 
@@ -506,61 +535,35 @@ function reviewSelection() {
   });
 }
 
-async function signIn(signal: AbortSignal) {
-  const username = input("storage-username").value.trim();
-  const signingIn = login(api, credentialsFrom(form), signal);
-  clearFields(form);
-  const opened = await signingIn;
-  if (signal.aborted) {
-    void logout(api, opened).catch(() => {});
-    return;
-  }
-  session = opened;
-  checkTime();
-  if (signal.aborted) return;
-  await refresh(signal);
-  if (signal.aborted) return;
-  byId("login").hidden = true;
-  byId("mailbox").hidden = false;
-  main.classList.add("signed-in");
-  byId("address").textContent = username + "@" + api.config.accountDomain;
-  main.querySelector("h1")!.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: "instant" });
-}
-
 function bindings() {
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (request || session || !api) return;
-    checkTime(true);
-    if (input("storage-password").value) run(signIn);
-  };
-  button("sign-out").onclick = () => { signOut(); input("storage-username").focus(); };
   button("retry-refresh").onclick = () => run(refresh);
   button("refresh").onclick = () => run(refresh, { anchor: mailActions });
-  filters.oninput = filters.onchange = () => { filtersEdited = true; updateFilterExport(); };
+  filters.oninput = filters.onchange = () => {
+    filtersEdited = filters.matches(":invalid") || readQuery() !== query;
+    updateFilterExport();
+  };
+  button("discard-filters").onclick = () => {
+    restoreFilters();
+    updateFilterExport();
+    if (feedback.previousElementSibling === mailActions) message(feedback, "");
+    byId<HTMLDetailsElement>("options").open = false;
+    byId("options").querySelector("summary")!.focus();
+  };
   filters.onsubmit = event => {
     event.preventDefault();
-    const applied: Filter = {};
-    if (folder.value) applied.folderId = folder.value;
-    if (input("minimum").value) applied.minBytes = Math.ceil(input("minimum").valueAsNumber * 1024 ** 2);
-    if (input("after").value) applied.after = input("after").valueAsDate!.toISOString();
-    if (input("before").value) applied.before = input("before").valueAsDate!.toISOString();
-    if (applied.after && applied.before && applied.after >= applied.before) {
+    const next = readQuery();
+    if (next.filter.after && next.filter.before && next.filter.after >= next.filter.before) {
       mailActions.after(feedback);
       notify("Choose a start date earlier than the end date.", true);
       return;
     }
-    run(signal => list(signal, 0, { filter: applied, sort: sort.value }), {
+    run(signal => list(signal, 0, { next }), {
       anchor: mailActions, focus: () => byId("options").querySelector("summary"),
     });
   };
-  button("reset-filters").onclick = () => run(signal => list(signal, 0, defaultQuery), { anchor: mailActions });
+  button("reset-filters").onclick = () => run(signal => list(signal, 0, { next: defaultQuery }), { anchor: mailActions });
   for (const [id, increment] of [["previous", -pageSize], ["next", pageSize]] as const) {
-    button(id).onclick = () => run(async signal => {
-      await list(signal, page!.offset + increment);
-      if (!signal.aborted) byId("mail-table").scrollIntoView({ block: "start", behavior: "instant" });
-    }, { anchor: byId("pages"), progress: "Loading messages…", focus: () => byId("messages").querySelector("input:enabled,button") });
+    button("top-" + id).onclick = button(id).onclick = () => goToPage(page!.offset + increment);
   }
   input("select-page").onchange = () => select(page!.messages, input("select-page").checked && selection.size < selectionLimit);
   button("clear").onclick = () => { selection.clear(); updateSelection(); };
@@ -583,6 +586,7 @@ function bindings() {
     const { token, count, messages } = preview;
     const ids = [...selection];
     run(async signal => {
+      deleting = true;
       clearMailbox();
       const result = parseResult(await post<{ deleted: string[]; failed: string[] }>(signal, "delete/confirm", { token, count }), ids);
       if (signal.aborted) return;
@@ -597,30 +601,45 @@ function bindings() {
   };
 }
 
-try {
-  api = new AccountApi(readPublicConfig());
-  byId("deployment-notice").hidden = api.config.environment !== "sandbox";
-  setUpAccountFields(form, api.config.accountDomain);
+function navigate(state: HistoryState) {
+  if (state?.storage) history.replaceState(viewId ? { mailView: viewId } : null, "", location.pathname);
+  if (!reviewPanel.hidden || !archive.hidden) dismissPanel();
+  const target = state?.mailView && views.get(state.mailView);
+  if (!session || !page || !target) return;
+  abortRequest();
+  if (state.mailView !== viewId) void goToPage(target.offset, state.mailView);
+}
+
+type HistoryState = { storage?: boolean; mailView?: string } | null;
+
+export function setUpStorage(client: AccountApi, signOut: () => void) {
+  api = client;
+  endSession = signOut;
   bindings();
-  loginFields.disabled = false;
-  for (const event of ["keydown", "pointerdown", "input", "wheel"]) {
-    document.addEventListener(event, () => checkTime(true), { capture: true, passive: true });
-  }
-  document.addEventListener("visibilitychange", () => checkTime());
-  if (location.hash === "#review" || location.hash === "#export") history.replaceState(null, "", location.pathname);
-  window.addEventListener("popstate", () => {
-    if (history.state?.storage) history.replaceState(null, "", location.pathname);
-    if (reviewPanel.hidden && archive.hidden) return;
-    dismissPanel();
-  });
   byId("messages").addEventListener("focusin", event => {
     const control = event.target as HTMLElement;
     if (control.matches(":focus-visible") && control.getBoundingClientRect().top < byId("selection").getBoundingClientRect().bottom + 6) {
       control.scrollIntoView({ block: "center", behavior: "instant" });
     }
   });
-  window.addEventListener("pagehide", () => signOut("", true));
-  window.addEventListener("pageshow", event => { if (event.persisted) signOut(); });
-} catch {
-  message(feedback, "Storage is unavailable. Reload the page to try again.", "error");
+  return {
+    open(account: AccountSession) {
+      session = account;
+      byId("mailbox").hidden = false;
+      if (page) {
+        history.replaceState({ mailView: viewId }, "", location.pathname);
+        return;
+      }
+      showPanel("retry-refresh");
+      run(refresh, { anchor: byId("retry-refresh"), cancelLabel: "Cancel", focus: () => page ? null : button("retry-refresh") });
+    },
+    navigate,
+    leave() {
+      abortRequest();
+      closeText();
+      if (page) showPanel("browse");
+    },
+    outcome: () => deleting ? deletionReport?.text ?? "Deletion could not be confirmed. Check the mailbox before taking further action." : "",
+    clear: clearStorage,
+  };
 }
