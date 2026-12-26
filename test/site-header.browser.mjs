@@ -25,9 +25,18 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
     await check(`JSON.stringify([...document.querySelectorAll('.site-header nav a')].map(link => [link.textContent.trim(), link.getAttribute('href')])) === ${JSON.stringify(navigationLinks)} && document.querySelectorAll('.site-header nav[aria-label="Main navigation"] > a').length === 5 && document.querySelector('.site-header-actions > .account-cta') && document.querySelector('#github-star-count-value').textContent === '1.2K'`);
     const widths = page.route === '/' ? [320, 375, 640, 960, 991, 992, 1024, 1100, 1152, 1200, 1279, 1440] : [390, 1024, 1440];
     for (const width of widths) for (const theme of ['light', 'dark']) {
-      await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height: width === 1440 ? 1350 : 900, deviceScaleFactor: 1, mobile: width < 500 });
       await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
       await wait(`getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() === '${theme === 'dark' ? '#09090b' : '#ffffff'}'`);
+      await check(`(() => {
+        const footer = document.querySelector('.site-footer');
+        const box = footer.getBoundingClientRect();
+        const badge = footer.querySelector('iframe[data-status-badge]');
+        return box.top >= document.querySelector('main').getBoundingClientRect().bottom &&
+          box.bottom + scrollY >= innerHeight - 1 && (document.querySelector('#account-nav')
+            ? !badge && !!footer.querySelector('a[href="https://status.axi.chat/"]')
+            : badge?.src === 'https://status.axi.chat/badge?theme=${theme}');
+      })()`);
       await check(`(() => {
         const header = document.querySelector('.site-header');
         const brand = header.querySelector('.axi-title').getBoundingClientRect();

@@ -103,7 +103,7 @@
   --control-radius-sm: 2px;
   --button-radius: 3px;
   --control-radius-lg: 4px;
-  --media-radius: 0px;
+  --media-radius: clamp(0.625rem, 1.5vw, 1rem);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -454,10 +454,4 @@
 
 .register-brand-row .axi-title {
   gap: 0.75rem;
-}
-
-@supports (corner-shape: squircle) {
-  .interactive-media {
-    corner-shape: squircle;
-  }
 }
