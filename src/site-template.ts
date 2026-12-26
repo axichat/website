@@ -46,18 +46,15 @@ const brandLink = `<a href="%BASE_URL%" aria-label="Axichat home" class="axi-tit
               </span>
               <span class="axi-title__text">Axichat</span>
             </a>`;
-const themeToggle = `<button type="button" class="theme-toggle hidden sm:inline-flex" data-theme-toggle role="switch" aria-checked="false" aria-label="Dark mode" hidden>
-                <span class="theme-toggle__track" aria-hidden="true"></span>
-                <span class="theme-toggle__thumb" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__sun">
-                    <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8" />
-                    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                  </svg>
-                  <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__moon">
-                    <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                  </svg>
-                </span>
-              </button>`;
+const themeToggle = `<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" hidden>
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="theme-toggle__sun">
+      <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </svg>
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="theme-toggle__moon">
+      <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+    </svg>
+  </button>`;
 const navigationLinks = [
   { href: "downloads/", label: "Downloads" },
   { href: "#features", label: "Features" },
@@ -125,28 +122,6 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
-                  <button
-                    type="button"
-                    class="theme-toggle-menu inline-flex w-full items-center gap-3 squircle-control px-3 py-2 text-left text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black sm:hidden"
-                    data-theme-toggle
-                    role="switch"
-                    aria-checked="false"
-                    aria-label="Dark mode"
-                    hidden
-                  >
-                    <span class="theme-toggle-visual" aria-hidden="true">
-                      <span class="theme-toggle__thumb">
-                        <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__sun">
-                          <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8" />
-                          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                        </svg>
-                        <svg viewBox="0 0 24 24" fill="none" class="theme-toggle__icon theme-toggle__moon">
-                          <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                        </svg>
-                      </span>
-                    </span>
-                    <span data-theme-toggle-label>Dark mode</span>
-                  </button>
                   <a href="%BASE_URL%account/" class="account-link px-3 py-2 transition hover:bg-black/[0.03]">Account</a>
                   <a
                     href="%BASE_URL%register/"
@@ -180,7 +155,7 @@ function siteFooter(account: boolean) {
             </div>
 
             <div>
-              <h2 class="footer-heading"><a href="%BASE_URL%account/">Account</a></h2>
+              <h2 class="footer-heading">Account</h2>
               <div class="footer-links">
                 <a href="%BASE_URL%register/" aria-label="Register an axi.im account" class="footer-register axi-button-bounce"><span>Register</span> <span class="username-shimmer">@axi.im</span></a>
                 <a href="%BASE_URL%account/security/" class="text-sm text-black/70 transition hover:text-black">Recovery settings</a>

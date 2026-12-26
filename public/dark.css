@@ -38,25 +38,10 @@ html:root {
   --warning-border: #9a742b;
   --warning-ink: #dfc17f;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  --theme-toggle-background: #3d3d43;
-  --theme-toggle-hover: #505057;
-  --theme-toggle-focus: rgba(255, 255, 255, 0.4);
 }
 
 html .axi-title__logo {
   filter: brightness(0) invert(1);
-}
-
-html .theme-toggle,
-html .theme-toggle-visual {
-  background: #3d3d43;
-  background: var(--theme-toggle-background);
-}
-
-html .theme-toggle:hover,
-html .theme-toggle-menu:hover .theme-toggle-visual {
-  background: #505057;
-  background: var(--theme-toggle-hover);
 }
 
 html body.bg-white {

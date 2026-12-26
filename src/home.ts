@@ -56,43 +56,22 @@ function setUpHeroVideo() {
   const playButton = document.getElementById("hero-video-play");
   if (!video || !playButton) return;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let manualPlaybackRequested = false;
-  const tryPlay = async (manual = false) => {
-    if (manual) manualPlaybackRequested = true;
-    video.controls = true;
-    if (!manualPlaybackRequested && motion.matches) {
-      video.autoplay = false;
-      playButton.hidden = !video.paused;
-      return;
-    }
-    try {
-      await video.play();
-      playButton.hidden = true;
-    } catch {
-      playButton.hidden = false;
-    }
-  };
-  video.autoplay = !motion.matches;
-  if (motion.matches) video.pause();
-  video.addEventListener("canplay", () => void tryPlay());
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) void tryPlay();
-  });
-  motion.addEventListener("change", () => {
-    video.autoplay = !motion.matches;
-    if (motion.matches && !manualPlaybackRequested) video.pause();
-    void tryPlay();
-  });
-  playButton.addEventListener("click", () => void tryPlay(true));
-  video.addEventListener("play", () => {
-    if (motion.matches) manualPlaybackRequested = true;
-    playButton.hidden = true;
-  });
-  video.addEventListener("pause", () => {
-    manualPlaybackRequested = false;
+  video.controls = false;
+  playButton.hidden = false;
+  const play = () => video.play().catch(() => {
     playButton.hidden = false;
   });
-  void tryPlay();
+  video.addEventListener("playing", () => {
+    video.controls = true;
+    if (document.activeElement === playButton) video.focus({ preventScroll: true });
+    playButton.hidden = true;
+  });
+  playButton.addEventListener("click", play);
+  motion.addEventListener("change", () => {
+    if (motion.matches) video.pause();
+    else void play();
+  });
+  if (!motion.matches) void play();
 }
 
 setUpDownloadGrid(document, {

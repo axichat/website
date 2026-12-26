@@ -79,21 +79,16 @@
             </div>
             <div class="product-preview">
               <div class="interactive-media hero-media">
-                <video
-                    id="hero-video"
-                    class="block h-auto w-full"
-                    autoplay
-                    loop
-                    muted
-                    playsinline
-                    controls
-                    preload="metadata"
-                    poster="%BASE_URL%videos/hero_poster.jpg"
-                  >
-                    <source src="%BASE_URL%videos/hero.mp4" type="video/mp4" />
-                    Your browser does not support the video tag.
-                  </video>
-                <button type="button" id="hero-video-play" class="secondary-action video-play">Play Video</button>
+                <img src="%BASE_URL%videos/hero_poster.jpg?v=asset" width="1158" height="720" alt="" />
+                <video id="hero-video" width="1158" height="720" loop muted playsinline controls preload="metadata"
+                  poster="%BASE_URL%videos/hero_poster.jpg?v=asset">
+                  <source src="%BASE_URL%videos/hero.mp4" type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+                <button type="button" id="hero-video-play" class="secondary-action video-play" aria-controls="hero-video" hidden>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1.5v13l11-6.5z" /></svg>
+                  <span class="sr-only sm:not-sr-only">Play Video</span>
+                </button>
               </div>
             </div>
           </div>

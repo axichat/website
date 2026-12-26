@@ -282,7 +282,16 @@ async function verifyAccount() {
 async function verifyWebsite() {
   await go('/404.html');
   await evaluate('localStorage.removeItem("axichat.platform-releases.v1")');
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await go('/');
+  await wait('document.querySelector(".hero-media img")?.naturalWidth && !document.querySelector("#hero-video-play").hidden');
+  await assertPage(`(() => {
+    const video = document.querySelector('#hero-video');
+    const still = document.querySelector('.hero-media img');
+    return video.paused && video.currentTime === 0 && getComputedStyle(video).opacity === '0' &&
+      still.currentSrc === video.poster && still.offsetWidth === video.offsetWidth && still.offsetHeight === video.offsetHeight;
+  })()`);
+  await cdp('Emulation.setEmulatedMedia', { features: [] });
   await wait('document.querySelector("#latest-version").textContent === "v1.2.0"');
   await assertPage('document.querySelector(".hero-release-heading").textContent === "What\'s new in v1.2.0, released 22 Dec 2026" && document.querySelector(".hero-preview li:last-child").textContent === "Third update…"');
   await assertPage('document.querySelector(".hero-preview").offsetHeight > 0 && document.querySelectorAll(".hero-preview li").length === 3');

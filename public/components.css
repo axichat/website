@@ -104,9 +104,6 @@
   --button-radius: 3px;
   --control-radius-lg: 4px;
   --media-radius: 0px;
-  --theme-toggle-background: #dddde1;
-  --theme-toggle-hover: #c9c9cf;
-  --theme-toggle-focus: rgba(9, 9, 9, 0.28);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -425,81 +422,23 @@
   border-radius: var(--passive-radius);
 }
 
-.theme-toggle,
-.theme-toggle-visual {
-  display: inline-block;
+[data-theme-toggle] {
   display: inline-flex;
-  box-sizing: border-box;
-  width: 3.25rem;
-  height: 1.75rem;
-  flex: 0 0 3.25rem;
-  align-items: center;
-  justify-content: flex-start;
-  border: 0;
-  border-radius: 9999px;
-  padding: 0.1875rem;
-  background: #dddde1;
-  background: var(--theme-toggle-background);
-  color: #090909;
-  line-height: 0;
-  vertical-align: middle;
-  transition: background-color 180ms ease;
-}
-
-.theme-toggle {
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-[data-theme-toggle][hidden] {
-  display: none !important;
-}
-
-.theme-toggle:hover {
-  background: #c9c9cf;
-  background: var(--theme-toggle-hover);
-}
-
-.theme-toggle-menu:hover .theme-toggle-visual {
-  background: #c9c9cf;
-  background: var(--theme-toggle-hover);
-}
-
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--theme-toggle-focus);
-  outline-offset: 2px;
-}
-
-.theme-toggle__thumb {
-  display: inline-block;
-  display: inline-flex;
-  width: 1.375rem;
-  height: 1.375rem;
-  flex: 0 0 1.375rem;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(9, 9, 9, 0.28);
-  vertical-align: top;
-  -ms-transform: translateX(0);
-  -webkit-transform: translateX(0);
-  transform: translateX(0);
-  transition: transform 200ms ease;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--button-radius);
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
 }
 
-.theme-toggle__icon {
-  display: block;
-  width: 0.8rem;
-  height: 0.8rem;
-}
-
-:root[data-theme="dark"] .theme-toggle__thumb {
-  -ms-transform: translateX(1.5rem);
-  -webkit-transform: translateX(1.5rem);
-  transform: translateX(1.5rem);
-}
+[data-theme-toggle]:hover { background: var(--surface-raise); }
+[data-theme-toggle]:focus-visible { outline: 2px solid var(--ink); }
+[data-theme-toggle] svg { width: 1.125rem; height: 1.125rem; }
+.theme-toggle { width: 2.75rem; }
 
 :root[data-theme="light"] .theme-toggle__sun,
 :root[data-theme="dark"] .theme-toggle__moon {
@@ -518,8 +457,6 @@
 }
 
 @supports (corner-shape: squircle) {
-  .theme-toggle,
-  .theme-toggle-visual,
   .interactive-media {
     corner-shape: squircle;
   }

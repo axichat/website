@@ -30,17 +30,9 @@
 
     for (index = 0; index < controls.length; index += 1) {
       var control = controls[index];
-      control.setAttribute("aria-label", "Dark mode");
-      control.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
-      control.setAttribute("title", "Switch to " + nextTheme + " mode");
-      var label = typeof control.querySelector === "function" ? control.querySelector("[data-theme-toggle-label]") : null;
-      if (label) {
-        if ("textContent" in label) {
-          label.textContent = "Dark mode";
-        } else {
-          label.innerText = "Dark mode";
-        }
-      }
+      var action = "Switch to " + nextTheme + " mode";
+      control.setAttribute("aria-label", action);
+      control.setAttribute("title", action);
       if (reveal) {
         control.removeAttribute("hidden");
       }

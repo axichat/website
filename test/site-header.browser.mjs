@@ -19,9 +19,11 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
     navigationLinks ??= links;
     await check(`document.querySelectorAll('.site-header .account-link[href="/account/"]').length === 2 &&
       document.querySelectorAll('#mobile-navigation a[href^="/account/"]').length === 1 &&
-      document.querySelectorAll('.footer-navigation a[href^="/account/"]').length === 3`);
+      !document.querySelector('.footer-heading a') &&
+      document.querySelector('.footer-navigation a[href="/account/security/"]') &&
+      document.querySelector('.footer-navigation a[href="/account/storage/"]')`);
     await check(`JSON.stringify([...document.querySelectorAll('.site-header nav a')].map(link => [link.textContent.trim(), link.getAttribute('href')])) === ${JSON.stringify(navigationLinks)} && document.querySelectorAll('.site-header nav[aria-label="Main navigation"] > a').length === 5 && document.querySelector('.site-header-actions > .account-cta') && document.querySelector('#github-star-count-value').textContent === '1.2K'`);
-    const widths = page.route === '/' ? [320, 640, 960, 991, 992, 1024, 1100, 1152, 1200, 1279, 1440] : [390, 1024, 1440];
+    const widths = page.route === '/' ? [320, 375, 640, 960, 991, 992, 1024, 1100, 1152, 1200, 1279, 1440] : [390, 1024, 1440];
     for (const width of widths) for (const theme of ['light', 'dark']) {
       await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
       await evaluate(`if (document.documentElement.dataset.theme !== '${theme}') document.querySelector('[data-theme-toggle]').click()`);
@@ -30,6 +32,8 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
         const header = document.querySelector('.site-header');
         const brand = header.querySelector('.axi-title').getBoundingClientRect();
         const controls = header.querySelector('.site-header-actions').getBoundingClientRect();
+        const themeButton = header.querySelector('button[data-theme-toggle]');
+        const icon = themeButton.querySelector('.theme-toggle__${theme === 'dark' ? 'sun' : 'moon'}');
         const nav = header.querySelector('nav[aria-label="Main navigation"]');
         const desktop = getComputedStyle(nav).display !== 'none';
         const menu = header.querySelector('#mobile-navigation');
@@ -43,6 +47,8 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
         const links = [...nav.children].map(link => link.getBoundingClientRect());
         const visible = [...header.querySelectorAll('.site-header-row > .axi-title, .site-navigation > a, .site-header-actions > a, .site-header-actions > button, #mobile-navigation > summary')].filter(element => element.getBoundingClientRect().width > 0);
         return ${width >= 1024 ? 'desktop' : width <= 960 ? '!desktop' : 'true'} && (getComputedStyle(menu).display === 'none') === desktop
+          && themeButton.getAttribute('aria-label') === 'Switch to ${theme === 'dark' ? 'light' : 'dark'} mode'
+          && themeButton.offsetWidth === 44 && themeButton.offsetHeight === 44 && icon.getBoundingClientRect().width === 18
           && (getComputedStyle(registration).display !== 'none') === desktop
           && (account.offsetHeight >= 44) === desktop
           && (!desktop || account.getBoundingClientRect().right < registration.getBoundingClientRect().left)
@@ -81,7 +87,7 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
   await tap('#mobile-navigation > summary');
   await tap('#mobile-navigation a[href="/downloads/"]');
-  await wait('location.pathname === "/downloads/" && document.querySelector("#downloads-root")');
+  await wait('location.pathname === "/downloads/" && document.readyState === "complete" && document.querySelector("#downloads-root")');
   await check('!document.querySelector("#mobile-navigation").open && document.querySelector(\'#mobile-navigation a[href="/downloads/"]\').getAttribute("aria-current") === "page"');
   await tap('#mobile-navigation > summary');
   await tap('#mobile-navigation .account-link');
