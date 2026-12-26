@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, storageError } from "../src/storage-api";
+import { download, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, partsOverlap, storageError } from "../src/storage-api";
 import { AccountApi, ApiError } from "../src/account-api";
 import { validateArchive } from "../src/storage-archive";
 import { folders, messageZip, original, zipFixture } from "./storage-fixtures.mjs";
@@ -172,10 +172,19 @@ test("ZIP parts match the plan across out-of-order downloads and retries", async
   assert.deepEqual([...checked].map(([part, info]) => [part, info.count]), [[2, 3]]);
   await run(1, 2);
   await run(2, 3);
+  assert.equal(partsOverlap(checked), false);
   assert.deepEqual([...checked].map(([part, info]) => [part, info.count]), [[2, 3], [1, 2]]);
   checked.clear();
   plan.parts = 1;
   await assert.rejects(run(1, 4), mismatch);
   await assert.rejects(run(1, 6), mismatch);
   await run(1, 5);
+});
+
+test("overlap checks compare individual messages across parts and replace retried parts", () => {
+  const part = (...messages: string[]) => ({ count: messages.length, inventory: new Set(messages) });
+  const parts = new Map([[1, part("a", "b")], [2, part("b", "c")]]);
+  assert.equal(partsOverlap(parts), true);
+  parts.set(2, part("c", "d"));
+  assert.equal(partsOverlap(parts), false);
 });

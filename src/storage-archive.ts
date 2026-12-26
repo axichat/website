@@ -30,5 +30,5 @@ export async function validateArchive(blob: Blob, signal: AbortSignal) {
     files.has(name) && Array.isArray(ids) && ids.every(id => typeof id === "string" && id.length > 0))) {
     throw new Error("Invalid folder mapping");
   }
-  return { count: files.size, inventory: [...files.values()].sort().join(",") };
+  return { count: files.size, inventory: new Set(files.values()) };
 }

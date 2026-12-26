@@ -92,7 +92,8 @@
               <tbody id="preview"></tbody>
             </table>
             <form id="confirm" class="form-stack page-form" autocomplete="off" method="post">
-              <div class="form-field"><label for="count" id="prompt"></label><input id="count" class="field-control" inputmode="numeric" required></div>
+              <p id="backup-warning" class="status-message" role="status" hidden></p>
+              <div class="form-field"><label for="count" id="prompt"></label><input id="count" class="field-control" inputmode="numeric" aria-describedby="backup-warning" required></div>
               <div class="storage-line">
                 <button id="delete" type="submit" class="primary-action" disabled>Delete permanently</button>
                 <button id="back" class="text-action" type="button">Cancel review</button>

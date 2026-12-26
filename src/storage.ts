@@ -1,7 +1,7 @@
 import { AccountApi, ApiError, type AccountSession } from "./account-api";
 import { byId, message } from "./account-ui";
 import { download, pageSize, parseExport, parsePage, parsePreview, parseResult, parseStatus, parseTextPreview, selectionLimit,
-  storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Parts, type Preview, type StorageStatus } from "./storage-api";
+  partsOverlap, storageError, transferTimeoutMs, type DownloadRequest, type ExportPlan, type Filter, type Mail, type Page, type Parts, type Preview, type StorageStatus } from "./storage-api";
 
 const input = (id: string) => byId<HTMLInputElement>(id);
 const button = (id: string) => byId<HTMLButtonElement>(id);
@@ -14,6 +14,7 @@ const workspace = byId<HTMLFieldSetElement>("workspace");
 const browse = byId<HTMLFieldSetElement>("browse");
 const reviewPanel = byId("review-panel");
 const archive = byId("archive");
+const backupWarning = byId("backup-warning");
 const parts = byId<HTMLFieldSetElement>("parts");
 const feedback = byId("feedback");
 const pending = byId("pending");
@@ -66,12 +67,17 @@ function showPanel(panel: "browse" | "review-panel" | "archive" | "retry-refresh
   button("delete").disabled = true;
 }
 
+function clearSelection() {
+  selection.clear();
+  message(backupWarning, "");
+}
+
 function clearMailbox() {
   page = undefined;
   views.clear();
   viewId = undefined;
   showPanel("retry-refresh");
-  selection.clear();
+  clearSelection();
   folders.clear();
   query = defaultQuery;
   filtersEdited = false;
@@ -145,7 +151,7 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
   if (cancelLabel) workspace.before(pending);
   else feedback.after(pending);
   const timer = window.setTimeout(() => {
-    if (request !== controller || !feedback.hidden || (!workspace.disabled && !cancelLabel)) return;
+    if (request !== controller || (!cancelLabel && (!feedback.hidden || !workspace.disabled))) return;
     byId("pending-text").textContent = progress;
     cancelRequest.hidden = !cancelLabel;
     cancelRequest.textContent = cancelLabel;
@@ -170,6 +176,10 @@ async function run(task: (signal: AbortSignal) => Promise<void>, {
       session!.storage = false;
       clearStorage();
       return notify("Email storage is unavailable for this session. Sign in again to check access.", true);
+    }
+    if (!archive.hidden && exportingSelection() && error instanceof ApiError &&
+        ["invalid_archive", "export_count_mismatch", "invalid_response"].includes(error.code)) {
+      message(backupWarning, "The backup of this selection could not be verified. Export it again before deleting email.", "error");
     }
     if (!reviewPanel.hidden && (!preview || status === 409)) showPanel("browse");
     if (!archive.hidden && !parts.childElementCount) showPanel("browse");
@@ -336,10 +346,12 @@ function renderMail(mail: Mail, selectable: boolean) {
 }
 
 function select(messages: Mail[], checked: boolean) {
+  const previous = selection.size;
   for (const { id } of messages) {
     if (!checked) selection.delete(id);
     else if (selection.size < selectionLimit) selection.add(id);
   }
+  if (selection.size !== previous) message(backupWarning, "");
   updateSelection();
 }
 
@@ -398,7 +410,7 @@ async function list(signal: AbortSignal, offset: number, {
   if (status) showStatus(status);
   if (next) {
     query = next;
-    selection.clear();
+    clearSelection();
     restoreFilters();
   }
   page = data;
@@ -444,7 +456,7 @@ function goToPage(offset: number, restoring?: string) {
   return run(async signal => {
     await list(signal, offset, { next: target === query ? undefined : target, restoring });
     if (!signal.aborted) mailActions.scrollIntoView({ block: "start", behavior: "instant" });
-  }, { anchor: byId("top-pages"), progress: "Loading messages…", focus: () => byId("results") });
+  }, { anchor: byId("top-pages"), progress: "Loading messages…", cancelLabel: "Cancel", focus: () => byId("results") });
 }
 
 async function refresh(signal: AbortSignal) {
@@ -456,6 +468,10 @@ async function refresh(signal: AbortSignal) {
     notify(deletionReport.text, deletionReport.failed);
     deletionReport = undefined;
   }
+}
+
+function exportingSelection() {
+  return ["review", "export-selected"].includes(button("close").value);
 }
 
 function renderParts(plan: ExportPlan, checked: Parts, first = 1) {
@@ -477,8 +493,10 @@ function renderParts(plan: ExportPlan, checked: Parts, first = 1) {
       await save(signal, { plan, part, checked });
       if (signal.aborted) return;
       item.textContent = name + " ✓";
-      const repeated = new Set([...checked.values()].map(p => p.inventory)).size < checked.size;
-      message(progress, repeated ? "Two ZIP parts appear to contain the same messages. Check your backup before deleting email." :
+      const repeated = partsOverlap(checked);
+      const warning = "Two ZIP parts appear to contain the same messages. Check your backup before deleting email.";
+      if (exportingSelection() && (repeated || checked.size === plan.parts)) message(backupWarning, repeated ? warning : "", "error");
+      message(progress, repeated ? warning :
         checked.size + " of " + plan.parts + " requested. Check your downloads before deleting email.", repeated ? "error" : "neutral");
     }, { anchor: progress, focus: () => item }));
   }
@@ -535,9 +553,19 @@ function reviewSelection() {
   });
 }
 
+function loadMailbox() {
+  return run(refresh, { anchor: button("retry-refresh"), cancelLabel: "Cancel", focus: () => page ? null : button("retry-refresh") });
+}
+
+function applyFilters(next: typeof defaultQuery) {
+  return run(signal => list(signal, 0, { next }), {
+    anchor: mailActions, cancelLabel: "Cancel", focus: () => byId("options").querySelector("summary"),
+  });
+}
+
 function bindings() {
-  button("retry-refresh").onclick = () => run(refresh);
-  button("refresh").onclick = () => run(refresh, { anchor: mailActions });
+  button("retry-refresh").onclick = loadMailbox;
+  button("refresh").onclick = () => run(refresh, { anchor: mailActions, cancelLabel: "Cancel", focus: () => button("refresh") });
   filters.oninput = filters.onchange = () => {
     filtersEdited = filters.matches(":invalid") || readQuery() !== query;
     updateFilterExport();
@@ -557,16 +585,14 @@ function bindings() {
       notify("Choose a start date earlier than the end date.", true);
       return;
     }
-    run(signal => list(signal, 0, { next }), {
-      anchor: mailActions, focus: () => byId("options").querySelector("summary"),
-    });
+    applyFilters(next);
   };
-  button("reset-filters").onclick = () => run(signal => list(signal, 0, { next: defaultQuery }), { anchor: mailActions });
+  button("reset-filters").onclick = () => applyFilters(defaultQuery);
   for (const [id, increment] of [["previous", -pageSize], ["next", pageSize]] as const) {
     button("top-" + id).onclick = button(id).onclick = () => goToPage(page!.offset + increment);
   }
   input("select-page").onchange = () => select(page!.messages, input("select-page").checked && selection.size < selectionLimit);
-  button("clear").onclick = () => { selection.clear(); updateSelection(); };
+  button("clear").onclick = () => { clearSelection(); updateSelection(); };
   button("export-all").onclick = () => prepare("export-all", {});
   button("export-filter").onclick = () => prepare("export-filter", { filter: query.filter });
   button("export-selected").onclick = () => prepare("export-selected", { ids: [...selection] });
@@ -627,11 +653,12 @@ export function setUpStorage(client: AccountApi, signOut: () => void) {
       session = account;
       byId("mailbox").hidden = false;
       if (page) {
-        history.replaceState({ mailView: viewId }, "", location.pathname);
+        if (views.has(history.state?.mailView)) navigate(history.state);
+        else history.replaceState({ mailView: viewId }, "", location.pathname);
         return;
       }
       showPanel("retry-refresh");
-      run(refresh, { anchor: byId("retry-refresh"), cancelLabel: "Cancel", focus: () => page ? null : button("retry-refresh") });
+      loadMailbox();
     },
     navigate,
     leave() {

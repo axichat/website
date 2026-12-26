@@ -133,7 +133,8 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await wait('!window.hold');
   await click('#sign-out');
   await assertPage('window.heldSignal.aborted && document.querySelector("#mailbox").hidden && !document.querySelector("#messages").children.length');
-  await evaluate(`window.files=[];HTMLAnchorElement.prototype.click=function(){
+  await evaluate(`window.files=[];const followLink=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){
+    if (!this.download) return followLink.call(this);
     window.files.push(this.download);
     if (this.download.endsWith(".eml")) window.originalText = fetch(this.href).then(response => response.text());
   }`);
@@ -247,12 +248,37 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await fill('#minimum','1.5'); await enter('#discard-filters');
   await assertPage('document.querySelector("#minimum").value==="0.5" && !document.querySelector("#export-filter").disabled && document.querySelector("#selected").textContent.startsWith("1 ") && document.querySelector("#results").textContent.startsWith("51–100")');
   assert.equal(fixtures.calls.length, beforeDiscard);
+  for (const [endpoint, selector] of [['status','#refresh'],['messages','#refresh'],['messages','#next'],
+    ['messages','#filters button[type=submit]'],['messages','#reset-filters']]) {
+    if (selector.startsWith('#filters')) {
+      await click('#options summary');
+      await fill('#minimum','1.5');
+    }
+    await evaluate('window.hold='+JSON.stringify(endpoint));
+    await click(selector);
+    await wait('!window.hold && document.querySelector("#cancel-request:enabled")?.offsetHeight');
+    await enter('#cancel-request');
+    await assertPage('window.heldSignal.aborted && document.querySelector("#selected").textContent.startsWith("1 ") && document.querySelector("#results").textContent.startsWith("51–100")');
+  }
+  await enter('#discard-filters');
   await click('#options summary');
   await click('#reset-filters');await ready();
   await traverse('back','51–100');
   await assertPage('document.querySelector("#minimum").value==="0.5" && document.querySelector("#sort").value==="oldest" && !document.querySelector("#export-filter").disabled');
   assert.deepEqual(calls('messages').at(-1).data.filter, filter);
   await assertPage('!JSON.stringify(history.state).includes("inbox") && !location.search');
+  await click('#account-nav a[href="/account/security/"]');
+  await wait('document.querySelector("#recovery-status").offsetHeight');
+  await click('#account-nav a[href="/account/storage/"]');
+  await enter('#refresh');
+  await assertPage('document.querySelector("#export-filter").hidden');
+  await evaluate('history.back()');
+  await wait('document.querySelector("#recovery-status").offsetHeight');
+  await traverse('back','51–100');
+  assert.deepEqual(calls('messages').at(-1).data.filter, filter);
+  await assertPage('document.querySelector("#sort").value==="oldest" && document.querySelector("#minimum").value==="0.5"');
+  await evaluate('history.forward()');
+  await wait('document.querySelector("#recovery-status").offsetHeight');
   await traverse('forward','1–50');
   await assertPage('document.querySelector("#export-filter").hidden && !document.querySelector("#filter-hint").textContent && document.querySelector("#export-selected").disabled');
   await click('#export-all');await ready();
@@ -349,7 +375,9 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await assertPage('files.length===2 && document.querySelector("#feedback").textContent.includes("message count")');
   await enter('#close');
   await assertPage('document.querySelector("#review-panel").hidden && !document.querySelector("#count").value && document.querySelector("#delete").disabled && document.querySelector("#feedback").textContent.includes("message count")');
-  await enter('#review');await enter('#back');
+  await enter('#review');
+  await assertPage('document.querySelector("#backup-warning").offsetHeight && document.querySelector("#backup-warning").textContent.includes("could not be verified")');
+  await enter('#back');
   await assertPage('document.activeElement.id === "review"');
   await click('#sign-out');
   await signIn('multipart');
@@ -366,7 +394,12 @@ export async function checkStorage({ cdp, evaluate, wait, go, fill, click, asser
   await click('#parts button');await ready();
   await click('#parts button:nth-child(2)');await ready();
   await assertPage('document.querySelector("#export-progress").textContent.includes("same messages")');
-  await enter('#close');await click('#sign-out');
+  await enter('#close');await enter('#review');
+  await fill('#count','2');
+  await assertPage('document.querySelector("#backup-warning").offsetHeight && document.querySelector("#backup-warning").textContent.includes("same messages")');
+  await enter('#preview td:last-child button:last-child');
+  await assertPage('document.querySelector("#backup-warning").hidden && !document.querySelector("#count").value');
+  await click('#sign-out');
   for (const [endpoint, status] of [['status',401],['messages',503]]) {
     await signIn('postdelete');
     await reviewPair();

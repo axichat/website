@@ -10,7 +10,7 @@ export type Page = { messages: Mail[]; total: number; offset: number };
 export type Preview = { messages: Mail[]; token: string; count: number; bytes: number };
 export type TextPreview = { text: string; truncated: boolean };
 export type ExportPlan = { token: string; count: number; parts: number; bytes: number };
-type PartSummary = { count: number; inventory: string };
+type PartSummary = { count: number; inventory: Set<string> };
 export type Parts = Map<number, PartSummary>;
 type ExportPart = { plan: ExportPlan; part: number; checked: Parts };
 export type DownloadRequest = { id: string } | ExportPart;
@@ -76,6 +76,17 @@ export function parseExport(data: ExportPlan, selected?: string[]) {
   check(data && identifier(data.token) && number(data.bytes) && number(data.parts) && data.parts > 0 &&
     number(data.count) && data.count > 0 && data.parts <= data.count && (!selected || data.count === selected.length));
   return data;
+}
+
+export function partsOverlap(checked: Parts) {
+  const seen = new Set<string>();
+  for (const { inventory } of checked.values()) {
+    for (const fingerprint of inventory) {
+      if (seen.has(fingerprint)) return true;
+      seen.add(fingerprint);
+    }
+  }
+  return false;
 }
 
 function recordPart({ plan, part, checked }: ExportPart, summary: PartSummary) {

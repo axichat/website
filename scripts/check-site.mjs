@@ -9,6 +9,9 @@ const output = resolve(args.find(arg => arg !== '--staging') || 'dist');
 const base = process.env.VITE_BASE_PATH || '/';
 const pages = JSON.parse(await readFile(new URL('../src/pages.json', import.meta.url), 'utf8'));
 const routes = pages.map(page => page.file);
+const association = '.well-known/microsoft-identity-association.json';
+assert.deepEqual(await readFile(resolve(output, association)), await readFile(new URL('../public/' + association, import.meta.url)),
+  'Preserve the Microsoft publisher domain association in the built site');
 const publicConfig = await readFile(resolve(output, 'config.js'), 'utf8');
 const config = JSON.parse(publicConfig.slice(publicConfig.indexOf('=') + 1).replace(/;\s*$/, ''));
 const headers = (await readFile(resolve(output, '_headers'), 'utf8')).replace(/\r\n?/g, '\n');
