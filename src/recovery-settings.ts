@@ -122,6 +122,7 @@ export function setUpRecoverySettings(api: AccountApi, signOut: (reason: string)
   function showChallenge(method: Method, data: Challenge) {
     challenge = data;
     render();
+    byId("replacement-note").hidden = !account?.recovery?.[`${method}_enabled`];
     byId("challenge-title").textContent = method === "email" ? "Confirm recovery email" : "Confirm TOTP recovery";
     byId("challenge-description").textContent = method === "email"
       ? `Enter the code sent to ${data.email_masked || "your new recovery address"}. Check your spam or junk folder if it has not arrived.`

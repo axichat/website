@@ -17,6 +17,9 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
     await evaluate('document.fonts.ready');
     const links = await evaluate('JSON.stringify([...document.querySelectorAll(".site-header nav a")].map(link => [link.textContent.trim(), link.getAttribute("href")]))');
     navigationLinks ??= links;
+    await check(`document.querySelectorAll('.site-header .account-link[href="/account/"]').length === 2 &&
+      document.querySelectorAll('#mobile-navigation a[href^="/account/"]').length === 1 &&
+      document.querySelectorAll('.footer-navigation a[href^="/account/"]').length === 3`);
     await check(`JSON.stringify([...document.querySelectorAll('.site-header nav a')].map(link => [link.textContent.trim(), link.getAttribute('href')])) === ${JSON.stringify(navigationLinks)} && document.querySelectorAll('.site-header nav[aria-label="Main navigation"] > a').length === 5 && document.querySelector('.site-header-actions > .account-cta') && document.querySelector('#github-star-count-value').textContent === '1.2K'`);
     const widths = page.route === '/' ? [320, 640, 960, 991, 992, 1024, 1100, 1152, 1200, 1279, 1440] : [390, 1024, 1440];
     for (const width of widths) for (const theme of ['light', 'dark']) {
@@ -31,6 +34,7 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
         const desktop = getComputedStyle(nav).display !== 'none';
         const menu = header.querySelector('#mobile-navigation');
         const registration = header.querySelector('.site-header-actions > .account-cta');
+        const account = header.querySelector('.site-header-actions > .account-link');
         const navBox = nav.getBoundingClientRect();
         const row = header.querySelector('.site-header-row').getBoundingClientRect();
         const gap = parseFloat(getComputedStyle(header.querySelector('.site-header-row')).columnGap);
@@ -40,6 +44,8 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
         const visible = [...header.querySelectorAll('.site-header-row > .axi-title, .site-navigation > a, .site-header-actions > a, .site-header-actions > button, #mobile-navigation > summary')].filter(element => element.getBoundingClientRect().width > 0);
         return ${width >= 1024 ? 'desktop' : width <= 960 ? '!desktop' : 'true'} && (getComputedStyle(menu).display === 'none') === desktop
           && (getComputedStyle(registration).display !== 'none') === desktop
+          && (account.offsetHeight >= 44) === desktop
+          && (!desktop || account.getBoundingClientRect().right < registration.getBoundingClientRect().left)
           && brand.right < controls.left && (!desktop || (brand.right < navBox.left && navBox.right < controls.left))
           && (!desktop || Math.abs((navBox.left + navBox.right) / 2 - closestCenter) < 1)
           && (${width < 1279} || Math.abs((navBox.left + navBox.right) / 2 - center) < 1)
@@ -48,6 +54,7 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
       })()`);
       if (await evaluate('getComputedStyle(document.querySelector("#mobile-navigation")).display !== "none"')) {
         await tap('#mobile-navigation > summary');
+        await wait('getComputedStyle(document.querySelector("#mobile-navigation .account-cta")).color === getComputedStyle(document.querySelector(".site-header-actions > .account-cta")).color');
         await check(`document.querySelector('#mobile-navigation').open && [...document.querySelectorAll('#mobile-navigation nav > a')].every(link => { const r = link.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })`);
         await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
         await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
@@ -68,11 +75,18 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
   await check(`(() => { const link = document.querySelector('#mobile-navigation .account-cta'), r = link.getBoundingClientRect(); return r.bottom <= innerHeight && link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1024, height: 900, deviceScaleFactor: 1, mobile: false });
   await wait('!document.querySelector("#mobile-navigation").open');
+  await tap('.site-header-actions > .account-link');
+  await wait('location.pathname === "/account/" && document.querySelector("#account-username:enabled")');
+  await check('document.querySelector(".site-header-actions > .account-link").getAttribute("aria-current")==="location"');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
   await tap('#mobile-navigation > summary');
   await tap('#mobile-navigation a[href="/downloads/"]');
   await wait('location.pathname === "/downloads/" && document.querySelector("#downloads-root")');
   await check('!document.querySelector("#mobile-navigation").open && document.querySelector(\'#mobile-navigation a[href="/downloads/"]\').getAttribute("aria-current") === "page"');
+  await tap('#mobile-navigation > summary');
+  await tap('#mobile-navigation .account-link');
+  await wait('location.pathname === "/account/" && document.querySelector("#account-username:enabled")');
+  await check('document.querySelector("#mobile-navigation .account-link").getAttribute("aria-current")==="location"');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: true });
   await cdp('Emulation.setScriptExecutionDisabled', { value: true });
   try {

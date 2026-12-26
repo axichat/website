@@ -135,7 +135,7 @@ function mount(api: AccountApi) {
     const heading = names[view];
     document.title = heading + " - Axichat";
     title.textContent = session ? "Account" : heading;
-    byId("login-description").textContent = view === "security" ? "Add, replace, or remove a recovery method. Recovery setup is optional."
+    byId("login-description").textContent = view === "security" ? "Manage your recovery methods."
       : view === "storage" ? "Check mailbox space, export email and remove messages from your Axichat account." : "Manage recovery settings and email storage.";
     login.hidden = byId("login-description").hidden = !!session;
     nav.hidden = byId("identity").hidden = !session;

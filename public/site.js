@@ -14,7 +14,11 @@
   addEventListener('resize', () => {
     if (navigation && getComputedStyle(navigation).display === 'none') closeNavigation();
   });
-  document.querySelectorAll('.site-header nav a').forEach(link => {
+  document.querySelectorAll('.site-header nav a, .site-header .account-link').forEach(link => {
+    if (link.classList.contains('account-link')) {
+      if (document.body.classList.contains('account-page')) link.setAttribute('aria-current', 'location');
+      return;
+    }
     const url = new URL(link.href);
     if (!url.hash && url.pathname.replace(/index\.html$/, '') === location.pathname.replace(/index\.html$/, '')) link.setAttribute('aria-current', 'page');
   });

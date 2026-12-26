@@ -159,6 +159,7 @@ async function verifyAccount() {
     await cdp('Emulation.setDeviceMetricsOverride',{width,height:width===375?667:760,deviceScaleFactor:1,mobile:width===375});
     for(const method of ['email','totp']) for(const stage of ['edit','verify']) for(const back of [false,true]){
       if(stage==='edit') await open(method+'-start'); else await start(method);
+      if(stage==='verify') await assertPage(`document.querySelector("#replacement-note").hidden === ${method==='totp'}`);
       if (method==='totp' && stage==='verify') await assertPage('document.querySelector("#totp-qr svg") && document.querySelector("#totp-secret").textContent');
       if(stage==='verify') await fill('#verification-code','000123');
       const total=fixtures.calls.length;
@@ -358,11 +359,11 @@ async function verifyWebsite() {
   await assertPage('document.querySelector("#hero-windows-download").href.endsWith("/v1.0.0/axichat-windows-setup.exe")');
   await assertPage('!document.querySelector("[data-continue-free]") && !document.querySelector("[data-completion-downloads]").hidden && document.querySelectorAll(".signup-completion > section").length === 2');
   await assertPage('Array.from(document.querySelectorAll(".completion-step")).map(section=>section.getAttribute("aria-labelledby")).join(",") === "completion-recovery-title,completion-downloads-title" && !document.querySelector(".completion-step-note")');
-  await assertPage('document.querySelector(".completion-help").textContent.includes("each available recovery method") && document.querySelector(".completion-summary").textContent.includes("sending from linked email accounts")');
+  await assertPage('document.querySelector(".completion-help").textContent.includes("We recommend setting up each available recovery method") && document.querySelector(".completion-summary").textContent.includes("sending from linked email accounts")');
   await assertPage('location.pathname === "/register/" && document.querySelector("#register-title").textContent === "Account ready" && !document.querySelector("[data-completion-downloads]").hidden');
   await assertPage(`document.querySelector('[data-completion-downloads] a[href="/downloads/"][target="_blank"][rel~="noopener"]')`);
   await assertPage(`!document.querySelector("#login-form, #recovery-form") && !!document.querySelector('.completion-recovery a[href="/account/security/"][target="_blank"][rel~="noopener"]')`);
-  await assertPage('document.querySelector("#alt-view").textContent.includes("Always check your spam or junk folder") && document.querySelector("#alt-view").textContent.includes("other emails from Axichat")');
+  await assertPage('document.querySelector("#alt-view").textContent.includes("Always check your spam folder for emails from Axichat.")');
   for (const [width, theme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1440, 'light'], [1440, 'dark']]) {
     await cdp('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:width<500});
     await evaluate(`if(document.documentElement.dataset.theme!==${JSON.stringify(theme)})document.querySelector('[data-theme-toggle]').click()`);

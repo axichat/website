@@ -3,7 +3,7 @@
         <div class="account-section__heading">
           <h2 id="credentials-title" class="account-section-heading" tabindex="-1">Your account</h2>
           <p class="account-help" data-recovery-help="totp" hidden>TOTP is an account-recovery method, not login two-factor authentication.</p>
-          <p class="account-help" data-recovery-help="email" hidden>Always check your spam or junk folder for recovery emails and other emails from Axichat.</p>
+          <p class="account-help" data-recovery-help="email" hidden>Always check your spam folder for emails from Axichat.</p>
         </div>
         <div class="account-section__body">
         <form id="recovery-form" method="post">
@@ -24,7 +24,7 @@
       </section>
       <section id="recovery-status" class="account-section" hidden aria-labelledby="status-title">
         <div class="account-section__heading">
-          <h2 id="status-title" class="account-section-heading" tabindex="-1">Existing recovery methods</h2>
+          <h2 id="status-title" class="account-section-heading" tabindex="-1">Recovery methods</h2>
         </div>
         <div class="account-section__body">
           <div id="status-feedback" class="feedback-slot"></div>
@@ -66,6 +66,6 @@
           <div class="form-actions"><button type="submit" class="primary-action">Confirm recovery method</button></div>
           </fieldset>
         </form>
-        <p class="account-help" data-recovery-help="challenge">Your previous method remains active until confirmation succeeds. If this challenge expires, start setup again.</p>
+        <p class="account-help" id="replacement-note" hidden>Your previous method stays active until you confirm the new one.</p>
         </div>
       </section>

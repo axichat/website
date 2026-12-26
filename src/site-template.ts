@@ -101,6 +101,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
                 </span>
               </a>
 
+              <a href="%BASE_URL%account/" class="account-link">Account</a>
               <a
                 href="%BASE_URL%register/"
                 aria-label="Register an axi.im account"
@@ -124,8 +125,6 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
 
                 <nav aria-label="Mobile navigation" class="passive-card absolute right-0 top-full mt-2 flex w-56 flex-col gap-1 p-3 shadow-xl">
                   ${renderNavigationLinks("squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black")}
-                  <a href="%BASE_URL%account/security/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Recovery settings</a>
-                  <a href="%BASE_URL%account/storage/" class="squircle-control px-3 py-2 text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black">Email storage</a>
                   <button
                     type="button"
                     class="theme-toggle-menu inline-flex w-full items-center gap-3 squircle-control px-3 py-2 text-left text-sm text-black/75 transition hover:bg-black/[0.03] hover:text-black sm:hidden"
@@ -148,6 +147,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
                     </span>
                     <span data-theme-toggle-label>Dark mode</span>
                   </button>
+                  <a href="%BASE_URL%account/" class="account-link px-3 py-2 transition hover:bg-black/[0.03]">Account</a>
                   <a
                     href="%BASE_URL%register/"
                     aria-label="Register an axi.im account"

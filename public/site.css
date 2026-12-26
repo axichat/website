@@ -21,21 +21,22 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .site-header > .site-shell { container: site-header / inline-size; }
 .site-header-row > .axi-title, .site-header-actions { flex-shrink: 0; }
 .site-navigation { display: none; align-items: center; gap: var(--space-4); white-space: nowrap; flex-shrink: 0; }
-.site-header-actions > .account-cta { display: none; }
+.site-header-actions > :is(.account-cta, .account-link) { display: none; }
 @container site-header (min-width: 56rem) {
   .site-header .site-header-row { display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr); }
   .site-header-row > .axi-title { justify-self: start; }
   .site-header-actions { justify-self: end; }
   .site-navigation { display: flex; }
-  .site-header-actions > .account-cta { display: inline-flex; }
+  .site-header-actions > :is(.account-cta, .account-link) { display: inline-flex; }
   #mobile-navigation { display: none; }
 }
 .axi-title { gap: 0.625rem; }
-.site-header nav > a { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--ink-muted); font-size: var(--type-small); font-weight: 500; }
-.site-header nav > a:hover { color: var(--ink); }
+.site-header nav > :where(a:not(.account-cta)) { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--ink-muted); font-size: var(--type-small); font-weight: 500; }
+.site-header nav > :where(a:not(.account-cta)):hover { color: var(--ink); }
 .site-header .github-link { min-width: 2.75rem; min-height: 2.75rem; }
 .site-header .mobile-menu-summary { width: 2.75rem; height: 2.75rem; }
-.site-header nav > a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-underline-offset: 0.4em; }
+.site-header-actions > .account-link { align-items: center; min-height: 2.75rem; padding-inline: var(--space-2); font-size: var(--type-small); font-weight: 500; }
+.site-header a[aria-current]:not(.account-cta), .site-header-actions > .account-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.4em; }
 .site-header-actions > .account-cta { min-height: 2.75rem; padding: 0.625rem 1rem; font-size: var(--type-small); }
 .site-header .theme-toggle { position: relative; height: 2.75rem; margin-right: 0.5rem; background: transparent !important; }
 .theme-toggle__track { position: absolute; top: 50%; left: 0; width: 100%; height: 1.75rem; border-radius: inherit; background: var(--theme-toggle-background); transform: translateY(-50%); corner-shape: inherit; }
@@ -52,6 +53,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .footer-layout { display: grid; align-items: start; gap: var(--space-8); }
 .footer-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); min-width: 0; }
 .footer-heading { margin: 0 0 var(--space-3); font-family: var(--font-interface); font-size: var(--type-small); font-weight: var(--weight-heading); line-height: 1.5; letter-spacing: 0; }
+.footer-heading a { text-decoration: underline; text-underline-offset: 0.25em; }
 .footer-links { display: flex; flex-direction: column; }
 .footer-links > a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; max-width: 100%; color: var(--ink-muted); font-size: var(--type-small); line-height: 1.5; }
 .footer-links > a:hover { color: var(--ink); }
@@ -60,7 +62,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .footer-fineprint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); color: var(--text-faint); font-size: var(--type-label); }
 .footer-fineprint a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .footer-meta .status-embed { margin: 0; }
-.site-header nav > .mobile-account-link { margin-top: var(--space-2); border-top: 1px solid var(--line); }
+.site-header nav > .account-link { margin-top: var(--space-2); border-top: 1px solid var(--line); }
 @media (min-width: 768px) {
   .footer-layout { grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr); gap: var(--space-12); }
   .footer-navigation { grid-template-columns: repeat(4, max-content); justify-content: space-between; }
