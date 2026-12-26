@@ -35,7 +35,7 @@ function checkPolicy(html, route) {
   const registration = route === 'register/index.html';
   const turnstile = 'https://challenges.cloudflare.com';
   const account = /^(?:account|recovery|storage)\//.test(route);
-  const frames = account ? ["'none'"] : ['https://status.axi.chat'];
+  const frames = ['https://status.axi.chat/badge'];
   const connections = ["'self'", new URL(config.backendBaseUrl).origin];
   if (!account) connections.push('https://api.github.com');
   if (registration) {
@@ -192,9 +192,12 @@ assert.equal(config.environment, staging ? 'sandbox' : 'production', 'build must
 assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'public config contains public values only');
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
-  if (html.includes('id="account-nav"')) {
-    assert(!html.includes("<iframe") && html.includes('href="https://status.axi.chat/"'), route + ": no embedded third-party widgets");
-  } else assert(html.includes('data-status-badge="https://status.axi.chat/badge"'), `${route}: theme-aware Better Stack widget`);
+  const frames = html.match(/<iframe\b[^>]*>/gi) ?? [];
+  assert.equal(frames.length, 1, route + ': only the service status badge may be embedded');
+  const [badge] = frames;
+  assert(badge.includes('data-status-badge="https://status.axi.chat/badge"') &&
+    badge.includes('sandbox="allow-popups allow-popups-to-escape-sandbox"') &&
+    badge.includes('referrerpolicy="no-referrer"') && badge.includes('credentialless'), route + ': isolated status badge');
   assert(!html.includes('footer-status-link'), `${route}: no redundant status link`);
 }
 console.log(`Verified ${routes.length} pages, shared keyboard navigation, structured-data logos, local assets, ${Object.keys(provenance.exports).length} branding exports, and ordinary/maskable icons.`);

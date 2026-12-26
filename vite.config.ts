@@ -28,7 +28,7 @@ function securityPolicyPlugin(backend: URL, pollBaseUrl?: string): Plugin {
         const donations = context.path === "/donate/index.html";
         const scripts = ["'self'"];
         const account = html.includes('id="account-nav"');
-        const frames = account ? ["'none'"] : ["https://status.axi.chat"];
+        const frames = ["https://status.axi.chat/badge"];
         const connections = ["'self'", backend.origin];
         if (!account) connections.push("https://api.github.com");
         if (registration) {

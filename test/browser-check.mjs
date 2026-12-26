@@ -444,8 +444,7 @@ async function verifyWebsite() {
     await evaluate('document.fonts.ready');
     await assertPage('document.documentElement.scrollWidth <= innerWidth');
     await assertPage('!document.querySelector("#billing-checkout") && !document.querySelector("[data-package-price]")');
-    if (page === 'recovery') await assertPage('!document.querySelector("iframe")');
-    else await assertPage(`document.querySelector('iframe[data-status-badge]').src.endsWith('?theme=${theme}') && !document.querySelector('.footer-status-link')`);
+    await assertPage(`document.querySelector('iframe[data-status-badge]').src.endsWith('?theme=${theme}') && !document.querySelector('.footer-status-link')`);
   }
   await cdp('Emulation.setScriptExecutionDisabled', { value: true });
   for (const page of ['account/security', 'register']) {

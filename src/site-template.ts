@@ -138,8 +138,7 @@ const siteHeader = `<header class="site-header sticky top-0 z-50 border-b border
           </div>
         </div>
       </header>`;
-function siteFooter(account: boolean) {
-  return `<footer class="site-footer border-t border-black/10 py-12">
+const siteFooter = `<footer class="site-footer border-t border-black/10 py-12">
         <div class="site-shell">
           <div class="footer-layout">
             <div class="footer-intro">
@@ -209,13 +208,14 @@ function siteFooter(account: boolean) {
               <span>© <span id="footer-year">2026</span> Axichat LLC</span>
               <a href="%BASE_URL%LICENSE.txt">AGPL-3.0</a>
             </div>
-            ${account ? '<a href="https://status.axi.chat/" target="_blank" rel="noopener noreferrer">Service status</a>' : `<div class="status-embed">
-              <iframe data-status-badge="https://status.axi.chat/badge" src="https://status.axi.chat/badge?theme=light" title="Axichat service status" width="250" height="30" frameborder="0" scrolling="no" style="color-scheme: normal" loading="lazy"></iframe>
-            </div>`}
+            <div class="status-embed">
+              <iframe data-status-badge="https://status.axi.chat/badge" src="https://status.axi.chat/badge?theme=light"
+                title="Axichat service status" width="250" height="30" scrolling="no" loading="lazy"
+                sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" credentialless></iframe>
+            </div>
           </div>
         </div>
       </footer>`;
-}
 export const landingTypefaces = {
   atkinson: { name: "Atkinson Hyperlegible", description: "Distinct letter shapes and open counters" },
   next: { name: "Atkinson Hyperlegible Next", description: "Variable weights and updated letter shapes" },
@@ -237,5 +237,5 @@ export function renderSiteHtml(html: string, requestedTypeface: string = default
     /\bid=/.test(attributes) ? tag : `<main id="${mainId}"${attributes}>`);
   return page.replace('<!-- AXICHAT_BRAND_HEAD -->', brand)
     .replace('<!-- AXICHAT_HEADER -->', `${skipLink}\n${siteHeader}`)
-    .replace('<!-- AXICHAT_FOOTER -->', siteFooter(html.includes('id="account-nav"')));
+    .replace('<!-- AXICHAT_FOOTER -->', siteFooter);
 }

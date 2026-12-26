@@ -33,9 +33,8 @@ export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
         const box = footer.getBoundingClientRect();
         const badge = footer.querySelector('iframe[data-status-badge]');
         return box.top >= document.querySelector('main').getBoundingClientRect().bottom &&
-          box.bottom + scrollY >= innerHeight - 1 && (document.querySelector('#account-nav')
-            ? !badge && !!footer.querySelector('a[href="https://status.axi.chat/"]')
-            : badge?.src === 'https://status.axi.chat/badge?theme=${theme}');
+          box.bottom + scrollY >= innerHeight - 1 && badge?.src === 'https://status.axi.chat/badge?theme=${theme}' &&
+          badge.hasAttribute('sandbox') && !badge.sandbox.contains('allow-scripts') && badge.referrerPolicy === 'no-referrer';
       })()`);
       await check(`(() => {
         const header = document.querySelector('.site-header');
