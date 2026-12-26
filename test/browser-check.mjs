@@ -124,6 +124,14 @@ async function verifyAccount() {
   const mailbox = async () => wait('document.querySelector("#messages tr")?.offsetHeight && !document.querySelector("#workspace").disabled');
   const john = logins(), reads = capabilities();
   await go('/register/'); await go('/recovery/');
+  for (const path of ['/account/storage/', '/account/security/']) {
+    const previous = await evaluate('performance.timeOrigin');
+    const link = 'footer a[href="' + path + '"]';
+    await evaluate(`document.querySelector('${link}').scrollIntoView({behavior:"instant"})`);
+    await click(link);
+    await wait(`location.pathname === "${path}" && document.querySelector("#account-username:enabled")`);
+    await assertPage(`performance.timeOrigin !== ${previous} && scrollY === 0 && document.querySelector("#login").offsetHeight > 0`);
+  }
   await assertPage('location.pathname==="/account/security/" && !document.querySelector("#recovery-status").offsetHeight && !document.querySelector("#account-nav").offsetHeight && !document.querySelector("script[src*=cloudflare]")');
   assert.equal(logins(),john); assert.equal(reads,capabilities());
   await credentials('bad-login'); await fill('#account-password','wrong-fixture');

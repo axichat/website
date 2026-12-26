@@ -201,11 +201,11 @@ function mount(api: AccountApi) {
   };
   cancel.onclick = byId("sign-out").onclick = () => signOut();
   document.addEventListener("click", event => {
+    if (!session) return;
     const link = event.target instanceof Element ? event.target.closest("a") : null;
     if (!link || link.target || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         link.origin !== location.origin || !routes.has(link.pathname) || link.hash || link.search) return;
     event.preventDefault();
-    if (pending) return;
     if (link.pathname === location.pathname && !history.state?.storage && !history.state?.recoveryEdit) return;
     history.pushState(null, "", link.pathname);
     navigate();
