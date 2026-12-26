@@ -119,6 +119,7 @@ function setBusy(busy: boolean, reading = false) {
   button("backup").disabled = input("count").disabled = busy;
   button("delete").disabled = busy || !preview || input("count").value !== String(preview.count);
   parts.disabled = busy;
+  button("close").textContent = busy && !archive.hidden ? "Cancel export" : "Close";
   workspace.setAttribute("aria-busy", String(busy));
   if (!busy) {
     pending.hidden = true;
@@ -474,31 +475,41 @@ function exportingSelection() {
   return ["review", "export-selected"].includes(button("close").value);
 }
 
+function partLabel(plan: ExportPlan, part: number, checked: Parts) {
+  const name = plan.parts === 1 ? "Download ZIP" : "Download part " + part;
+  return checked.has(part) ? name + " again" : name;
+}
+
+async function requestPart(signal: AbortSignal, plan: ExportPlan, part: number, checked: Parts) {
+  const progress = byId("export-progress");
+  message(progress, plan.parts === 1 ? "Downloading ZIP…" : "Downloading part " + part + " of " + plan.parts + "…");
+  byId("archive-title").scrollIntoView({ block: "nearest", behavior: "instant" });
+  await save(signal, { plan, part, checked });
+  if (signal.aborted) return;
+  button("part-" + part).textContent = partLabel(plan, part, checked);
+  const warning = partsOverlap(checked) ? "Two ZIP parts appear to contain the same messages. Check your backup before deleting email." : "";
+  const complete = checked.size === plan.parts;
+  if (exportingSelection() && (warning || complete)) message(backupWarning, warning, "error");
+  const requested = plan.parts === 1 ? "ZIP requested." : checked.size + " of " + plan.parts + " requested.";
+  message(progress, warning || requested + (complete ? " Check your downloads before deleting email." : " Download the remaining parts below."),
+    warning ? "error" : "neutral");
+}
+
 function renderParts(plan: ExportPlan, checked: Parts, first = 1) {
   parts.replaceChildren();
-  const progress = byId("export-progress");
   const action = (name: string, handler: (button: HTMLButtonElement) => void) => {
     const item = document.createElement("button");
     item.textContent = name;
-    item.className = "text-action";
+    item.className = "secondary-action";
     item.onclick = () => handler(item);
     parts.append(item);
+    return item;
   };
   if (first > 1) action("Previous parts", () => renderParts(plan, checked, first - 10));
   for (let part = first; part < first + 10 && part <= plan.parts; part++) {
-    const name = "Download part " + part;
-    action(name + (checked.has(part) ? " ✓" : ""), item => run(async signal => {
-      message(progress, "Downloading part " + part + "…");
-      byId("archive-title").scrollIntoView({ block: "nearest", behavior: "instant" });
-      await save(signal, { plan, part, checked });
-      if (signal.aborted) return;
-      item.textContent = name + " ✓";
-      const repeated = partsOverlap(checked);
-      const warning = "Two ZIP parts appear to contain the same messages. Check your backup before deleting email.";
-      if (exportingSelection() && (repeated || checked.size === plan.parts)) message(backupWarning, repeated ? warning : "", "error");
-      message(progress, repeated ? warning :
-        checked.size + " of " + plan.parts + " requested. Check your downloads before deleting email.", repeated ? "error" : "neutral");
-    }, { anchor: progress, focus: () => item }));
+    const control = action(partLabel(plan, part, checked), item =>
+      run(signal => requestPart(signal, plan, part, checked), { anchor: byId("export-progress"), focus: () => item }));
+    control.id = "part-" + part;
   }
   if (first + 10 <= plan.parts) action("More parts", () => renderParts(plan, checked, first + 10));
   if (!parts.disabled) parts.querySelectorAll("button")[Number(first > 1)]?.focus();
@@ -515,13 +526,15 @@ function prepare(origin: string, fields: { ids?: string[]; filter?: Filter }) {
     if (signal.aborted) return;
     summary.textContent = plan.count + (plan.count === 1 ? " message" : " messages") +
       " · " + size(plan.bytes) + " · " + plan.parts + (plan.parts === 1 ? " ZIP file" : " ZIP files");
-    renderParts(plan, new Map());
+    const checked: Parts = new Map();
+    renderParts(plan, checked);
     panelTimer = window.setTimeout(() => {
       abortRequest();
       showPanel("browse");
       notify("Export expired. Prepare a new export.");
     }, 1800000);
-  });
+    await requestPart(signal, plan, 1, checked);
+  }, { anchor: byId("export-progress") });
 }
 
 function keep(mail: Mail) {

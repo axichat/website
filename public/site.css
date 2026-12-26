@@ -346,7 +346,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 .account-area:not(.signed-in) .page-heading { margin-bottom: var(--space-6); }
 .account-area:not(.signed-in) .page-heading > p { text-wrap: pretty; }
 #recovery-back { margin-top: var(--space-2); color: var(--ink); font-size: var(--type-control); font-weight: var(--weight-action); }
-.recovery-method, .recovery-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
+.account-area .secondary-action { min-height: 2.75rem; padding: var(--space-2) var(--space-3); font-size: var(--type-small); }
+.recovery-actions button { min-width: 5.5rem; }
+.recovery-method, .recovery-actions, .storage-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .recovery-method { justify-content: space-between; padding-block: var(--space-4); border-top: 1px solid var(--line); }
 .recovery-method > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .recovery-method .account-help { margin: var(--space-1) 0 0; }
@@ -376,12 +378,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
   .form-actions__secondary { justify-content: flex-start; column-gap: var(--space-6); }
 }
 
-.storage-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
-.storage-line h2 { margin-right: auto; overflow-wrap: anywhere; }
+.storage-line h2 { margin: 0 auto 0 0; overflow-wrap: anywhere; }
 .storage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); align-items: end; }
 .storage-fields > * { min-width: 0; }
 
-.storage-line h2 { margin-bottom: 0; }
 #workspace, #archive, #review-panel { gap: var(--space-3); }
 #feedback:not([hidden]) ~ #mailbox { margin-top: var(--space-4); }
 #retry-refresh { justify-self: start; }
@@ -396,24 +396,26 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 #options summary { padding-block: var(--space-3); cursor: pointer; font-weight: var(--weight-label); }
 #applied { font-weight: 400; margin-inline-start: var(--space-2); }
 #filters { padding-block: var(--space-2) var(--space-4); }
-#mail-actions { gap: var(--space-1) var(--space-3); }
-#mail-actions .secondary-action, #selection-actions .secondary-action { padding-inline: var(--space-3); }
-#mail-actions #export-filter:enabled { border-color: var(--ink); }
 #selection { position: sticky; top: var(--space-16); z-index: 1; padding-block: var(--space-1); background: var(--surface); border-bottom: 1px solid var(--line); font-size: var(--type-small); gap: var(--space-1) var(--space-3); }
 #selection .account-check { align-items: center; }
 #selection input { margin-top: 0; }
 #selected { flex: 1; }
 #selected:empty { display: none; }
 #selection-actions { margin-left: auto; }
-.storage-pages { justify-content: space-between; }
-#pages { padding-top: var(--space-4); }
-#top-pages { min-height: 2.75rem; column-gap: var(--space-2); border-bottom: 1px solid var(--line); }
+.storage-pages { justify-content: space-between; padding-block: var(--space-2); }
+.storage-pages button { min-width: 6.5rem; }
+#top-pages { border-bottom: 1px solid var(--line); }
 #top-pages #results { flex: 1; min-width: 0; text-align: center; }
 #top-previous[hidden] + #results { text-align: left; }
+@media (max-width: 27rem) {
+  #top-pages #results { order: -1; flex-basis: 100%; }
+  #mail-actions, #selection-actions, .storage-pages { gap: var(--space-2); }
+  #mail-actions button, #selection-actions button, .storage-pages button { flex: 1 1 40%; padding-inline: var(--space-2); }
+  #mail-actions #export-filter { flex-basis: 100%; }
+}
 #mailbox > #pending { position: sticky; top: var(--space-16); z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); }
-#parts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr)); gap: 0 var(--space-4); }
-#parts button { width: 100%; justify-content: flex-start; border-top: 1px solid var(--line); }
-#parts button:enabled { color: var(--ink); }
+#parts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+#parts button { min-width: 12rem; }
 #skip-review:focus { top: calc(var(--space-16) + var(--space-3)); }
 .storage-list td:nth-child(4) { text-wrap: balance; }
 #review-panel .account-notice { margin: 0; }
@@ -474,10 +476,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing:
 }
 @media (max-width: 44rem) {
   #address { font-size: var(--type-body); }
-  #selection { gap: 0 var(--space-2); }
+  #selection { gap: var(--space-1) var(--space-2); }
   #selection #clear { width: 2.75rem; font-size: 0; text-decoration: none; }
   #selection #clear::before { content: "×"; font-size: var(--type-body); }
-  #selection .storage-line { width: 100%; justify-content: space-between; gap: var(--space-1); }
+  #selection .storage-line { width: 100%; justify-content: end; }
   #selection :is(.account-check, #results, #selected) { font-size: var(--type-caption); }
 }
 @media (max-height: 28rem) {

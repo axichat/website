@@ -1,7 +1,7 @@
       <p id="feedback" class="status-message" role="status" tabindex="-1" hidden></p>
       <div id="pending" class="storage-line" hidden>
         <span id="pending-text" class="account-help" role="status"></span>
-        <button id="cancel-request" type="button" class="text-action" hidden>Cancel</button>
+        <button id="cancel-request" type="button" class="secondary-action" hidden>Cancel</button>
       </div>
       <div id="mailbox" hidden>
         <fieldset id="workspace" class="form-stack" disabled>
@@ -28,29 +28,29 @@
                 </div>
                 <div class="storage-line">
                   <button class="secondary-action" type="submit">Apply filters</button>
-                  <button class="text-action" type="button" id="discard-filters" hidden>Discard changes</button>
-                  <button class="text-action" type="button" id="reset-filters">Clear filters</button>
+                  <button class="secondary-action" type="button" id="discard-filters" hidden>Discard changes</button>
+                  <button class="secondary-action" type="button" id="reset-filters">Clear filters</button>
                 </div>
               </form>
             </details>
             <div class="storage-line" id="mail-actions">
-              <button class="text-action" type="button" id="refresh">Refresh mailbox</button>
+              <button class="secondary-action" type="button" id="refresh">Refresh mailbox</button>
               <button class="secondary-action" type="button" id="export-all">Export all email</button>
               <button class="secondary-action" type="button" id="export-filter" aria-describedby="filter-hint" hidden>Export filtered results</button>
             </div>
             <p id="filter-hint" class="account-help" role="status"></p>
             <div class="storage-line storage-pages" id="top-pages">
-              <button class="text-action" type="button" id="top-previous">← Previous</button>
+              <button class="secondary-action" type="button" id="top-previous">← Previous</button>
               <span id="results" tabindex="-1" class="account-help" role="status"></span>
-              <button class="text-action" type="button" id="top-next">Next →</button>
+              <button class="secondary-action" type="button" id="top-next">Next →</button>
             </div>
             <div class="storage-line" id="selection">
               <label class="account-check" id="select-label"><input id="select-page" type="checkbox">Select page</label>
               <span id="selected" role="status"></span>
-              <button class="text-action" type="button" id="clear" aria-label="Clear selection">Clear selection</button>
+              <button class="secondary-action" type="button" id="clear" aria-label="Clear selection">Clear selection</button>
               <div class="storage-line" id="selection-actions" hidden>
                 <button class="secondary-action" type="button" id="export-selected">Export selected</button>
-                <button class="text-action" type="button" id="review">Review deletion</button>
+                <button class="secondary-action" type="button" id="review">Review deletion</button>
               </div>
             </div>
             <table id="mail-table" class="storage-list" aria-label="Messages">
@@ -61,17 +61,17 @@
               <tbody id="messages"></tbody>
             </table>
             <div class="storage-line storage-pages" id="pages">
-              <button class="secondary-action" type="button" id="previous">Previous</button>
-              <button class="secondary-action" type="button" id="next">Next</button>
+              <button class="secondary-action" type="button" id="previous">← Previous</button>
+              <button class="secondary-action" type="button" id="next">Next →</button>
             </div>
           </fieldset>
           <section id="archive" class="form-stack" aria-labelledby="archive-title" hidden>
             <div class="storage-line">
               <h2 id="archive-title" tabindex="-1" class="account-section-heading">Download export</h2>
-              <button id="close" class="text-action" type="button">Close</button>
+              <button id="close" class="secondary-action" type="button">Close</button>
             </div>
             <p id="export-summary" role="status"></p>
-            <p class="account-help">Download each ZIP separately before your session ends. Each part includes the original .eml files and a folders.json manifest. Keep these files private.</p>
+            <p class="account-help">Each ZIP includes the original .eml files and a folders.json manifest. Keep these files private.</p>
             <p id="export-progress" class="status-message" role="status" tabindex="-1"></p>
             <fieldset id="parts" class="form-stack" aria-label="Export parts"></fieldset>
           </section>
@@ -81,7 +81,7 @@
             <p id="deletion-warning" class="account-notice">These messages will be permanently deleted from every folder. Copies may remain on your devices. Queued mail may still arrive. If messages look alike, use Save .eml to check each original before deleting.</p>
             <div class="storage-line">
               <button id="backup" type="button" class="secondary-action">Export before deleting</button>
-              <button id="cancel" type="button" class="text-action">Cancel review</button>
+              <button id="cancel" type="button" class="secondary-action">Cancel review</button>
             </div>
             <a class="skip-link" id="skip-review" href="#count">Skip to confirmation</a>
             <table class="storage-list" aria-label="Messages to delete">
@@ -96,7 +96,7 @@
               <div class="form-field"><label for="count" id="prompt"></label><input id="count" class="field-control" inputmode="numeric" aria-describedby="backup-warning" required></div>
               <div class="storage-line">
                 <button id="delete" type="submit" class="primary-action" disabled>Delete permanently</button>
-                <button id="back" class="text-action" type="button">Cancel review</button>
+                <button id="back" class="secondary-action" type="button">Cancel review</button>
               </div>
             </form>
           </section>
