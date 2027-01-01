@@ -61,11 +61,12 @@ await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable
 await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
 events.set('Network.loadingFailed', failure => networkFailures.push({ error: failure.errorText, cors: failure.corsErrorStatus }));
 await cdp('Emulation.setLocaleOverride', { locale: 'en-US' });
-await cdp('Fetch.enable', { patterns: [{ urlPattern: '*/config.js' }, { urlPattern: 'https://api.pwnedpasswords.com/*' }, { urlPattern: 'https://api.github.com/repos/axichat/axichat*' }, { urlPattern: 'https://status.axi.chat/index.json' }] });
+await cdp('Fetch.enable', { patterns: [{ urlPattern: '*/config.js' }, { urlPattern: 'https://challenges.cloudflare.com/turnstile/v0/api.js*' }, { urlPattern: 'https://api.pwnedpasswords.com/*' }, { urlPattern: 'https://api.github.com/repos/axichat/axichat*' }, { urlPattern: 'https://status.axi.chat/index.json' }] });
 let serveFeaturedRelease = false;
 events.set('Fetch.requestPaused', ({ requestId, request }) => {
   let body;
   if (new URL(request.url).pathname.endsWith('/config.js')) body = `window.AXI_CONFIG = ${JSON.stringify({ backendBaseUrl: fixtures.url, accountDomain: 'axi.im', environment: 'sandbox', turnstileSiteKey: '0x4AAAAAADehgiH6s4PnL66Z' })};`;
+  else if (request.url.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js')) body = 'window.turnstile = {render: (_, options) => {window.challengeOptions = options; return "fixture";}};';
   else if (request.url === 'https://api.github.com/repos/axichat/axichat') body = JSON.stringify({ stargazers_count: 4321 });
   else if (request.url.includes('api.pwnedpasswords.com')) body = '';
   else if (request.url === 'https://status.axi.chat/index.json') body = JSON.stringify({
@@ -89,9 +90,29 @@ events.set('Fetch.requestPaused', ({ requestId, request }) => {
       release('v1.0.0', ['axichat-windows-setup.exe', 'axichat-linux-amd64.deb', 'axichat-linux-amd64.deb.sha256', 'axichat-x86_64.AppImage', 'axichat-linux.tar.gz']),
     ]);
   }
-  void cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: request.url.includes('config.js') ? 'application/javascript' : 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
+  void cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: new URL(request.url).pathname.endsWith('.js') ? 'application/javascript' : 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
 });
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.turnstile={render:(element,options)=>{queueMicrotask(()=>options.callback('local-fixture-only'));return 'fixture-widget';},remove:()=>{},reset:()=>{}};` });
+
+async function verifyTurnstile() {
+  await go('/turnstile/', false);
+  await wait('window.challengeOptions');
+  await assertPage('challengeOptions.action === "signup" && challengeOptions["response-field"] === false && challengeOptions.sitekey === AXI_CONFIG.turnstileSiteKey');
+  await assertPage('!document.querySelector("header, footer, input, form, a, iframe")');
+  await evaluate(`challengeOptions.callback("local-fixture-only");
+    window.messages = [];
+    window.flutter_inappwebview = {callHandler: async (...args) => messages.push(args)};
+    window.dispatchEvent(new Event("flutterInAppWebViewPlatformReady"));`);
+  await assertPage('messages.length === 1 && messages[0][0] === "axichatTurnstile" && messages[0][1].status === "verified" && messages[0][1].token === "local-fixture-only"');
+  await evaluate('challengeOptions["expired-callback"](); challengeOptions.callback("stale");');
+  await assertPage('messages.length === 2 && messages[1][1].status === "expired" && !("token" in messages[1][1])');
+  await assertPage('!document.querySelector("#retry").hidden && !document.body.innerHTML.includes("local-fixture-only")');
+  await click('#retry');
+  await wait('window.challengeOptions && !window.messages');
+  await evaluate('window.messages = []; window.flutter_inappwebview = {callHandler: async (_, event) => messages.push(event)}; challengeOptions["error-callback"]();');
+  await assertPage('messages.length === 1 && messages[0].status === "error" && !document.querySelector("#retry").hidden');
+  console.log('Verified embedded signup challenge, delayed bridge, expiry, retry, and failure.');
+}
 
 async function verifyAccount() {
   const logins = () => fixtures.calls.filter(c=>c.path==='/api/account/login').length;
@@ -459,12 +480,16 @@ async function verifyWebsite() {
 }
 
 try {
-  if (process.argv.includes('--account')) await verifyAccount();
+  if (process.argv.includes('--turnstile')) await verifyTurnstile();
+  else if (process.argv.includes('--account')) await verifyAccount();
   else if (process.argv.includes('--signup-username')) await checkSignupUsernames({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures });
   else if (process.argv.includes('--header')) await checkSiteHeader({ cdp, evaluate, wait, go, assertPage });
   else {
     await checkStorage({ cdp, evaluate, wait, go, fill, click, assertPage, fixtures, credentials });
-    if (!process.argv.includes("--storage")) await verifyWebsite();
+    if (!process.argv.includes("--storage")) {
+      await verifyTurnstile();
+      await verifyWebsite();
+    }
   }
 } catch (error) {
   console.error('Fixture browser check failed. Network failures:', networkFailures);

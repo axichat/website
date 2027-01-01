@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 
 export async function checkSiteHeader({ cdp, evaluate, wait, go, assertPage }) {
-  const pages = JSON.parse(await readFile(new URL('../src/pages.json', import.meta.url), 'utf8'));
+  const pages = JSON.parse(await readFile(new URL('../src/pages.json', import.meta.url), 'utf8')).filter(page => page.layout !== 'verification');
   let checks = 0;
   const check = async expression => { await assertPage(expression); checks++; };
   const tap = async selector => {

@@ -27,4 +27,6 @@
 /account/security/ /account/security/index.html 200
 /account/storage /account/storage/index.html 200
 /account/storage/ /account/storage/index.html 200
+/turnstile /turnstile/index.html 200
+/turnstile/ /turnstile/index.html 200
 /*           /index.html          200

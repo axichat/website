@@ -32,14 +32,15 @@ function checkPolicy(html, route) {
   ]) {
     assert(directives.includes(rule), route + ': missing ' + rule);
   }
+  const verification = route === 'turnstile/index.html';
   const registration = route === 'register/index.html';
   const turnstile = 'https://challenges.cloudflare.com';
   const account = /^(?:account|recovery|storage)\//.test(route);
-  const frames = ['https://status.axi.chat/badge'];
-  const connections = ["'self'", new URL(config.backendBaseUrl).origin];
-  if (!account) connections.push('https://api.github.com');
+  const frames = verification ? [] : ['https://status.axi.chat/badge'];
+  const connections = verification ? ["'self'"] : ["'self'", new URL(config.backendBaseUrl).origin];
+  if (!account && !verification) connections.push('https://api.github.com');
+  if (registration || verification) frames.push(turnstile);
   if (registration) {
-    frames.push(turnstile);
     connections.push('https://api.pwnedpasswords.com', 'https://status.axi.chat');
     if (config.pollBaseUrl) connections.push(new URL(config.pollBaseUrl).origin);
   }
@@ -51,7 +52,7 @@ function checkPolicy(html, route) {
   }
   const scripts = directives.find(rule => rule.startsWith('script-src '))?.split(' ').slice(1);
   const expected = ["'self'"];
-  if (registration) expected.push(turnstile);
+  if (registration || verification) expected.push(turnstile);
   for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (/\bsrc=|type="application\/ld\+json"/i.test(attributes)) continue;
     expected.push("'sha256-" + createHash('sha256').update(code.replace(/\r\n?/g, '\n')).digest('base64') + "'");
@@ -87,16 +88,21 @@ for (const route of routes) {
   assert(!/Axichat Pro\b|included access|free for now|free trial|subscription|pay\.rev\.cat|\/api\/billing\//i.test(html), route + ': obsolete offer');
   assert(!html.includes('<!-- AXICHAT_'), `${route}: unresolved shared partial`);
   assert(!html.includes('%BASE_URL%'), `${route}: unresolved base path`);
-  assert.equal((html.match(/<header\b/g) || []).length, 1, `${route}: shared header`);
-  const header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '';
-  for (const marker of ['aria-label="Main navigation"', 'aria-label="Mobile navigation"', 'id="github-link"', 'id="github-star-count"', 'data-theme-toggle', 'class="account-cta']) {
-    assert(header.includes(marker), `${route}: shared header missing ${marker}`);
-  }
-  assert.equal((html.match(/<footer\b/g) || []).length, 1, `${route}: shared footer`);
-  const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
-  assert(footer.includes('class="footer-navigation"'), route + ': grouped footer');
-  for (const path of ['plans/', 'billing/']) {
-    assert(!(header + footer).includes('href="' + base + path), route + ': no retired navigation links');
+  if (route === 'turnstile/index.html') {
+    assert(!/<(?:header|footer|iframe|form|input|a)\b|site\.js\?v=/.test(html), 'Verification must be isolated from navigation, credentials and the status badge');
+    assert(html.includes('id="challenge"') && html.includes('id="retry"'), 'Verification challenge and retry control');
+  } else {
+    assert.equal((html.match(/<header\b/g) || []).length, 1, `${route}: shared header`);
+    const header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '';
+    for (const marker of ['aria-label="Main navigation"', 'aria-label="Mobile navigation"', 'id="github-link"', 'id="github-star-count"', 'data-theme-toggle', 'class="account-cta']) {
+      assert(header.includes(marker), `${route}: shared header missing ${marker}`);
+    }
+    assert.equal((html.match(/<footer\b/g) || []).length, 1, `${route}: shared footer`);
+    const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
+    assert(footer.includes('class="footer-navigation"'), route + ': grouped footer');
+    for (const path of ['plans/', 'billing/']) {
+      assert(!(header + footer).includes('href="' + base + path), route + ': no retired navigation links');
+    }
   }
   const themeScriptIndex = html.indexOf(`${base}theme.js?v=`);
   assert(themeScriptIndex >= 0, `${route}: shared theme initialization`);
@@ -109,7 +115,7 @@ for (const route of routes) {
   }
   const mainId = html.match(/<main\b[^>]*\bid="([^"]+)"/)?.[1];
   assert(mainId, `${route}: named main content`);
-  assert(html.includes(`class="skip-link" href="#${mainId}"`), `${route}: keyboard shortcut to main content`);
+  if (route !== 'turnstile/index.html') assert(html.includes(`class="skip-link" href="#${mainId}"`), `${route}: keyboard shortcut to main content`);
   for (const marker of ['favicon-tab-16.png?v=', 'favicon-tab-32.png?v=',
     'apple-icon-180x180.png?v=', 'manifest.json?v=', 'site.css?v=']) {
     assert(html.includes(marker), `${route}: missing ${marker}`);
@@ -193,6 +199,7 @@ assert(!/private.?key|signing.?secret|backend.?token/i.test(publicConfig), 'publ
 for (const route of routes) {
   const html = await readFile(resolve(output, route), 'utf8');
   const frames = html.match(/<iframe\b[^>]*>/gi) ?? [];
+  if (route === 'turnstile/index.html') continue;
   assert.equal(frames.length, 1, route + ': only the service status badge may be embedded');
   const [badge] = frames;
   assert(badge.includes('data-status-badge="https://status.axi.chat/badge"') &&

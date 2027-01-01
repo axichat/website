@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-system-theme>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- AXICHAT_BRAND_HEAD -->
+    <meta name="robots" content="noindex, nofollow" />
+    <script type="module" src="/src/turnstile.ts"></script>
+    <title>Account verification - Axichat</title>
+    <meta name="description" content="Complete the verification before creating the account." />
+    <link rel="canonical" href="https://axi.chat/turnstile/" />
+    <meta property="og:title" content="Account verification - Axichat" />
+    <meta property="og:description" content="Complete the verification before creating the account." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://axi.chat/turnstile/" />
+  </head>
+  <body class="content-page verification-page">
+    <!-- AXICHAT_HEADER -->
+    <main id="main-content" class="page-layout">
+      <div class="page-heading sr-only">
+        <h1>Account verification</h1>
+        <p>Complete the verification before creating the account.</p>
+      </div>
+      <div id="challenge"></div>
+      <div class="form-stack">
+        <p class="status-message" role="status" id="verification-status">Loading verification…</p>
+        <button type="button" class="secondary-action" id="retry" hidden>Try again</button>
+      </div>
+    </main>
+    <!-- AXICHAT_FOOTER -->
+  </body>
+</html>

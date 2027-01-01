@@ -37,8 +37,8 @@ const brandHead = `<meta name="referrer" content="no-referrer" />
     <link rel="stylesheet" href="%BASE_URL%landing-type.css?v=asset" />
     <!-- AXICHAT_DOWNLOAD_STYLES -->
     <link rel="stylesheet" href="%BASE_URL%dark.css?v=asset" media="not all" data-dark-styles />
-    <script src="%BASE_URL%theme.js?v=asset"></script>
-    <script src="%BASE_URL%site.js?v=asset" defer></script>
+    <script src="%BASE_URL%theme.js?v=asset"></script>`;
+const navigationScripts = `<script src="%BASE_URL%site.js?v=asset" defer></script>
     <script type="module" src="/src/site-header.ts"></script>`;
 const brandLink = `<a href="%BASE_URL%" aria-label="Axichat home" class="axi-title">
               <span class="axi-title__logo-frame" aria-hidden="true">
@@ -228,6 +228,7 @@ export const defaultLandingTypeface = "next";
 export function renderSiteHtml(html: string, requestedTypeface: string = defaultLandingTypeface) {
   const typeface = Object.prototype.hasOwnProperty.call(landingTypefaces, requestedTypeface) ? requestedTypeface : defaultLandingTypeface;
   html = html.replace(/<html\b/, `<html data-landing-typeface="${typeface}"`);
+  const embedded = /<body\b[^>]*class="[^"]*\bverification-page\b/.test(html);
   const downloads = /<body\b[^>]*class="[^"]*\bdownloads-page\b/.test(html);
   const brand = brandHead.replace('<!-- AXICHAT_DOWNLOAD_STYLES -->', downloads
     ? '<link rel="stylesheet" href="%BASE_URL%download-grid.css?v=asset" />' : '');
@@ -235,7 +236,7 @@ export function renderSiteHtml(html: string, requestedTypeface: string = default
   const skipLink = `<a class="skip-link" href="#${mainId}">Skip to content</a>`;
   const page = html.replace(/<main\b([^>]*)>/, (tag, attributes: string) =>
     /\bid=/.test(attributes) ? tag : `<main id="${mainId}"${attributes}>`);
-  return page.replace('<!-- AXICHAT_BRAND_HEAD -->', brand)
-    .replace('<!-- AXICHAT_HEADER -->', `${skipLink}\n${siteHeader}`)
-    .replace('<!-- AXICHAT_FOOTER -->', siteFooter);
+  return page.replace('<!-- AXICHAT_BRAND_HEAD -->', embedded ? brand : brand + '\n    ' + navigationScripts)
+    .replace('<!-- AXICHAT_HEADER -->', embedded ? '' : `${skipLink}\n${siteHeader}`)
+    .replace('<!-- AXICHAT_FOOTER -->', embedded ? '' : siteFooter);
 }

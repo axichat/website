@@ -24,16 +24,19 @@ function securityPolicyPlugin(backend: URL, pollBaseUrl?: string): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, context) {
+        const verification = context.path === "/turnstile/index.html";
         const registration = context.path === "/register/index.html";
         const donations = context.path === "/donate/index.html";
         const scripts = ["'self'"];
         const account = html.includes('id="account-nav"');
-        const frames = ["https://status.axi.chat/badge"];
-        const connections = ["'self'", backend.origin];
-        if (!account) connections.push("https://api.github.com");
-        if (registration) {
+        const frames: string[] = verification ? [] : ["https://status.axi.chat/badge"];
+        const connections = verification ? ["'self'"] : ["'self'", backend.origin];
+        if (!account && !verification) connections.push("https://api.github.com");
+        if (registration || verification) {
           scripts.push(turnstile);
           frames.push(turnstile);
+        }
+        if (registration) {
           connections.push("https://api.pwnedpasswords.com", "https://status.axi.chat");
           if (pollBaseUrl) connections.push(new URL(pollBaseUrl).origin);
         }

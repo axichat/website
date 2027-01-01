@@ -94,6 +94,13 @@
     }
   }
 
+  if (root.hasAttribute("data-system-theme") && window.matchMedia) {
+    var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    var followSystem = function () { applyTheme(scheme.matches ? "dark" : "light", false); };
+    followSystem();
+    if (scheme.addEventListener) scheme.addEventListener("change", followSystem);
+    return;
+  }
   applyTheme(readStoredTheme() || "light", false);
 
   if (document.readyState === "loading") {

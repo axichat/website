@@ -10,5 +10,6 @@
   { "id": "storage", "file": "storage/index.html", "route": "/storage/", "layout": "form" },
   { "id": "account", "file": "account/index.html", "route": "/account/", "layout": "form" },
   { "id": "account__security", "file": "account/security/index.html", "route": "/account/security/", "layout": "form" },
-  { "id": "account__storage", "file": "account/storage/index.html", "route": "/account/storage/", "layout": "form" }
+  { "id": "account__storage", "file": "account/storage/index.html", "route": "/account/storage/", "layout": "form" },
+  { "id": "turnstile", "file": "turnstile/index.html", "route": "/turnstile/", "layout": "verification" }
 ]

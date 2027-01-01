@@ -8,7 +8,7 @@ const pages = JSON.parse(await readFile(resolve(root, 'src/pages.json'), 'utf8')
 const files = new Set();
 const routes = new Set();
 const ids = new Set();
-const layouts = new Set(['landing', 'centered', 'registration', 'downloads', 'article', 'form', 'content']);
+const layouts = new Set(['landing', 'centered', 'registration', 'verification', 'downloads', 'article', 'form', 'content']);
 const sitemap = await readFile(resolve(root, 'public/sitemap.xml'), 'utf8');
 const excluded = new Set(['node_modules', 'dist', 'public', 'test', 'scripts', 'src', 'design', 'docs', 'incoming', 'marketing', 'poll-worker']);
 const specializedPages = new Set(['index.html', '404.html', 'register/index.html', 'downloads/index.html', 'donate/index.html', 'privacy/index.html', 'terms/index.html']);
@@ -42,7 +42,10 @@ for (const page of pages) {
   assert(!/<style\b/i.test(html), `${page.file}: put styles in shared components.css or site.css`);
   assert(!/<link\b[^>]*rel="stylesheet"/i.test(html), `${page.file}: inherit the shared styles through AXICHAT_BRAND_HEAD`);
   assert(!/<(?:header|footer)\b/i.test(html), `${page.file}: inherit shared navigation and footer`);
-  if (page.route !== '/404.html') assert(sitemap.includes(`https://axi.chat${page.route}</loc>`), `${page.file}: missing sitemap entry`);
+  assert.equal(page.layout === 'verification', page.route === '/turnstile/', 'Verification is reserved for the embedded challenge');
+  if (page.layout === 'verification') {
+    assert(html.includes('name="robots" content="noindex, nofollow"') && !sitemap.includes(page.route), 'Keep embedded verification out of search results');
+  } else if (page.route !== '/404.html') assert(sitemap.includes(`https://axi.chat${page.route}</loc>`), `${page.file}: missing sitemap entry`);
   if (!specializedPages.has(page.file)) {
     assert(/<body\b[^>]*class="[^"]*\b(?:content-page|account-page)\b/.test(html), `${page.file}: inherit the shared content typography`);
     assert(/<main\b[^>]*class="[^"]*\bpage-layout\b/.test(html), `${page.file}: use the page-layout recipe`);
